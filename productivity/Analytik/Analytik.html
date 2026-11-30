@@ -2011,7 +2011,9 @@ function sucheSapEquipment() {
     function fillAuditFromExisting(row) {
         if (!row) return;
 
-        if (!auditData.dispensers || auditData.dispensers.length === 0) {
+        // Gespeicherte Dispenser/Ventile haben Vorrang vor der Vorlage aus der Equipmentliste.
+        // Sonst stimmen Reihenfolge und Messwerte nicht mehr, sobald im Audit Ventile ergänzt, entfernt oder sortiert wurden.
+        {
             let dispStr = String(row[4] ?? ""); 
             let typeStr = String(row[5] ?? ""); 
             let prodStr = String(row[6] ?? ""); 
