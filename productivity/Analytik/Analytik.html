@@ -1780,11 +1780,17 @@ function sucheSapEquipment() {
                 String(scores.temp_ok),       // Spalte BF: Temp_Ok
                 String(scores.brix_ratio_ok), // Spalte BG: Brix_Ratio_Samples_OK
                 
-                getKundenFeld("Region"), "", "", "", "",
+                getKundenFeld("Region"), "",
+                // Carb Water pro Equipment (Spalten 62-64: Carbwater. Temp. / Coli. / Total count.)
+                document.getElementById('iw_carb_temp').value,
+                document.getElementById('iw_carb_coliform').value,
+                document.getElementById('iw_carb_total').value,
                 currentUser, timestamp
             ];
 
             // BAU DER ZEILE FÜR DIE AUDIT LISTE (Standort Daten)
+            const bisherigeAuditZeile = (stammdatenSpeicher["AuditListe"] || []).find(r => String(r[0]).trim() === String(tagesKey).trim());
+            const bestehendeCarbWerte = [26, 27, 28].map(i => (bisherigeAuditZeile && bisherigeAuditZeile[i] !== undefined) ? bisherigeAuditZeile[i] : "");
             let auditListRow = [
                 tagesKey, findDate, aktuelleOmNo, getKundenFeld("Name"), getKundenFeld("Name 2"), getKundenFeld("Kontaktperson"), getKundenFeld("Mobile"), getKundenFeld("Email"), getKundenFeld("PLZ"), getKundenFeld("Ort"), getKundenFeld("Strasse"),
                 "", "", getKundenFeld("TradeChannel"), getKundenFeld("Region"), "", baueInventoryString(),
@@ -1797,9 +1803,9 @@ function sucheSapEquipment() {
                 document.getElementById('iw_water_total').value,
                 "", // Reserve
                 document.getElementById('iw_tds').value,
-                document.getElementById('iw_carb_temp').value,
-                document.getElementById('iw_carb_coliform').value,
-                document.getElementById('iw_carb_total').value,
+                // Carb Water liegt seit der Umstellung pro Equipment in EquipmentAssesment;
+                // bestehende Werte älterer Audits bleiben hier unverändert erhalten.
+                ...bestehendeCarbWerte,
                 "", "", "", currentUser, timestamp
             ];
 
@@ -2083,6 +2089,20 @@ function sucheSapEquipment() {
         }
         // -------------------------------------------------------------------------------------------------------
 
+        // Carb Water pro Equipment (Spalten 62-64); Fallback auf die Tageswerte der AuditListe bei älteren Audits
+        {
+            const tagesAuditRow = (getSheetData("AuditListe") || []).find(r => String(r[0]).trim() === String(row[0]).split("_").slice(0, 2).join("_"));
+            const carbWert = (eaIdx, auditIdx) => {
+                const v = String(row[eaIdx] ?? "").trim();
+                if (v !== "") return v;
+                return tagesAuditRow ? String(tagesAuditRow[auditIdx] ?? "").trim() : "";
+            };
+            document.getElementById('iw_carb_temp').value     = carbWert(61, 26);
+            document.getElementById('iw_carb_coliform').value = carbWert(62, 27);
+            document.getElementById('iw_carb_total').value    = carbWert(63, 28);
+            ['iw_carb_coliform', 'iw_carb_total'].forEach(id => checkWaterCount(document.getElementById(id)));
+        }
+
         document.getElementById('audit_techniker').value = row[29] || ""; 
         document.getElementById('audit_last_service').value = formatToCHDate(row[30] || ""); 
         document.getElementById('audit_last_filter').value = formatToCHDate(row[31] || ""); 
@@ -2267,12 +2287,8 @@ function sucheSapEquipment() {
         document.getElementById('iw_water_total').value    = getSafeVal("total count", 23);
         document.getElementById('iw_tds').value            = getSafeVal("tds ppm", 25);
 
-        document.getElementById('iw_carb_temp').value      = getSafeVal("carbwater. temp.", 26);
-        document.getElementById('iw_carb_coliform').value  = getSafeVal("carbwater. coli.", 27);
-        
-        let totalCountVal = getSafeVal("carb. watertotal count.", 28);
-        if(!totalCountVal) totalCountVal = getSafeVal("carb. waterTotal count.", 28);
-        document.getElementById('iw_carb_total').value = totalCountVal;
+        // Carb Water: pro Equipment, wird in fillAuditFromExisting aus EquipmentAssesment geladen
+        // (mit Fallback auf die AuditListe für ältere Audits).
 
         const invStr = getSafeVal("inventory_age", 16);
         if (invStr && invStr.includes("/")) {
@@ -3950,6 +3966,12 @@ function sucheSapEquipment() {
         }
 
         if (tagesAudit) {
+            // Carb Water pro Equipment (EquipmentAssesment 62-64), Fallback auf AuditListe (ältere Audits)
+            const carbVal = (eaIdx, auditIdx) => {
+                const v = eqAudits.length > 0 ? String(eqAudits[0][eaIdx] ?? "").trim() : "";
+                return v !== "" ? v : String(tagesAudit[auditIdx] ?? "").trim();
+            };
+            const carbTemp = carbVal(61, 26), carbColi = carbVal(62, 27), carbTotal = carbVal(63, 28);
             let carbTasteVal = (eqAudits.length > 0 && eqAudits[0][22] && !eqAudits[0][22].includes("[")) ? eqAudits[0][22] : "-";
             if(carbTasteVal.includes("NOK::")) carbTasteVal = `<span style="color:red;font-weight:bold;">NOK (${carbTasteVal.split("::")[1]})</span>`;
             else if(carbTasteVal === "NOK") carbTasteVal = `<span style="color:red;font-weight:bold;">NOK</span>`;
@@ -3973,9 +3995,9 @@ function sucheSapEquipment() {
                         <td style="padding: 5px; border: 1px solid #ddd;"><strong>Carb Taste:</strong><br>${carbTasteVal}</td>
                     </tr>
                     <tr>
-                        <td style="padding: 5px; border: 1px solid #ddd; background: #fafafa;"><strong>Carb Coliform:</strong><br><span style="${parseFloat(tagesAudit[27])>0?'color:red;font-weight:bold;':''}">${tagesAudit[27]} (Max 0)</span></td>
-                        <td style="padding: 5px; border: 1px solid #ddd; background: #fafafa;"><strong>Carb Total Count:</strong><br><span style="${parseFloat(tagesAudit[28])>300?'color:red;font-weight:bold;':''}">${tagesAudit[28]} (Max 300)</span></td>
-                        <td style="padding: 5px; border: 1px solid #ddd;" colspan="2"><strong>Carb Temp:</strong> ${tagesAudit[26] || '-'} °C</td>
+                        <td style="padding: 5px; border: 1px solid #ddd; background: #fafafa;"><strong>Carb Coliform:</strong><br><span style="${parseFloat(carbColi)>0?'color:red;font-weight:bold;':''}">${carbColi || '-'} (Max 0)</span></td>
+                        <td style="padding: 5px; border: 1px solid #ddd; background: #fafafa;"><strong>Carb Total Count:</strong><br><span style="${parseFloat(carbTotal)>300?'color:red;font-weight:bold;':''}">${carbTotal || '-'} (Max 300)</span></td>
+                        <td style="padding: 5px; border: 1px solid #ddd;" colspan="2"><strong>Carb Temp:</strong> ${carbTemp || '-'} °C</td>
                     </tr>
                 </table>
             </div>`;
