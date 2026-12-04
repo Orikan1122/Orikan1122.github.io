@@ -15639,8 +15639,32 @@ async function ladeChemicals() {
     }
 }
 
+// Fasst ähnliche Status zusammen (Schreibweise + inhaltlich gleiche Status). Originalwerte bleiben in *Raw erhalten.
+function normalizeChemStatus(v) {
+    const raw = String(v ?? '').replace(/\s+/g, ' ').trim();
+    if (!raw) return '';
+    const k = raw.toLowerCase();
+    if (k.startsWith('aktuell')) return 'Aktuell';
+    if (k === 'keine verwendung' || k === 'nicht in verwendung') return 'Keine Verwendung';
+    if (k === 'in prüfung' || k === 'zu prüfen' || k === 'angefragt') return 'In Prüfung';
+    if (k === 'geprüft') return 'Geprüft';
+    if (k === 'im aufbrauch') return 'Im Aufbrauch';
+    if (k === 'zur entsorgung vorgesehen' || k === 'zu archivieren') return 'Zu entsorgen / archivieren';
+    if (k === 'test') return 'Test';
+    return raw;
+}
+
 function updateChemicals() {
     if (!globalChemicals || globalChemicals.length === 0) return;
+
+    // Status vereinheitlichen (idempotent; wirkt auch auf bereits gecachte Daten)
+    globalChemicals.forEach(r => {
+        if (r._statNorm) return;
+        r.dietlikonStatusRaw = r.dietlikonStatus; r.valsStatusRaw = r.valsStatus;
+        r.dietlikonStatus = normalizeChemStatus(r.dietlikonStatus);
+        r.valsStatus = normalizeChemStatus(r.valsStatus);
+        r._statNorm = true;
+    });
     
     // Globale Jahreskonstante für SDB-Berechnung ganz oben deklarieren
     const nowYear = new Date().getFullYear();
