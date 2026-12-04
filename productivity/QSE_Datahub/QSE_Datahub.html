@@ -2909,6 +2909,16 @@
         </div>
                <div style="height: 380px; position: relative;"><canvas id="co2RoadmapChart"></canvas></div>
       </div>
+      <!-- QUARTALSTABELLE: Targets & ACT -->
+      <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; flex-wrap:wrap; margin-bottom:10px;">
+          <h4 id="co2QTitle" style="font-size: 16px; color: #003366; margin: 0;">CO2 Emissions: Targets and ACT</h4>
+          <button id="btnCopyCO2Q" onclick="copyCO2QuarterTable()" style="background:#0078d4; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">&#128203; Copy Table</button>
+        </div>
+        <div style="overflow-x:auto;"><div id="co2QuarterContainer"></div></div>
+        <div id="co2QNote" style="font-size:11px; color:#777; margin-top:8px;"></div>
+      </div>
+
       <!-- ROADMAP: RATIO & TOTAL WATERFALL -->
       <hr style="border:none; border-top: 2px dashed #ccc; margin: 30px 0;">
       <h3 style="font-size: 16px; color:#1e1e1e; margin-bottom: 15px;">Entwicklung: CO2 Ratio & Langzeit-Reduktion (Baseline vs Zieljahr)</h3>
@@ -13469,7 +13479,165 @@ function updateCO2Dashboard() {
         }
     });
 
+    try { renderCO2QuarterTable(plantRows, pureActualRows, bpRows, anaYear, selectedBpVersion, plantSel); }
+    catch (e) { console.error('CO2 Quartalstabelle Fehler:', e); }
 }
+
+// ==========================================
+// CO2 QUARTALSTABELLE (BP / ACT YTD / vs BP / PY pro Quartal, kopierbar)
+// ==========================================
+function renderCO2QuarterTable(plantRows, pureActualRows, bpRows, year, bpVersion, plant) {
+    const host = document.getElementById('co2QuarterContainer');
+    if (!host) return;
+    const y = String(year), py = String(parseInt(year, 10) - 1);
+
+    // Zellwert fehlertolerant lesen; leere Zelle = null (nicht 0)
+    const val = (row, key) => {
+        if (!row) return null;
+        const nk = key.replace(/\s+/g, '').toLowerCase();
+        const k = Object.keys(row).find(c => c.replace(/\s+/g, '').toLowerCase() === nk);
+        if (!k) return null;
+        let v = row[k];
+        if (v === null || v === undefined || String(v).trim() === '') return null;
+        if (typeof v !== 'number') { v = parseFloat(String(v).replace(/[’']/g, '').replace(/,/g, '').trim()); }
+        return isNaN(v) ? null : v;
+    };
+    const lab = r => String(r['Year']).trim();
+    const findRow = (rows, test) => rows.find(r => test(lab(r))) || null;
+
+    const actLabel = (yr, q) => {
+        const re = q === 2 ? new RegExp(`^${yr}\\s*(?:(?:YTD\\s*)?Q2|H1)$`, 'i')
+                 : q === 4 ? new RegExp(`^${yr}\\s*(?:(?:YTD\\s*)?Q4|H2)$`, 'i')
+                 : new RegExp(`^${yr}\\s*(?:YTD\\s*)?Q${q}$`, 'i');
+        return re;
+    };
+    const actRow = (yr, q) => {
+        let r = findRow(plantRows, l => actLabel(yr, q).test(l));
+        if (!r && q === 4) r = findRow(pureActualRows, l => l === yr); // volles Ist-Jahr = Q4 ACT
+        return r;
+    };
+    const bpQRow = q => findRow(plantRows, l => /bp/i.test(l) && l.includes(y) && new RegExp(`Q${q}`, 'i').test(l) && !/\bvs\b/i.test(l));
+    const bpFyRow = findRow(bpRows, l => l === bpVersion);
+    const reRow = findRow(plantRows, l => l.includes(y) && /\b(re|rf|reforecast|forecast)\b/i.test(l) && !/bp/i.test(l));
+
+    const metrics = [
+        { id: 'vol',  label: 'Prod Vol kL',          dec: 0, emis: false },
+        { id: 's12',  label: 'Scope 1 & 2 t CO2',    dec: 0, emis: true,  t: 'Total Scope 1 & 2 ACT t CO2' },
+        { id: 's12r', label: 'Scope 1 & 2 g CO2 / lbp', dec: 2, emis: true, ratioOf: 's12' },
+        { id: 's3',   label: 'Scope 3 t CO2',        dec: 0, emis: true,  t: 'ACT Total Scope 3 t CO2' },
+        { id: 's3r',  label: 'Scope 3 g CO2 / lbp',  dec: 2, emis: true,  ratioOf: 's3' },
+        { id: 'tot',  label: 'Scope 1 - 3 t CO2',    dec: 0, emis: true,  t: 'Total Scope 1 & 2 & 3 t CO2' },
+        { id: 'totr', label: 'Scope 1 - 3 g CO2 / lbp', dec: 2, emis: true, ratioOf: 'tot' }
+    ];
+    // Wert einer Metrik für eine Zeile (Ratio = t / kL * 1000 = g/L, aus Tonnen und Volumen berechnet)
+    const metricVal = (row, m) => {
+        if (!row) return null;
+        const vol = val(row, 'Total Production Volume 1000 L');
+        if (m.id === 'vol') return vol;
+        if (m.ratioOf) {
+            const base = metrics.find(x => x.id === m.ratioOf);
+            const t = val(row, base.t);
+            return (t !== null && vol) ? (t / vol) * 1000 : null;
+        }
+        return val(row, m.t);
+    };
+
+    // Blöcke Q1..Q4; Spalten nur, wenn Daten vorhanden sind
+    const blocks = [];
+    for (let q = 1; q <= 4; q++) {
+        const bp = bpQRow(q), act = actRow(y, q), pyr = actRow(py, q);
+        if (!bp && !act) continue;
+        blocks.push({ q, bp, act, pyr, ytd: q > 1, hasPy: !!pyr });
+    }
+    const fyBp = bpFyRow, re = reRow;
+
+    const fmtN = (v, d) => (v === null || v === undefined || isNaN(v)) ? '–' : Number(v).toLocaleString('de-CH', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtD = (v, d) => (v === null || isNaN(v)) ? '–' : (v > 0 ? '+' : '') + fmtN(v, d);
+    const fmtP = v => (v === null || isNaN(v)) ? '' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+    const RED = '#c00000', GREEN = '#107c41';
+    const border = '1px solid #bfbfbf';
+    const th = (bg, fg) => `background:${bg}; color:${fg}; font-weight:bold; padding:5px 7px; border:${border}; text-align:center; font-family:Calibri,Arial,sans-serif; font-size:11.5px;`;
+    const td = `padding:4px 7px; border:${border}; font-family:Calibri,Arial,sans-serif; font-size:12px; text-align:right; vertical-align:middle;`;
+    const qBg = { 1: '#c6efce', 2: '#92d050', 3: '#808000', 4: '#bfbfbf' };
+
+    let head = `<th style="${th('#ffffff', '#000')} text-align:left;"></th>`;
+    blocks.forEach(b => {
+        const t = b.ytd ? `Q${b.q} YTD` : `Q${b.q}`;
+        const fg = b.q === 3 ? '#ffffff' : '#000000';
+        head += `<th style="${th(qBg[b.q], fg)}">${t} BP</th>`;
+        head += `<th style="${th('#ffff00', '#000')}">${t} ACT</th>`;
+        head += `<th style="${th('#ffffff', '#000')}">ACT vs BP</th>`;
+        if (b.hasPy) {
+            head += `<th style="${th('#ffffff', '#000')}">ACT vs PY</th>`;
+            head += `<th style="${th('#ffffff', '#000')}">${t} PY</th>`;
+        }
+    });
+    if (fyBp) head += `<th style="${th('#ffffff', '#000')}">BP FY ${_ebEsc(y)}</th>`;
+    if (re)   head += `<th style="${th('#ffffff', '#000')}">${_ebEsc(lab(re))}</th>`;
+
+    const cell = (txt, color, bold) => `<td style="${td} ${color ? 'color:' + color + ';' : ''} ${bold ? 'font-weight:bold;' : ''}">${txt}</td>`;
+    const deltaCell = (a, b, m) => {
+        if (a === null || b === null) return cell('–');
+        const d = a - b, pct = b ? (d / b) * 100 : null;
+        const color = m.emis ? (d > 0 ? RED : GREEN) : '';
+        const txt = `${fmtD(d, m.dec)}${pct !== null ? '<br>' + fmtP(pct) : ''}`;
+        return cell(txt, color);
+    };
+
+    let body = '';
+    metrics.forEach(m => {
+        body += `<tr><td style="${td} text-align:left; font-weight:bold; white-space:nowrap;">${_ebEsc(m.label)}</td>`;
+        blocks.forEach(b => {
+            const bp = metricVal(b.bp, m), act = metricVal(b.act, m), pyv = metricVal(b.pyr, m);
+            body += cell(fmtN(bp, m.dec));
+            const actColor = m.emis && act !== null && bp !== null ? (act > bp ? RED : GREEN) : '';
+            body += cell(fmtN(act, m.dec), actColor, true);
+            body += deltaCell(act, bp, m);
+            if (b.hasPy) {
+                body += deltaCell(act, pyv, m);
+                body += cell(fmtN(pyv, m.dec));
+            }
+        });
+        if (fyBp) body += cell(fmtN(metricVal(fyBp, m), m.dec));
+        if (re)   body += cell(fmtN(metricVal(re, m), m.dec));
+        body += `</tr>`;
+    });
+
+    const title = document.getElementById('co2QTitle');
+    if (title) title.innerText = `CO2 Emissions ${y} (${plant}): Targets and ACT`;
+    const note = document.getElementById('co2QNote');
+    if (note) note.innerText = 'Rot = schlechter als BP bzw. Vorjahr (mehr Emissionen), grün = besser. Ratios (g CO2 / lbp) = t CO2 / Volumen. „–" = in der Datenquelle nicht vorhanden. BP FY = gewählte Plan-Version (' + bpVersion + '). Spalten erscheinen nur, wenn Daten vorhanden sind (Quartals-Zeilen wie „' + y + ' Q1", „' + y + ' H1", „' + y + ' YTD Q3").';
+
+    if (blocks.length === 0) {
+        host.innerHTML = `<div style="font-size:13px; color:#777;">Keine Quartalsdaten für ${_ebEsc(y)} (${_ebEsc(plant)}) gefunden.</div>`;
+        return;
+    }
+    host.innerHTML = `<table id="co2QuarterTable" style="border-collapse:collapse; border:${border};"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+async function copyCO2QuarterTable() {
+    const table = document.getElementById('co2QuarterTable');
+    if (!table) { alert('Die Quartalstabelle ist noch nicht geladen.'); return; }
+    const title = document.getElementById('co2QTitle');
+    const htmlStr = `<html><body><p><b>${title ? title.innerText : ''}</b></p>${table.outerHTML}</body></html>`;
+    const plain = Array.from(table.querySelectorAll('tr')).map(tr =>
+        Array.from(tr.children).map(c => c.innerText.replace(/\s*\n\s*/g, ' ').trim()).join('\t')).join('\n');
+    try {
+        if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({
+                'text/html': new Blob([htmlStr], { type: 'text/html' }),
+                'text/plain': new Blob([plain], { type: 'text/plain' })
+            })]);
+        } else {
+            await navigator.clipboard.writeText(plain);
+        }
+        alert('Tabelle kopiert – jetzt in Word / Outlook einfügen (Strg+V).');
+    } catch (e) {
+        console.error(e);
+        alert('Kopieren fehlgeschlagen: ' + e.message);
+    }
+}
+
 // Ermittelt den letzten Monat mit Realdaten für das gewählte Jahr und setzt den Filter darauf
 function setWasteDefaultMonth() {
     const yearSel = document.getElementById('wasteYear');
