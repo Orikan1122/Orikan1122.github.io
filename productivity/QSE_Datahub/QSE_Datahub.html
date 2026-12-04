@@ -12935,17 +12935,22 @@ function updateCO2Dashboard() {
 
     // --- 3. QUARTALSZEILEN ERKENNEN, NORMALISIEREN UND FÜR DIE ROADMAP BEWAHREN ---
     let qRows = plantRows
-        .filter(r => /^(?:20\d{2}\s*)?Q[1-4]$/i.test(String(r['Year']).trim()))
+        // Erkennt "2026 Q1", "Q1", "2026 YTD Q3" sowie Halbjahre "2026 H1" / "2026 H2"
+        .filter(r => /^(?:20\d{2}\s*)?(?:(?:YTD\s*)?Q[1-4]|H[12])$/i.test(String(r['Year']).trim()))
         .map(r => {
             const originalLabel = String(r['Year']).trim();
             const yearMatch = originalLabel.match(/(20\d{2})/);
             const quarterMatch = originalLabel.match(/Q([1-4])/i);
+            const halfMatch = originalLabel.match(/H([12])/i);
+            const isYtd = /YTD/i.test(originalLabel);
             const quarterYear = yearMatch ? yearMatch[1] : currentDataYear;
-            const quarterNo = quarterMatch ? parseInt(quarterMatch[1], 10) : 0;
+            // Halbjahr: H1 = Stand Ende Q2, H2 = Stand Ende Q4
+            const quarterNo = quarterMatch ? parseInt(quarterMatch[1], 10) : (halfMatch ? parseInt(halfMatch[1], 10) * 2 : 0);
+            const displayLabel = halfMatch ? `${quarterYear} H${halfMatch[1]}` : `${quarterYear} ${isYtd ? 'YTD ' : ''}Q${quarterNo}`;
 
             return {
                 ...r,
-                'Year': `${quarterYear} Q${quarterNo}`,
+                'Year': displayLabel,
                 _quarterYear: quarterYear,
                 _quarterNo: quarterNo
             };
@@ -13018,8 +13023,9 @@ function updateCO2Dashboard() {
             const label = String(row['Year']).trim();
             const yearMatch = label.match(/(20\d{2})/);
             const quarterMatch = label.match(/Q([1-4])/i);
+            const halfMatch = label.match(/H([12])/i);
             const year = yearMatch ? parseInt(yearMatch[1], 10) : 9999;
-            const quarter = quarterMatch ? parseInt(quarterMatch[1], 10) : 0;
+            const quarter = quarterMatch ? parseInt(quarterMatch[1], 10) : (halfMatch ? parseInt(halfMatch[1], 10) * 2 : 0);
             return year * 10 + quarter;
         };
 
