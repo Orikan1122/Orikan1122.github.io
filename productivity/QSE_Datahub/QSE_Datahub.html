@@ -3364,6 +3364,17 @@
   <div class="dash-layout" style="flex-direction: row; align-items: flex-start;">
     <div class="dash-filters" style="width: 200px; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 15px;">
       <div class="filter-title">Produkt Filter</div>
+      <div style="background:#f0f7ff; border:1px solid #b6d4f0; border-radius:6px; padding:8px; margin-bottom:10px;">
+        <label style="color:#0078d4; font-weight:bold;">Produktions-Zeitraum</label>
+        <select id="piYear" onchange="updateProductInfoDashboard()" style="margin-top:4px;"><option value="All">Alle Jahre</option></select>
+        <select id="piMonth" onchange="updateProductInfoDashboard()" style="margin-top:6px;">
+          <option value="All">Alle Monate</option><option value="01">Januar</option><option value="02">Februar</option><option value="03">März</option><option value="04">April</option>
+          <option value="05">Mai</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">August</option><option value="09">September</option>
+          <option value="10">Oktober</option><option value="11">November</option><option value="12">Dezember</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:12px; cursor:pointer;"><input type="checkbox" id="piOnlyProd" checked onchange="updateProductInfoDashboard()"> nur produzierte Produkte</label>
+        <div style="font-size:10.5px; color:#667C8B; margin-top:4px; line-height:1.3;">Wassergehalt-Ø wird mit dem Produktionsvolumen des Zeitraums gewichtet (Master-Daten).</div>
+      </div>
       <div><label>Suche (Material / Bezeichnung)</label>
         <input type="text" id="piSearch" oninput="updateProductInfoDashboard()" placeholder="z.B. Valser, 1374908" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;"></div>
       <div style="margin-top: 10px;"><label>Werk / Location</label>
@@ -3376,6 +3387,7 @@
         <select id="piSort" onchange="updateProductInfoDashboard()">
           <option value="wcAsc">Wassergehalt aufsteigend</option>
           <option value="wcDesc">Wassergehalt absteigend</option>
+          <option value="volDesc">Produktion absteigend</option>
           <option value="name">Bezeichnung A–Z</option>
           <option value="brand">Brand A–Z</option>
         </select></div>
@@ -4226,7 +4238,8 @@ async function ladeProductInfoDaten() {
         tsProductInfo = now;
         updateProductInfoDashboard();
         updateStatusForCurrentTab();
-        const chk = _piComputeCheck(_piCheckYear || 'All', _piCheckMonth);
+        const chkPer = _piPeriod();
+        const chk = _piComputeCheck(chkPer.year, chkPer.month);
         setStatus(`✓ Produkt Info geladen (${globalProductInfo.length} Produkte)` +
             (chk.hasProd && chk.missingList.length ? ` – ⚠ ${chk.missingList.length} produzierte Materialien fehlen im Smartsheet (siehe Tab „Produkt Wassergehalt")` : '') +
             (chk.incomplete.length ? ` – ⚠ ${chk.incomplete.length} Einträge unvollständig` : '') + '.');
@@ -4238,22 +4251,70 @@ async function ladeProductInfoDaten() {
     }
 }
 
+// ---- Zeitraum-Filter & Produktionsvolumen -------------------------------------------
+const _PI_MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function _piPeriod() {
+    const y = document.getElementById('piYear'), m = document.getElementById('piMonth');
+    return { year: y ? y.value : 'All', month: m ? m.value : 'All' };
+}
+function _piPeriodLabel() {
+    const p = _piPeriod();
+    return (p.year === 'All' ? 'Alle Jahre' : p.year) + (p.month !== 'All' ? ' / ' + _PI_MONTHS[parseInt(p.month, 10) - 1] : '');
+}
+function _piHasProd() {
+    return Array.isArray(globalRows) && globalRows.length > 0 && globalColumns.findIndex(c => c.name === 'material') > -1;
+}
+// Produktionsvolumen [L] pro Material (normalisierte Nummer) im gewählten Zeitraum
+function _piVolumeMap(year, month) {
+    const ci = n => globalColumns.findIndex(c => c.name === n);
+    const iMat = ci('material'), iYear = ci('Year');
+    const iFisc = globalColumns.findIndex(c => c.name.toLowerCase() === 'fiscper');
+    let iVol = ci('total Liters'); if (iVol < 0) iVol = ci('production_quantity');
+    const map = {};
+    globalRows.forEach(row => {
+        const per = _piRowPeriod(row, iFisc, iYear);
+        if (year !== 'All' && per.year !== String(year)) return;
+        if (month !== 'All' && per.month !== month) return;
+        const key = normalizeMatNo(row[iMat]);
+        if (!key) return;
+        const v = parseFloat(String(row[iVol] ?? '').replace(/[’']/g, '').replace(',', '.'));
+        map[key] = (map[key] || 0) + (isNaN(v) ? 0 : v);
+    });
+    return map;
+}
+// Ø Wassergehalt: mit Produktionsvolumen gewichtet (wenn vorhanden), sonst einfacher Mittelwert
+function _piAvg(rows, weighted) {
+    const r = rows.filter(x => x.wc !== null);
+    if (!r.length) return null;
+    if (weighted) {
+        const w = r.filter(x => x.vol > 0), sv = w.reduce((a, x) => a + x.vol, 0);
+        return sv ? w.reduce((a, x) => a + x.wc * x.vol, 0) / sv : null;
+    }
+    return r.reduce((a, x) => a + x.wc, 0) / r.length;
+}
+
 function _piFiltered() {
     const g = id => document.getElementById(id).value;
     const q = g('piSearch').trim().toLowerCase();
     const loc = g('piLocation'), br = g('piBrand'), pk = g('piPackage');
     const below = document.getElementById('piBelow100').checked;
-    let rows = globalProductInfo.filter(r =>
+    const per = _piPeriod();
+    const vm = _piHasProd() ? _piVolumeMap(per.year, per.month) : null;
+    const onlyProd = !!vm && document.getElementById('piOnlyProd').checked;
+    let rows = globalProductInfo.map(r => ({ ...r, vol: vm ? (vm[normalizeMatNo(r.material)] || 0) : null })).filter(r =>
         (loc === 'All' || r.location === loc) && (br === 'All' || r.brand === br) && (pk === 'All' || r.pack === pk) &&
+        (!onlyProd || r.vol > 0) &&
         (!below || (r.wc !== null && r.wc < 99.995)) &&
         (!q || r.material.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
     const sort = g('piSort');
     const wcKey = (r, dflt) => r.wc === null ? dflt : r.wc;
     rows.sort((a, b) =>
-        sort === 'wcAsc'  ? wcKey(a, 999) - wcKey(b, 999) :
-        sort === 'wcDesc' ? wcKey(b, -1) - wcKey(a, -1) :
-        sort === 'brand'  ? a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name) :
-                            a.name.localeCompare(b.name));
+        sort === 'wcAsc'   ? wcKey(a, 999) - wcKey(b, 999) :
+        sort === 'wcDesc'  ? wcKey(b, -1) - wcKey(a, -1) :
+        sort === 'volDesc' ? (b.vol || 0) - (a.vol || 0) :
+        sort === 'brand'   ? a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name) :
+                             a.name.localeCompare(b.name));
+    rows.weighted = !!vm;
     return rows;
 }
 
@@ -4273,19 +4334,36 @@ function updateProductInfoDashboard() {
     if (document.getElementById('piLocation').options.length <= 1) {
         fill('piLocation', 'location', 'Alle Werke'); fill('piBrand', 'brand', 'Alle Brands'); fill('piPackage', 'pack', 'Alle Packages');
     }
+    // Jahre aus den Produktionsdaten; beim ersten Befüllen das neueste Jahr vorwählen
+    const ySel = document.getElementById('piYear'), mSel = document.getElementById('piMonth');
+    const hasProd = _piHasProd();
+    if (hasProd) {
+        const iF = globalColumns.findIndex(c => c.name.toLowerCase() === 'fiscper'), iY = globalColumns.findIndex(c => c.name === 'Year');
+        const years = [...new Set(globalRows.map(r => _piRowPeriod(r, iF, iY).year).filter(Boolean))].sort().reverse();
+        const wasFresh = ySel.options.length <= 1;
+        const prev = ySel.value;
+        ySel.innerHTML = '<option value="All">Alle Jahre</option>' + years.map(y => `<option value="${y}">${y}</option>`).join('');
+        ySel.value = wasFresh ? (years[0] || 'All') : (prev === 'All' || years.includes(prev) ? prev : 'All');
+    }
+    ySel.disabled = mSel.disabled = !hasProd;
+    document.getElementById('piOnlyProd').disabled = !hasProd;
 
     const rows = _piFiltered();
+    const weighted = rows.weighted;
     const withWc = rows.filter(r => r.wc !== null);
-    const avg = withWc.length ? withWc.reduce((a, r) => a + r.wc, 0) / withWc.length : null;
+    const avg = _piAvg(rows, weighted);
+    const totVol = rows.reduce((a, r) => a + (r.vol || 0), 0);
     const min = withWc.length ? withWc.reduce((a, r) => r.wc < a.wc ? r : a) : null;
     const max = withWc.length ? withWc.reduce((a, r) => r.wc > a.wc ? r : a) : null;
     const f2 = v => v === null ? '–' : v.toFixed(2) + ' %';
+    const fL = v => Math.round(v).toLocaleString('de-CH');
     const card = (title, val, sub, color) => `<div style="flex:1; min-width:150px; background:white; padding:12px; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.1); text-align:center; border-top:4px solid ${color};">
         <h4 style="font-size:12px; color:#777; margin-bottom:5px;">${title}</h4><div style="font-size:22px; font-weight:bold; color:#333;">${val}</div>
         <div style="font-size:11px; color:#777; margin-top:3px;">${sub || '&nbsp;'}</div></div>`;
     document.getElementById('piKpis').innerHTML =
         card('Produkte', rows.length, `${withWc.length} mit Wassergehalt`, '#0078d4') +
-        card('Ø Wassergehalt', f2(avg), '', '#61A9A4') +
+        card(weighted ? 'Ø Wassergehalt (gewichtet)' : 'Ø Wassergehalt', f2(avg), weighted ? 'nach Produktion ' + _piPeriodLabel() : 'einfacher Mittelwert (keine Produktionsdaten)', '#61A9A4') +
+        (weighted ? card('Produktion', fL(totVol) + ' L', _piPeriodLabel(), '#5c2d91') : '') +
         card('Minimum', min ? f2(min.wc) : '–', min ? _ebEsc(min.name) : '', '#DD612C') +
         card('Maximum', max ? f2(max.wc) : '–', max ? _ebEsc(max.name) : '', '#107c41');
 
@@ -4297,27 +4375,27 @@ function updateProductInfoDashboard() {
             <span style="font-weight:bold; width:62px; text-align:right;">${wc.toFixed(2)} %</span></div>`;
     };
 
-    // Aggregation nach Brand / Package
+    // Aggregation nach Brand / Package (gewichtet mit Produktionsvolumen des Zeitraums)
     const group = prop => {
         const m = {};
-        withWc.forEach(r => { const k = r[prop] || '–'; (m[k] = m[k] || []).push(r.wc); });
-        return Object.entries(m).map(([k, a]) => ({ k, n: a.length, avg: a.reduce((x, y) => x + y, 0) / a.length, min: Math.min(...a) }))
-            .sort((a, b) => a.avg - b.avg);
+        withWc.forEach(r => { const k = r[prop] || '–'; (m[k] = m[k] || []).push(r); });
+        return Object.entries(m).map(([k, a]) => ({ k, n: a.length, vol: a.reduce((x, r) => x + (r.vol || 0), 0), avg: _piAvg(a, weighted), min: Math.min(...a.map(r => r.wc)) }))
+            .filter(g => g.avg !== null).sort((a, b) => a.avg - b.avg);
     };
     const th = 'padding:5px 8px; background:#f4f7f6; text-align:right; font-size:12px; border-bottom:2px solid #ccc;';
     const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee; text-align:right;';
-    const gTable = (arr, label) => `<table style="border-collapse:collapse; width:100%;"><thead><tr><th style="${th} text-align:left;">${label}</th><th style="${th}">Produkte</th><th style="${th}">Ø Wassergehalt</th><th style="${th}">Min</th></tr></thead><tbody>` +
-        arr.map(g => `<tr><td style="${td} text-align:left; font-weight:bold;">${_ebEsc(g.k)}</td><td style="${td}">${g.n}</td><td style="${td}">${bar(g.avg)}</td><td style="${td}">${g.min.toFixed(2)} %</td></tr>`).join('') + '</tbody></table>';
+    const gTable = (arr, label) => `<table style="border-collapse:collapse; width:100%;"><thead><tr><th style="${th} text-align:left;">${label}</th><th style="${th}">Produkte</th>${weighted ? `<th style="${th}">Produktion [L]</th>` : ''}<th style="${th}">Ø Wassergehalt</th><th style="${th}">Min</th></tr></thead><tbody>` +
+        arr.map(g => `<tr><td style="${td} text-align:left; font-weight:bold;">${_ebEsc(g.k)}</td><td style="${td}">${g.n}</td>${weighted ? `<td style="${td}">${fL(g.vol)}</td>` : ''}<td style="${td}">${bar(g.avg)}</td><td style="${td}">${g.min.toFixed(2)} %</td></tr>`).join('') + '</tbody></table>';
     try { renderProductInfoCheck(); } catch (e) { console.error('Produkt Info Prüfung:', e); }
     document.getElementById('piBrandTable').innerHTML = gTable(group('brand'), 'Brand');
     document.getElementById('piPackageTable').innerHTML = gTable(group('pack'), 'Package');
 
-    document.getElementById('piTableTitle').innerText = `Produkte (${rows.length})`;
+    document.getElementById('piTableTitle').innerText = `Produkte (${rows.length})` + (weighted ? ' – ' + _piPeriodLabel() : '');
     document.getElementById('piTable').innerHTML = `<table style="border-collapse:collapse; width:100%;"><thead><tr>
         <th style="${th} text-align:left;">Material</th><th style="${th} text-align:left;">Bezeichnung</th><th style="${th} text-align:left;">Brand</th>
-        <th style="${th} text-align:left;">Location</th><th style="${th} text-align:left;">Package</th><th style="${th}">Größe [L]</th><th style="${th}">Wassergehalt</th></tr></thead><tbody>` +
+        <th style="${th} text-align:left;">Location</th><th style="${th} text-align:left;">Package</th><th style="${th}">Größe [L]</th>${weighted ? `<th style="${th}">Produktion [L]</th>` : ''}<th style="${th}">Wassergehalt</th></tr></thead><tbody>` +
         rows.map(r => `<tr><td style="${td} text-align:left;">${_ebEsc(r.material)}</td><td style="${td} text-align:left;">${_ebEsc(r.name)}</td><td style="${td} text-align:left;">${_ebEsc(r.brand)}</td>
-            <td style="${td} text-align:left;">${_ebEsc(r.location)}</td><td style="${td} text-align:left;">${_ebEsc(r.pack)}</td><td style="${td}">${r.size === null ? '–' : r.size}</td><td style="${td}">${bar(r.wc)}</td></tr>`).join('') +
+            <td style="${td} text-align:left;">${_ebEsc(r.location)}</td><td style="${td} text-align:left;">${_ebEsc(r.pack)}</td><td style="${td}">${r.size === null ? '–' : r.size}</td>${weighted ? `<td style="${td}">${fL(r.vol)}</td>` : ''}<td style="${td}">${bar(r.wc)}</td></tr>`).join('') +
         '</tbody></table>';
 }
 
@@ -4327,8 +4405,6 @@ function updateProductInfoDashboard() {
 // 2) Smartsheet-Einträge mit fehlenden Feldern (Wassergehalt, Brand, ...)
 // 3) Doppelte Materialnummern
 // ------------------------------------------------------------
-let _piCheckYear = null;   // null = neuestes Jahr, 'All' = alle Jahre
-let _piCheckMonth = 'All'; // 'All' oder '01'..'12'
 let _piMissingCache = [];  // für CSV-Export
 
 // Jahr und Monat einer Produktionszeile (wie in den Master-Charts: fiscper "2026003" -> 2026 / 03)
@@ -4392,26 +4468,19 @@ function _piComputeCheck(year, month) {
 function renderProductInfoCheck() {
     const host = document.getElementById('piCheck');
     if (!host) return;
-    const hasProdData = Array.isArray(globalRows) && globalRows.length > 0;
-    const yearsAll = hasProdData ? (() => {
-        const iF = globalColumns.findIndex(c => c.name.toLowerCase() === 'fiscper'), iY = globalColumns.findIndex(c => c.name === 'Year');
-        return [...new Set(globalRows.map(r => _piRowPeriod(r, iF, iY).year).filter(Boolean))].sort().reverse();
-    })() : [];
-    if (_piCheckYear === null || (_piCheckYear !== 'All' && !yearsAll.includes(_piCheckYear))) _piCheckYear = yearsAll[0] || 'All';
-    const res = _piComputeCheck(_piCheckYear, _piCheckMonth);
+    const hasProdData = _piHasProd();
+    const per = _piPeriod();
+    const res = _piComputeCheck(per.year, per.month);
     _piMissingCache = res.missingList;
 
     const th = 'padding:5px 8px; background:#f4f7f6; text-align:left; font-size:12px; border-bottom:2px solid #ccc; position:sticky; top:0;';
     const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee;';
     const badge = (n, label) => `<span style="display:inline-block; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:12px; margin-right:8px; background:${n ? '#fde7e9' : '#e6f4ea'}; color:${n ? '#c00000' : '#107c41'};">${n ? '⚠' : '✓'} ${n} ${label}</span>`;
-    const ydrop = `<select onchange="_piCheckYear=this.value; renderProductInfoCheck();" style="padding:3px 6px; font-size:12px;">${['All', ...yearsAll].map(y => `<option value="${y}" ${y === _piCheckYear ? 'selected' : ''}>${y === 'All' ? 'Alle Jahre' : y}</option>`).join('')}</select>`;
-    const monNames = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-    const mdrop = `<select onchange="_piCheckMonth=this.value; renderProductInfoCheck();" style="padding:3px 6px; font-size:12px;"><option value="All">Alle Monate</option>${monNames.map((n, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${v === _piCheckMonth ? 'selected' : ''}>${n}</option>`; }).join('')}</select>`;
 
     let html = `<div style="background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); border-left:5px solid ${res.missingList.length || res.incomplete.length || res.dups.length ? '#c00000' : '#107c41'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <h4 style="font-size:14px; color:#333; margin:0;">&#128269; Datenprüfung: fehlende Einträge im Smartsheet</h4>
-            <label style="font-size:12px;">Produktion aus: ${ydrop} ${mdrop}</label>
+            <span style="font-size:12px; color:#555;">Zeitraum: <b>${_piPeriodLabel()}</b> (Filter links)</span>
         </div>
         <div style="margin-bottom:10px;">${hasProdData ? badge(res.missingList.length, 'produzierte Materialien fehlen') : ''}${badge(res.incomplete.length, 'Einträge unvollständig')}${badge(res.dups.length, 'doppelte Materialnummern')}</div>`;
 
