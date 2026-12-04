@@ -4226,7 +4226,7 @@ async function ladeProductInfoDaten() {
         tsProductInfo = now;
         updateProductInfoDashboard();
         updateStatusForCurrentTab();
-        const chk = _piComputeCheck(_piCheckYear || 'All');
+        const chk = _piComputeCheck(_piCheckYear || 'All', _piCheckMonth);
         setStatus(`✓ Produkt Info geladen (${globalProductInfo.length} Produkte)` +
             (chk.hasProd && chk.missingList.length ? ` – ⚠ ${chk.missingList.length} produzierte Materialien fehlen im Smartsheet (siehe Tab „Produkt Wassergehalt")` : '') +
             (chk.incomplete.length ? ` – ⚠ ${chk.incomplete.length} Einträge unvollständig` : '') + '.');
@@ -4328,11 +4328,24 @@ function updateProductInfoDashboard() {
 // 3) Doppelte Materialnummern
 // ------------------------------------------------------------
 let _piCheckYear = null;   // null = neuestes Jahr, 'All' = alle Jahre
+let _piCheckMonth = 'All'; // 'All' oder '01'..'12'
 let _piMissingCache = [];  // für CSV-Export
 
-function _piComputeCheck(year) {
+// Jahr und Monat einer Produktionszeile (wie in den Master-Charts: fiscper "2026003" -> 2026 / 03)
+function _piRowPeriod(row, iFisc, iYear) {
+    if (iFisc > -1) {
+        const f = formatFiscper(row[iFisc]);
+        const m = /^(\d{4})-(\d{2})$/.exec(f);
+        if (m) return { year: m[1], month: m[2] };
+    }
+    return { year: iYear > -1 ? String(row[iYear]) : '', month: null };
+}
+
+function _piComputeCheck(year, month) {
+    month = month || 'All';
     const ci = n => globalColumns.findIndex(c => c.name === n);
     const iMat = ci('material'), iDesc = ci('material_desc'), iPlant = ci('plant'), iYear = ci('Year');
+    const iFisc = globalColumns.findIndex(c => c.name.toLowerCase() === 'fiscper');
     const iBrand = ci('cbrand_desc'), iCont = ci('ccontain_type');
     let iVol = ci('total Liters'); if (iVol < 0) iVol = ci('production_quantity');
     const known = new Set(globalProductInfo.map(r => normalizeMatNo(r.material)));
@@ -4340,7 +4353,9 @@ function _piComputeCheck(year) {
     const missing = {};
     if (iMat > -1) {
         globalRows.forEach(row => {
-            if (year !== 'All' && String(row[iYear]) !== String(year)) return;
+            const per = _piRowPeriod(row, iFisc, iYear);
+            if (year !== 'All' && per.year !== String(year)) return;
+            if (month !== 'All' && per.month !== month) return;
             const key = normalizeMatNo(row[iMat]);
             if (!key || known.has(key)) return;
             const m = missing[key] = missing[key] || { material: key, desc: '', brand: '', cont: '', plants: new Set(), vol: 0, orders: 0 };
@@ -4371,27 +4386,32 @@ function _piComputeCheck(year) {
     const seen = {}, dups = [];
     globalProductInfo.forEach(r => { const k = normalizeMatNo(r.material); if (!k) return; (seen[k] = seen[k] || []).push(r); });
     Object.values(seen).forEach(a => { if (a.length > 1) dups.push(a); });
-    return { missingList, incomplete, dups, hasProd: iMat > -1 && globalRows.length > 0, years: iYear > -1 ? [...new Set(globalRows.map(r => String(r[iYear])).filter(Boolean))].sort().reverse() : [] };
+    return { missingList, incomplete, dups, hasProd: iMat > -1 && globalRows.length > 0, years: [] };
 }
 
 function renderProductInfoCheck() {
     const host = document.getElementById('piCheck');
     if (!host) return;
     const hasProdData = Array.isArray(globalRows) && globalRows.length > 0;
-    const yearsAll = hasProdData ? (() => { const i = globalColumns.findIndex(c => c.name === 'Year'); return i > -1 ? [...new Set(globalRows.map(r => String(r[i])).filter(Boolean))].sort().reverse() : []; })() : [];
-    if (_piCheckYear === null) _piCheckYear = yearsAll[0] || 'All';
-    const res = _piComputeCheck(_piCheckYear);
+    const yearsAll = hasProdData ? (() => {
+        const iF = globalColumns.findIndex(c => c.name.toLowerCase() === 'fiscper'), iY = globalColumns.findIndex(c => c.name === 'Year');
+        return [...new Set(globalRows.map(r => _piRowPeriod(r, iF, iY).year).filter(Boolean))].sort().reverse();
+    })() : [];
+    if (_piCheckYear === null || (_piCheckYear !== 'All' && !yearsAll.includes(_piCheckYear))) _piCheckYear = yearsAll[0] || 'All';
+    const res = _piComputeCheck(_piCheckYear, _piCheckMonth);
     _piMissingCache = res.missingList;
 
     const th = 'padding:5px 8px; background:#f4f7f6; text-align:left; font-size:12px; border-bottom:2px solid #ccc; position:sticky; top:0;';
     const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee;';
     const badge = (n, label) => `<span style="display:inline-block; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:12px; margin-right:8px; background:${n ? '#fde7e9' : '#e6f4ea'}; color:${n ? '#c00000' : '#107c41'};">${n ? '⚠' : '✓'} ${n} ${label}</span>`;
     const ydrop = `<select onchange="_piCheckYear=this.value; renderProductInfoCheck();" style="padding:3px 6px; font-size:12px;">${['All', ...yearsAll].map(y => `<option value="${y}" ${y === _piCheckYear ? 'selected' : ''}>${y === 'All' ? 'Alle Jahre' : y}</option>`).join('')}</select>`;
+    const monNames = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+    const mdrop = `<select onchange="_piCheckMonth=this.value; renderProductInfoCheck();" style="padding:3px 6px; font-size:12px;"><option value="All">Alle Monate</option>${monNames.map((n, i) => { const v = String(i + 1).padStart(2, '0'); return `<option value="${v}" ${v === _piCheckMonth ? 'selected' : ''}>${n}</option>`; }).join('')}</select>`;
 
     let html = `<div style="background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); border-left:5px solid ${res.missingList.length || res.incomplete.length || res.dups.length ? '#c00000' : '#107c41'};">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <h4 style="font-size:14px; color:#333; margin:0;">&#128269; Datenprüfung: fehlende Einträge im Smartsheet</h4>
-            <label style="font-size:12px;">Produktion aus: ${ydrop}</label>
+            <label style="font-size:12px;">Produktion aus: ${ydrop} ${mdrop}</label>
         </div>
         <div style="margin-bottom:10px;">${hasProdData ? badge(res.missingList.length, 'produzierte Materialien fehlen') : ''}${badge(res.incomplete.length, 'Einträge unvollständig')}${badge(res.dups.length, 'doppelte Materialnummern')}</div>`;
 
