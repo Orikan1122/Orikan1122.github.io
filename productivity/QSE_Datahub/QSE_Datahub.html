@@ -622,6 +622,7 @@
           <button id="btnRisk" onclick="ladeRiskDaten()" style="background: #AE0F1A; color: white; border: none; padding: 4px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; height: 26px;">Risk Matrix</button>
           <button id="btnChem" onclick="ladeChemicals()" style="background: #770009; color: white; border: none; padding: 4px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; height: 26px;">Gefahrstoffe</button>
           <button id="btnMaterialClass" onclick="ladeMaterialClassDaten()" style="background: #5c2d91; color: white; border: none; padding: 4px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; height: 26px;">Material Klass.</button>
+          <button id="btnProductInfo" onclick="ladeProductInfoDaten()" style="background: #0078d4; color: white; border: none; padding: 4px; border-radius: 4px; font-size: 11px; cursor: pointer; font-weight: 600; height: 26px;">Produkt Info</button>
         </div>
         <button id="btnSyncAll" onclick="syncAllDatasets()" style="background: #E41E2B; color: white; border: none; padding: 5px; border-radius: 4px; font-size: 11.5px; cursor: pointer; font-weight: bold; width: 100%; height: 28px;">
           🔄 Alle nacheinander synchronisieren
@@ -667,6 +668,7 @@
   <button class="tab-btn" onclick="showTab('pRisk',this); updateRiskDashboard();">&#127919; Risk Matrix</button>
   <button class="tab-btn" onclick="showTab('pChemicals',this); updateChemicals();">☣️ Gefahrstoffe</button>
   <button class="tab-btn" onclick="showTab('pMaterialClass',this); updateMaterialClassDashboard();">&#128230; Material Klassifizierung</button>
+  <button class="tab-btn" onclick="showTab('pProductInfo',this); updateProductInfoDashboard();">&#128167; Produkt Wassergehalt</button>
   <button class="tab-btn" onclick="showTab('pRohdaten',this)">&#128194; File Insights & Rohdaten</button>
 </div>
 
@@ -3356,6 +3358,64 @@
 </div>
 
 <!-- ============================================================ -->
+<!-- TAB: PRODUKT INFO / WASSERGEHALT                             -->
+<!-- ============================================================ -->
+<div class="tab-pane" id="pProductInfo">
+  <div class="dash-layout" style="flex-direction: row; align-items: flex-start;">
+    <div class="dash-filters" style="width: 200px; min-width: 200px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: sticky; top: 15px;">
+      <div class="filter-title">Produkt Filter</div>
+      <div><label>Suche (Material / Bezeichnung)</label>
+        <input type="text" id="piSearch" oninput="updateProductInfoDashboard()" placeholder="z.B. Valser, 1374908" style="width:100%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:12px;"></div>
+      <div style="margin-top: 10px;"><label>Werk / Location</label>
+        <select id="piLocation" onchange="updateProductInfoDashboard()"><option value="All">Alle Werke</option></select></div>
+      <div style="margin-top: 10px;"><label>Brand</label>
+        <select id="piBrand" onchange="updateProductInfoDashboard()"><option value="All">Alle Brands</option></select></div>
+      <div style="margin-top: 10px;"><label>Package</label>
+        <select id="piPackage" onchange="updateProductInfoDashboard()"><option value="All">Alle Packages</option></select></div>
+      <div style="margin-top: 10px;"><label>Sortierung</label>
+        <select id="piSort" onchange="updateProductInfoDashboard()">
+          <option value="wcAsc">Wassergehalt aufsteigend</option>
+          <option value="wcDesc">Wassergehalt absteigend</option>
+          <option value="name">Bezeichnung A–Z</option>
+          <option value="brand">Brand A–Z</option>
+        </select></div>
+      <label style="display:flex; align-items:center; gap:6px; margin-top:12px; font-size:12px; cursor:pointer;"><input type="checkbox" id="piBelow100" onchange="updateProductInfoDashboard()"> nur &lt; 100 %</label>
+      <hr style="margin: 15px 0;">
+      <div style="font-size: 11px; color: #777; line-height: 1.4;">Datenquelle: Smartsheet „Product Info incl. water content". Button „Produkt Info" in der Kopfzeile lädt die Daten.</div>
+    </div>
+
+    <div class="dash-chart" style="flex:1; background: #e8eaed; padding: 15px; border-radius: 8px; min-width: 0; margin-left: 15px;">
+      <div id="piWarning" style="background:#fff4e5; border:1px solid #f0a500; border-radius:5px; padding:10px 14px; margin-bottom:15px; font-size:13px; color:#7a4f00;">
+        <strong>&#9888; Keine Daten geladen!</strong> Bitte klicke oben auf „Produkt Info".
+      </div>
+      <div id="piContent" style="display:none;">
+        <div id="piKpis" style="display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap;"></div>
+
+        <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:20px; align-items:flex-start;">
+          <div style="flex:1; min-width:300px; background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); overflow-x:auto;">
+            <h4 style="font-size:14px; color:#333; margin-bottom:10px;">&#128167; Wassergehalt nach Brand (Ø, gefilterte Produkte)</h4>
+            <div id="piBrandTable"></div>
+          </div>
+          <div style="flex:1; min-width:300px; background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); overflow-x:auto;">
+            <h4 style="font-size:14px; color:#333; margin-bottom:10px;">&#128230; Wassergehalt nach Package (Ø)</h4>
+            <div id="piPackageTable"></div>
+          </div>
+        </div>
+
+        <div style="background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <h4 id="piTableTitle" style="font-size:14px; color:#333; margin:0;">Produkte</h4>
+            <button onclick="exportProductInfoCsv()" style="background:#107c41; color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:12px;">&#128196; CSV Export</button>
+          </div>
+          <div style="overflow-x:auto; max-height:600px; overflow-y:auto;"><div id="piTable"></div></div>
+          <div style="font-size:11px; color:#777; margin-top:8px;">Wassergehalt = Anteil Wasser am Produkt in % (Spalte „Watercontent"). 100 % = reines Wasser.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
 <!-- TAB: FILE INSIGHTS & ROHDATEN (Gebündelt & Klappbar)         -->
 <!-- ============================================================ -->
 <div class="tab-pane" id="pRohdaten">
@@ -3673,6 +3733,8 @@ let globalCustomerData = [];
 let globalSalesData    = [];
 let globalProduktData  = [];
 let globalMaterialClassData = [];
+let globalProductInfo = [];
+let tsProductInfo = "Nie";
 let cpmAllCols = [];
 let cpmSelectedCols = new Set();
 let tsMaster = "Nie";
@@ -4109,6 +4171,164 @@ async function loadFromCache(key) {
 }
 
 // Lädt alle Daten beim App-Start aus dem lokalen Speicher
+// ============================================================
+// PRODUKT INFO / WASSERGEHALT
+// ============================================================
+const S_ID_PRODUCT_INFO = "gX9g67H7wJ8Xvq8X7pggXgpJjvcjPQ9v4fjQVg31";
+
+// Smartsheet liefert Prozentspalten als "93.07%" oder als Bruch (0.9307). Ergebnis: Wassergehalt in %.
+function _piToPct(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return null;
+    if (typeof v === 'number') return v > 1.5 ? v : v * 100;
+    const str = String(v).trim();
+    const n = parseFloat(str.replace(/%/g, '').replace(/[’']/g, '').replace(',', '.'));
+    if (isNaN(n)) return null;
+    return (str.includes('%') || n > 1.5) ? n : n * 100;
+}
+function _piNum(v) {
+    if (v === null || v === undefined || String(v).trim() === '') return null;
+    const n = parseFloat(String(v).replace(/[’']/g, '').replace(',', '.'));
+    return isNaN(n) ? null : n;
+}
+function _piGet(row, name) {
+    const nk = name.replace(/[^a-z0-9]/gi, '').toLowerCase();
+    const k = Object.keys(row).find(c => c.replace(/[^a-z0-9]/gi, '').toLowerCase() === nk);
+    return k ? row[k] : null;
+}
+function normalizeProductInfo(rows) {
+    return rows.map(r => {
+        const material = String(_piGet(r, 'Material no.') ?? '').replace(/\.0+$/, '').trim();
+        const name = String(_piGet(r, 'Bezeichnung') ?? '').trim();
+        if (!material && !name) return null;
+        return {
+            material, name,
+            brand: String(_piGet(r, 'Brand') ?? '').trim(),
+            location: String(_piGet(r, 'Location') ?? '').trim(),
+            pack: String(_piGet(r, 'Package') ?? '').trim(),
+            size: _piNum(_piGet(r, 'Container size in Liter')),
+            waterPer: _piNum(_piGet(r, 'Water per Liter (Liter/Literbeverage)')),
+            wc: _piToPct(_piGet(r, 'Watercontent'))
+        };
+    }).filter(Boolean);
+}
+
+async function ladeProductInfoDaten() {
+    const btn = document.getElementById('btnProductInfo');
+    if (btn) { btn.disabled = true; btn.innerText = "⏳ Lädt..."; }
+    try {
+        setStatus('Lade Produkt Info (Wassergehalt) aus Smartsheet...');
+        const raw = await fetchSmartsheet(S_ID_PRODUCT_INFO);
+        globalProductInfo = normalizeProductInfo(parseSmartsheetData(raw, false));
+        await saveToCache('productInfoData', globalProductInfo);
+        const now = new Date().toLocaleString('de-CH');
+        await saveToCache('lastSyncProductInfo', now);
+        tsProductInfo = now;
+        updateProductInfoDashboard();
+        updateStatusForCurrentTab();
+        setStatus(`✓ Produkt Info geladen (${globalProductInfo.length} Produkte).`);
+    } catch (e) {
+        setStatus('Fehler beim Laden der Produkt Info: ' + e.message);
+        console.error(e);
+    } finally {
+        if (btn) { btn.disabled = false; btn.innerText = "Produkt Info"; }
+    }
+}
+
+function _piFiltered() {
+    const g = id => document.getElementById(id).value;
+    const q = g('piSearch').trim().toLowerCase();
+    const loc = g('piLocation'), br = g('piBrand'), pk = g('piPackage');
+    const below = document.getElementById('piBelow100').checked;
+    let rows = globalProductInfo.filter(r =>
+        (loc === 'All' || r.location === loc) && (br === 'All' || r.brand === br) && (pk === 'All' || r.pack === pk) &&
+        (!below || (r.wc !== null && r.wc < 99.995)) &&
+        (!q || r.material.toLowerCase().includes(q) || r.name.toLowerCase().includes(q)));
+    const sort = g('piSort');
+    const wcKey = (r, dflt) => r.wc === null ? dflt : r.wc;
+    rows.sort((a, b) =>
+        sort === 'wcAsc'  ? wcKey(a, 999) - wcKey(b, 999) :
+        sort === 'wcDesc' ? wcKey(b, -1) - wcKey(a, -1) :
+        sort === 'brand'  ? a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name) :
+                            a.name.localeCompare(b.name));
+    return rows;
+}
+
+function updateProductInfoDashboard() {
+    const warn = document.getElementById('piWarning'), content = document.getElementById('piContent');
+    if (!warn || !content) return;
+    if (!globalProductInfo || globalProductInfo.length === 0) { warn.style.display = 'block'; content.style.display = 'none'; return; }
+    warn.style.display = 'none'; content.style.display = 'block';
+
+    // Dropdowns befüllen (Auswahl beibehalten)
+    const fill = (id, prop, allLabel) => {
+        const sel = document.getElementById(id), prev = sel.value;
+        const vals = [...new Set(globalProductInfo.map(r => r[prop]).filter(Boolean))].sort();
+        sel.innerHTML = `<option value="All">${allLabel}</option>` + vals.map(v => `<option value="${_ebEsc(v)}">${_ebEsc(v)}</option>`).join('');
+        sel.value = vals.includes(prev) ? prev : 'All';
+    };
+    if (document.getElementById('piLocation').options.length <= 1) {
+        fill('piLocation', 'location', 'Alle Werke'); fill('piBrand', 'brand', 'Alle Brands'); fill('piPackage', 'pack', 'Alle Packages');
+    }
+
+    const rows = _piFiltered();
+    const withWc = rows.filter(r => r.wc !== null);
+    const avg = withWc.length ? withWc.reduce((a, r) => a + r.wc, 0) / withWc.length : null;
+    const min = withWc.length ? withWc.reduce((a, r) => r.wc < a.wc ? r : a) : null;
+    const max = withWc.length ? withWc.reduce((a, r) => r.wc > a.wc ? r : a) : null;
+    const f2 = v => v === null ? '–' : v.toFixed(2) + ' %';
+    const card = (title, val, sub, color) => `<div style="flex:1; min-width:150px; background:white; padding:12px; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,0.1); text-align:center; border-top:4px solid ${color};">
+        <h4 style="font-size:12px; color:#777; margin-bottom:5px;">${title}</h4><div style="font-size:22px; font-weight:bold; color:#333;">${val}</div>
+        <div style="font-size:11px; color:#777; margin-top:3px;">${sub || '&nbsp;'}</div></div>`;
+    document.getElementById('piKpis').innerHTML =
+        card('Produkte', rows.length, `${withWc.length} mit Wassergehalt`, '#0078d4') +
+        card('Ø Wassergehalt', f2(avg), '', '#61A9A4') +
+        card('Minimum', min ? f2(min.wc) : '–', min ? _ebEsc(min.name) : '', '#DD612C') +
+        card('Maximum', max ? f2(max.wc) : '–', max ? _ebEsc(max.name) : '', '#107c41');
+
+    const bar = wc => {
+        if (wc === null) return '<span style="color:#999;">–</span>';
+        const color = wc >= 99.995 ? '#107c41' : (wc >= 90 ? '#0078d4' : '#DD612C');
+        return `<div style="display:flex; align-items:center; gap:8px; min-width:150px;">
+            <div style="flex:1; background:#eee; height:10px; border-radius:5px; overflow:hidden;"><div style="width:${Math.max(0, Math.min(100, wc))}%; height:100%; background:${color};"></div></div>
+            <span style="font-weight:bold; width:62px; text-align:right;">${wc.toFixed(2)} %</span></div>`;
+    };
+
+    // Aggregation nach Brand / Package
+    const group = prop => {
+        const m = {};
+        withWc.forEach(r => { const k = r[prop] || '–'; (m[k] = m[k] || []).push(r.wc); });
+        return Object.entries(m).map(([k, a]) => ({ k, n: a.length, avg: a.reduce((x, y) => x + y, 0) / a.length, min: Math.min(...a) }))
+            .sort((a, b) => a.avg - b.avg);
+    };
+    const th = 'padding:5px 8px; background:#f4f7f6; text-align:right; font-size:12px; border-bottom:2px solid #ccc;';
+    const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee; text-align:right;';
+    const gTable = (arr, label) => `<table style="border-collapse:collapse; width:100%;"><thead><tr><th style="${th} text-align:left;">${label}</th><th style="${th}">Produkte</th><th style="${th}">Ø Wassergehalt</th><th style="${th}">Min</th></tr></thead><tbody>` +
+        arr.map(g => `<tr><td style="${td} text-align:left; font-weight:bold;">${_ebEsc(g.k)}</td><td style="${td}">${g.n}</td><td style="${td}">${bar(g.avg)}</td><td style="${td}">${g.min.toFixed(2)} %</td></tr>`).join('') + '</tbody></table>';
+    document.getElementById('piBrandTable').innerHTML = gTable(group('brand'), 'Brand');
+    document.getElementById('piPackageTable').innerHTML = gTable(group('pack'), 'Package');
+
+    document.getElementById('piTableTitle').innerText = `Produkte (${rows.length})`;
+    document.getElementById('piTable').innerHTML = `<table style="border-collapse:collapse; width:100%;"><thead><tr>
+        <th style="${th} text-align:left;">Material</th><th style="${th} text-align:left;">Bezeichnung</th><th style="${th} text-align:left;">Brand</th>
+        <th style="${th} text-align:left;">Location</th><th style="${th} text-align:left;">Package</th><th style="${th}">Größe [L]</th><th style="${th}">Wassergehalt</th></tr></thead><tbody>` +
+        rows.map(r => `<tr><td style="${td} text-align:left;">${_ebEsc(r.material)}</td><td style="${td} text-align:left;">${_ebEsc(r.name)}</td><td style="${td} text-align:left;">${_ebEsc(r.brand)}</td>
+            <td style="${td} text-align:left;">${_ebEsc(r.location)}</td><td style="${td} text-align:left;">${_ebEsc(r.pack)}</td><td style="${td}">${r.size === null ? '–' : r.size}</td><td style="${td}">${bar(r.wc)}</td></tr>`).join('') +
+        '</tbody></table>';
+}
+
+function exportProductInfoCsv() {
+    const rows = _piFiltered();
+    if (rows.length === 0) { alert('Keine Daten zum Exportieren!'); return; }
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = ['Material no.;Bezeichnung;Brand;Location;Package;Container size in Liter;Watercontent %']
+        .concat(rows.map(r => [r.material, r.name, r.brand, r.location, r.pack, r.size ?? '', r.wc === null ? '' : r.wc.toFixed(2).replace('.', ',')].map(esc).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'Produkt_Wassergehalt.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
 async function loadAppFromCache() {
     setStatus('Prüfe lokalen Speicher...');
     try {
@@ -4119,6 +4339,8 @@ async function loadAppFromCache() {
         tsRisk   = await loadFromCache('lastSyncRisk')   || "Nie";
         tsChemicals = await loadFromCache('lastSyncChemicals') || "Nie";
         tsMaterialClass = await loadFromCache('lastSyncMaterialClass') || "Nie";
+        tsProductInfo = await loadFromCache('lastSyncProductInfo') || "Nie";
+        globalProductInfo = await loadFromCache('productInfoData') || [];
 
         // Prüfen, ob überhaupt irgendwelche Daten im Cache liegen
         if (tsMaster !== "Nie" || tsEnv !== "Nie" || tsWaste !== "Nie" || tsRisk !== "Nie" || tsMaterialClass !== "Nie") {
@@ -4184,6 +4406,9 @@ async function loadAppFromCache() {
               }
             if (globalMaterialClassData.length > 0) {
                   updateMaterialClassDashboard();
+              }
+            if (globalProductInfo.length > 0) {
+                  updateProductInfoDashboard();
               }
 
             // 4. ALLE DASHBOARDS ZUM SCHLUSS AKTUALISIEREN
@@ -4304,6 +4529,8 @@ function updateStatusForCurrentTab() {
         text = `Letzter Sync: ${tsChemicals} | 🔄 Klicke auf "☣️ Gefahrstoffe" für Update`;
     } else if (tabId === 'pMaterialClass') {
         text = `Letzter Sync: ${tsMaterialClass} | 🔄 Klicke auf "Material Klass." für Update`;
+    } else if (tabId === 'pProductInfo') {
+        text = `Letzter Sync: ${tsProductInfo} | 🔄 Klicke auf "Produkt Info" für Update`;
     } else {
         // Dashboard, DPMO, CPM, Volumen, Projekte, Rohdaten
         text = `Letzter Sync: ${tsMaster} | 🔄 Klicke auf "🔄 Master" für Update`;
