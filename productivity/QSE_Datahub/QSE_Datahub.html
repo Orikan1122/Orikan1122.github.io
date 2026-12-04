@@ -1820,7 +1820,7 @@
         <div style="background: white; border-radius: 8px; padding: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 25px; overflow-x: auto;">
             <div id="envVolDevText" style="font-family:Calibri,Arial,sans-serif; font-size:13px; line-height:1.5; margin-bottom:12px;"></div>
             <div id="envVolDevContainer"></div>
-            <div style="font-size:11px; color:#777; margin-top:8px;">Abweichung Produktionsvolumen (Actual vs. BP) in %, pro Monat und YTD (bis gewählter Monat). RGB = Returnable Glass Bottles. Grün = über BP, rot = unter BP. Unabhängig vom Werk-Filter.</div>
+            <div style="font-size:11px; color:#777; margin-top:8px;">Abweichung Produktionsvolumen (Actual vs. BP) in %, pro Monat und YTD (bis gewählter Monat). RGB = Returnable Glass Bottles. Total: grün = über BP, rot = unter BP; RGB umgekehrt: rot = über BP, grün = unter BP. Berechnung wie in den Charts „Volume Variances &amp; Mix“ ((Act − BP) / BP), aber unabhängig vom Werk-Filter.</div>
         </div>
 
         <!-- DOMINANTER BEREICH: Monthly Trends -->
@@ -9722,8 +9722,11 @@ function renderEnvPerformanceBoard() {
 // ==========================================
 // VOLUME DEVIATIONS (kompakte Darstellung pro Monat)
 // ==========================================
+// Identische Logik wie die Charts "Act vs BP Volume Total/RGB %" (Volume Variances & Mix):
+// null oder BP = 0 -> keine Abweichung, sonst (Act - BP) / BP * 100
 function _vdPct(act, bp) {
-    return (act && bp) ? (act / bp - 1) * 100 : null;
+    if (act === null || act === undefined || bp === null || bp === undefined || bp === 0) return null;
+    return ((act - bp) / bp) * 100;
 }
 
 // Volumenabweichung (Total und RGB) eines Werks für einen Monat (monthIdx) oder YTD (monthIdx = -1 -> bis endIdx)
@@ -9733,8 +9736,8 @@ function _vdCalc(plantKey, year, fromIdx, toIdx) {
     for (let i = fromIdx; i <= toIdx; i++) {
         const rec = unifiedEnvData.monthly.find(d => d.year == year && d.month == months[i] && d.plant == plantKey);
         if (!rec) continue;
-        if (rec.volTotal && rec.volBPTotal) { s.v += rec.volTotal; s.bv += rec.volBPTotal; }
-        if (rec.volRGB && rec.volBPRGB)     { s.r += rec.volRGB;   s.br += rec.volBPRGB; }
+        if (rec.volTotal != null && rec.volBPTotal != null) { s.v += rec.volTotal; s.bv += rec.volBPTotal; }
+        if (rec.volRGB != null && rec.volBPRGB != null)     { s.r += rec.volRGB;   s.br += rec.volBPRGB; }
     }
     return { total: _vdPct(s.v, s.bv), rgb: _vdPct(s.r, s.br) };
 }
@@ -9759,8 +9762,10 @@ function renderEnvVolDeviations() {
         { label: 'Vals',      key: 'Vals' }
     ];
     const fmt = v => (v === null || v === undefined || isNaN(v)) ? '–' : (v > 0 ? '+' : '') + v.toFixed(2) + '%';
-    const col = v => (v === null || v === undefined || isNaN(v)) ? '#000000' : (v < 0 ? '#c00000' : '#107c41');
-    const span = v => `<span style="color:${col(v)}; font-weight:bold;">${fmt(v)}</span>`;
+    // Total: über BP = grün, unter BP = rot. RGB umgekehrt: über BP = rot, unter BP = grün.
+    const col = (v, reverse) => (v === null || v === undefined || isNaN(v)) ? '#000000'
+        : ((reverse ? v > 0 : v < 0) ? '#c00000' : '#107c41');
+    const span = (v, reverse) => `<span style="color:${col(v, reverse)}; font-weight:bold;">${fmt(v)}</span>`;
 
     // 1) Textblock für den gewählten Monat (MTD)
     const cur = {};
@@ -9768,8 +9773,8 @@ function renderEnvVolDeviations() {
     txt.innerHTML =
         `<div style="font-weight:bold; color:#003366;">Prod Vol MTD vs. BP ${_ebEsc(year)} (${_ebEsc(month)})</div>` +
         `<div>National: ${span(cur.National.total)}</div>` +
-        `<div>National RGB: ${span(cur.National.rgb)}</div>` +
-        `<div>Dietlikon: ${span(cur.Dietlikon.total)} &nbsp; RGB: ${span(cur.Dietlikon.rgb)} &nbsp;&nbsp; Vals: ${span(cur.Vals.total)} &nbsp; RGB: ${span(cur.Vals.rgb)}</div>`;
+        `<div>National RGB: ${span(cur.National.rgb, true)}</div>` +
+        `<div>Dietlikon: ${span(cur.Dietlikon.total)} &nbsp; RGB: ${span(cur.Dietlikon.rgb, true)} &nbsp;&nbsp; Vals: ${span(cur.Vals.total)} &nbsp; RGB: ${span(cur.Vals.rgb, true)}</div>`;
 
     // 2) Kompakte Monatsmatrix (Jan bis gewählter Monat + YTD)
     const border = '1px solid #bfbfbf';
@@ -9785,8 +9790,8 @@ function renderEnvVolDeviations() {
         let r = `<tr${bold ? ' style="background:#f2f2f2;"' : ''}><td style="${tdS} text-align:left; font-weight:bold;">${_ebEsc(label)}</td>`;
         plants.forEach(p => {
             const c = _vdCalc(p.key, year, from, to);
-            r += `<td style="${tdS} color:${col(c.total)}; font-weight:bold;">${fmt(c.total)}</td>` +
-                 `<td style="${tdS} color:${col(c.rgb)};">${fmt(c.rgb)}</td>`;
+            r += `<td style="${tdS} color:${col(c.total, false)}; font-weight:bold;">${fmt(c.total)}</td>` +
+                 `<td style="${tdS} color:${col(c.rgb, true)};">${fmt(c.rgb)}</td>`;
         });
         return r + `</tr>`;
     };
