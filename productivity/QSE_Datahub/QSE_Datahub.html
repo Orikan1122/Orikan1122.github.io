@@ -3390,6 +3390,7 @@
       </div>
       <div id="piContent" style="display:none;">
         <div id="piKpis" style="display:flex; gap:15px; margin-bottom:20px; flex-wrap:wrap;"></div>
+        <div id="piCheck" style="margin-bottom:20px;"></div>
 
         <div style="display:flex; gap:20px; flex-wrap:wrap; margin-bottom:20px; align-items:flex-start;">
           <div style="flex:1; min-width:300px; background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); overflow-x:auto;">
@@ -4225,7 +4226,10 @@ async function ladeProductInfoDaten() {
         tsProductInfo = now;
         updateProductInfoDashboard();
         updateStatusForCurrentTab();
-        setStatus(`✓ Produkt Info geladen (${globalProductInfo.length} Produkte).`);
+        const chk = _piComputeCheck(_piCheckYear || 'All');
+        setStatus(`✓ Produkt Info geladen (${globalProductInfo.length} Produkte)` +
+            (chk.hasProd && chk.missingList.length ? ` – ⚠ ${chk.missingList.length} produzierte Materialien fehlen im Smartsheet (siehe Tab „Produkt Wassergehalt")` : '') +
+            (chk.incomplete.length ? ` – ⚠ ${chk.incomplete.length} Einträge unvollständig` : '') + '.');
     } catch (e) {
         setStatus('Fehler beim Laden der Produkt Info: ' + e.message);
         console.error(e);
@@ -4304,6 +4308,7 @@ function updateProductInfoDashboard() {
     const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee; text-align:right;';
     const gTable = (arr, label) => `<table style="border-collapse:collapse; width:100%;"><thead><tr><th style="${th} text-align:left;">${label}</th><th style="${th}">Produkte</th><th style="${th}">Ø Wassergehalt</th><th style="${th}">Min</th></tr></thead><tbody>` +
         arr.map(g => `<tr><td style="${td} text-align:left; font-weight:bold;">${_ebEsc(g.k)}</td><td style="${td}">${g.n}</td><td style="${td}">${bar(g.avg)}</td><td style="${td}">${g.min.toFixed(2)} %</td></tr>`).join('') + '</tbody></table>';
+    try { renderProductInfoCheck(); } catch (e) { console.error('Produkt Info Prüfung:', e); }
     document.getElementById('piBrandTable').innerHTML = gTable(group('brand'), 'Brand');
     document.getElementById('piPackageTable').innerHTML = gTable(group('pack'), 'Package');
 
@@ -4314,6 +4319,118 @@ function updateProductInfoDashboard() {
         rows.map(r => `<tr><td style="${td} text-align:left;">${_ebEsc(r.material)}</td><td style="${td} text-align:left;">${_ebEsc(r.name)}</td><td style="${td} text-align:left;">${_ebEsc(r.brand)}</td>
             <td style="${td} text-align:left;">${_ebEsc(r.location)}</td><td style="${td} text-align:left;">${_ebEsc(r.pack)}</td><td style="${td}">${r.size === null ? '–' : r.size}</td><td style="${td}">${bar(r.wc)}</td></tr>`).join('') +
         '</tbody></table>';
+}
+
+// ------------------------------------------------------------
+// DATENPRÜFUNG: Welche Einträge fehlen im Smartsheet "Product Info"?
+// 1) Produzierte Materialien (Master-Daten) ohne Eintrag im Smartsheet
+// 2) Smartsheet-Einträge mit fehlenden Feldern (Wassergehalt, Brand, ...)
+// 3) Doppelte Materialnummern
+// ------------------------------------------------------------
+let _piCheckYear = null;   // null = neuestes Jahr, 'All' = alle Jahre
+let _piMissingCache = [];  // für CSV-Export
+
+function _piComputeCheck(year) {
+    const ci = n => globalColumns.findIndex(c => c.name === n);
+    const iMat = ci('material'), iDesc = ci('material_desc'), iPlant = ci('plant'), iYear = ci('Year');
+    const iBrand = ci('cbrand_desc'), iCont = ci('ccontain_type');
+    let iVol = ci('total Liters'); if (iVol < 0) iVol = ci('production_quantity');
+    const known = new Set(globalProductInfo.map(r => normalizeMatNo(r.material)));
+
+    const missing = {};
+    if (iMat > -1) {
+        globalRows.forEach(row => {
+            if (year !== 'All' && String(row[iYear]) !== String(year)) return;
+            const key = normalizeMatNo(row[iMat]);
+            if (!key || known.has(key)) return;
+            const m = missing[key] = missing[key] || { material: key, desc: '', brand: '', cont: '', plants: new Set(), vol: 0, orders: 0 };
+            if (!m.desc && iDesc > -1 && row[iDesc]) m.desc = String(row[iDesc]).trim();
+            if (!m.brand && iBrand > -1 && row[iBrand]) m.brand = String(row[iBrand]).trim();
+            if (!m.cont && iCont > -1 && row[iCont]) m.cont = String(row[iCont]).trim();
+            if (iPlant > -1 && row[iPlant] !== null && row[iPlant] !== '') m.plants.add(String(row[iPlant]).trim());
+            const v = parseFloat(String(row[iVol] ?? '').replace(/[’']/g, '').replace(',', '.'));
+            if (!isNaN(v)) m.vol += v;
+            m.orders++;
+        });
+    }
+    const missingList = Object.values(missing).sort((a, b) => b.vol - a.vol);
+
+    const incomplete = [];
+    globalProductInfo.forEach(r => {
+        const miss = [];
+        if (r.wc === null) miss.push('Watercontent');
+        else if (r.wc > 100.005 || r.wc <= 0) miss.push('Watercontent ungültig (' + r.wc.toFixed(2) + ' %)');
+        if (!r.brand) miss.push('Brand');
+        if (!r.location) miss.push('Location');
+        if (!r.pack) miss.push('Package');
+        if (r.size === null) miss.push('Container size');
+        if (r.waterPer === null) miss.push('Water per Liter');
+        if (miss.length) incomplete.push({ r, miss });
+    });
+
+    const seen = {}, dups = [];
+    globalProductInfo.forEach(r => { const k = normalizeMatNo(r.material); if (!k) return; (seen[k] = seen[k] || []).push(r); });
+    Object.values(seen).forEach(a => { if (a.length > 1) dups.push(a); });
+    return { missingList, incomplete, dups, hasProd: iMat > -1 && globalRows.length > 0, years: iYear > -1 ? [...new Set(globalRows.map(r => String(r[iYear])).filter(Boolean))].sort().reverse() : [] };
+}
+
+function renderProductInfoCheck() {
+    const host = document.getElementById('piCheck');
+    if (!host) return;
+    const hasProdData = Array.isArray(globalRows) && globalRows.length > 0;
+    const yearsAll = hasProdData ? (() => { const i = globalColumns.findIndex(c => c.name === 'Year'); return i > -1 ? [...new Set(globalRows.map(r => String(r[i])).filter(Boolean))].sort().reverse() : []; })() : [];
+    if (_piCheckYear === null) _piCheckYear = yearsAll[0] || 'All';
+    const res = _piComputeCheck(_piCheckYear);
+    _piMissingCache = res.missingList;
+
+    const th = 'padding:5px 8px; background:#f4f7f6; text-align:left; font-size:12px; border-bottom:2px solid #ccc; position:sticky; top:0;';
+    const td = 'padding:4px 8px; font-size:12px; border-bottom:1px solid #eee;';
+    const badge = (n, label) => `<span style="display:inline-block; padding:3px 10px; border-radius:12px; font-weight:bold; font-size:12px; margin-right:8px; background:${n ? '#fde7e9' : '#e6f4ea'}; color:${n ? '#c00000' : '#107c41'};">${n ? '⚠' : '✓'} ${n} ${label}</span>`;
+    const ydrop = `<select onchange="_piCheckYear=this.value; renderProductInfoCheck();" style="padding:3px 6px; font-size:12px;">${['All', ...yearsAll].map(y => `<option value="${y}" ${y === _piCheckYear ? 'selected' : ''}>${y === 'All' ? 'Alle Jahre' : y}</option>`).join('')}</select>`;
+
+    let html = `<div style="background:white; border-radius:8px; padding:15px; box-shadow:0 1px 3px rgba(0,0,0,0.1); border-left:5px solid ${res.missingList.length || res.incomplete.length || res.dups.length ? '#c00000' : '#107c41'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h4 style="font-size:14px; color:#333; margin:0;">&#128269; Datenprüfung: fehlende Einträge im Smartsheet</h4>
+            <label style="font-size:12px;">Produktion aus: ${ydrop}</label>
+        </div>
+        <div style="margin-bottom:10px;">${hasProdData ? badge(res.missingList.length, 'produzierte Materialien fehlen') : ''}${badge(res.incomplete.length, 'Einträge unvollständig')}${badge(res.dups.length, 'doppelte Materialnummern')}</div>`;
+
+    if (!hasProdData) {
+        html += `<div style="font-size:12px; color:#7a4f00; background:#fff4e5; padding:8px; border-radius:4px; margin-bottom:8px;">Produktions-Daten (Master) sind nicht geladen – der Abgleich „produziert, aber nicht im Smartsheet" ist erst nach „Master" möglich.</div>`;
+    }
+
+    if (hasProdData && res.missingList.length) {
+        html += `<details open style="margin-top:8px;"><summary style="cursor:pointer; font-weight:bold; font-size:13px;">Fehlen im Smartsheet – bitte manuell nachtragen (${res.missingList.length})</summary>
+            <div style="display:flex; justify-content:flex-end; margin:6px 0;"><button onclick="exportProductInfoMissingCsv()" style="background:#107c41; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-weight:bold; font-size:11px;">&#128196; CSV Export</button></div>
+            <div style="max-height:320px; overflow:auto;"><table style="border-collapse:collapse; width:100%;"><thead><tr>
+            <th style="${th}">Material</th><th style="${th}">Bezeichnung</th><th style="${th}">Brand</th><th style="${th}">Container</th><th style="${th}">Werk</th><th style="${th} text-align:right;">Volumen [L]</th><th style="${th} text-align:right;">Aufträge</th></tr></thead><tbody>` +
+            res.missingList.map(m => `<tr><td style="${td} font-weight:bold;">${_ebEsc(m.material)}</td><td style="${td}">${_ebEsc(m.desc)}</td><td style="${td}">${_ebEsc(m.brand)}</td><td style="${td}">${_ebEsc(m.cont)}</td><td style="${td}">${_ebEsc([...m.plants].join(', '))}</td><td style="${td} text-align:right;">${Math.round(m.vol).toLocaleString('de-CH')}</td><td style="${td} text-align:right;">${m.orders}</td></tr>`).join('') +
+            `</tbody></table></div></details>`;
+    }
+    if (res.incomplete.length) {
+        html += `<details style="margin-top:8px;"><summary style="cursor:pointer; font-weight:bold; font-size:13px;">Unvollständige Smartsheet-Einträge (${res.incomplete.length})</summary>
+            <div style="max-height:320px; overflow:auto; margin-top:6px;"><table style="border-collapse:collapse; width:100%;"><thead><tr><th style="${th}">Material</th><th style="${th}">Bezeichnung</th><th style="${th}">Location</th><th style="${th}">Fehlt / ungültig</th></tr></thead><tbody>` +
+            res.incomplete.map(x => `<tr><td style="${td} font-weight:bold;">${_ebEsc(x.r.material)}</td><td style="${td}">${_ebEsc(x.r.name)}</td><td style="${td}">${_ebEsc(x.r.location)}</td><td style="${td} color:#c00000;">${_ebEsc(x.miss.join(', '))}</td></tr>`).join('') +
+            `</tbody></table></div></details>`;
+    }
+    if (res.dups.length) {
+        html += `<details style="margin-top:8px;"><summary style="cursor:pointer; font-weight:bold; font-size:13px;">Doppelte Materialnummern (${res.dups.length})</summary>
+            <div style="margin-top:6px; font-size:12px;">` + res.dups.map(a => `<div><b>${_ebEsc(a[0].material)}</b>: ${a.map(r => _ebEsc(r.name) + ' (' + _ebEsc(r.location) + ')').join(' | ')}</div>`).join('') + `</div></details>`;
+    }
+    html += `<div style="font-size:11px; color:#777; margin-top:8px;">Abgleich über die Materialnummer (führende Nullen ignoriert) zwischen den produzierten Materialien aus den Master-Daten und dem Smartsheet „Product Info". Sortiert nach Produktionsvolumen.</div></div>`;
+    host.innerHTML = html;
+}
+
+function exportProductInfoMissingCsv() {
+    if (!_piMissingCache.length) { alert('Keine fehlenden Einträge.'); return; }
+    const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = ['Material no.;Bezeichnung;Brand;Container;Werk;Volumen L;Auftraege']
+        .concat(_piMissingCache.map(m => [m.material, m.desc, m.brand, m.cont, [...m.plants].join(', '), Math.round(m.vol), m.orders].map(esc).join(';'))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'Product_Info_fehlende_Eintraege.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
 }
 
 function exportProductInfoCsv() {
