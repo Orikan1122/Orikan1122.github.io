@@ -55,9 +55,12 @@
   }
 
   /* ---------- helpers ---------- */
+  const isFlat = () => innerWidth < 60 || innerHeight < 60;
   function screen(n) { body.dataset.screen = n; toastT = null; $('#toast').classList.remove('on'); resize(); }
   function resize() {
-    const dpr = Math.min(3, devicePixelRatio || 1); W = innerWidth; H = innerHeight; stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // While the page is hidden its frame can be flat: nothing could be drawn in there. It keeps the size it had, or a usual one, until there is room.
+    const flat = isFlat(); if (flat && W) return;
+    const dpr = Math.min(3, devicePixelRatio || 1); W = flat ? 360 : innerWidth; H = flat ? 640 : innerHeight; stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (body.dataset.screen === 'map') {
       const r = $('#land').getBoundingClientRect(), p = 10, q = $('#cup').getBoundingClientRect(), k = $('#caps').getBoundingClientRect(); let R = { x: r.x + p, y: r.y + p + 8, w: r.width - 2 * p, h: r.height - 2 * p - 14 }; const flip = R.w > R.h * 1.05, big = S && L.sizeAt(S.region) && S.size && S.size[0] > 7, least = big ? Math.min(W, H) < 420 ? 27 : 31 : 0;
       if (S) L.frame(S); lay = D.layout(R, flip, least, Math.max(q.height, k.height));
@@ -724,7 +727,7 @@
       else if (e.key === 'Enter') { B.keys = true; tapField(...B.cur); } else if (e.key === ' ') { e.preventDefault(); march(); }
     }
   });
-  new ResizeObserver(() => { resize(); if (!raf) paint(); }).observe(document.documentElement);
+  let cold = false; new ResizeObserver(() => { resize(); if (!raf) paint(); if (cold && !isFlat()) warmUp(); }).observe(document.documentElement);
 
   /* ---------- start ---------- */
   Platform.pause(() => { stop(); Sound.set({ paused: true }); save(); }); Platform.resume(() => { Sound.set({ paused: false }); start(); }); Sound.set({ audible: Platform.audio() }); Platform.onAudio(v => Sound.set({ audible: v }));
@@ -732,8 +735,10 @@
     await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]); resize(); paint(); Platform.firstFrame();
     const d = hot && hot.s ? hot : await Platform.load(); if (d && d.v === 1) { Object.assign(opt, d.opt); S = d.s ? L.migrate(d.s) : null; if (S) opt.open = { ...opt.open, ...S.open }; } else if (document.documentElement.dataset.auto) opt.lang = /^de/i.test(navigator.language) ? 'de' : 'en'; const l = await Platform.language(); if (l) opt.lang = l;      // on YouTube the language always comes from there
     Sound.set({ sfx: opt.sfx, music: opt.music }); words(); start(); Platform.ready();
-    if (body.dataset.screen === 'title') { body.dataset.screen = 'map'; resize(); D.warm(lay, g.getTransform().a, S ? S.biome : 'alp', S); body.dataset.screen = 'title'; resize(); paint(); }
+    if (isFlat()) cold = true; else warmUp();
   }
+  // The first map is painted while the title is still on screen. In a hidden frame that has to wait until it is shown.
+  function warmUp() { cold = false; if (body.dataset.screen === 'title') { body.dataset.screen = 'map'; resize(); D.warm(lay, g.getTransform().a, S ? S.biome : 'alp', S); body.dataset.screen = 'title'; resize(); paint(); } }
   const hot = self.claude && self.claude.hot; if (hot) hot.snapshot(snap); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
   self.Wolperlings = { go: () => { cam.pos = null; toMap(); }, look, cam, happening, stall, get S() { return S; }, get B() { return B; }, get lay() { return lay; }, get F() { return F; }, L, tapMap, hud, captainPage, recruit, blast, switchTo, endTurn, get busy() { return busy; }, book };
 }
