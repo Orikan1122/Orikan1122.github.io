@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-auto="1">
+<head>
+<meta charset="utf-8">
+<title>Wolperlings</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- YouTube Playables SDK: must load before any game code -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Wolperlings"></canvas>
+
+<main id="title">
+  <h1>Wolperlings</h1>
+  <p id="lead"></p>
+  <button id="play" class="main"></button>
+  <button id="fresh" class="quiet"></button>
+</main>
+
+<section id="map">
+  <header class="hud"><span id="hay"></span><span id="nets"></span><span id="dust"></span><button id="day"></button><button id="turn"></button></header>
+  <div id="land" class="hole"><button id="cup" hidden></button><div id="caps" hidden></div><button id="here" hidden></button></div>
+  <nav class="dock"><button id="toStall"></button><button id="toHatch"></button><button id="toMore"></button><button id="endTurn" class="main"></button></nav>
+</section>
+
+<section id="battle">
+  <header class="hud duel"><div id="lpA" class="lp a"><b></b><i><s></s></i></div><span id="round"></span><div id="lpB" class="lp b"><b></b><i><s></s></i></div></header>
+  <div id="field" class="hole"></div>
+  <div id="info" aria-live="polite"></div>
+  <div id="hand"></div>
+  <footer class="dock fight"><button id="flee"></button><span id="energy"></span><button id="march" class="main"></button></footer>
+</section>
+
+<div id="toast" role="status"></div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script src="js/logic.js"></script>
+<script src="js/paint.js"></script>
+<script src="js/beasts.js"></script>
+<script src="js/captains.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/text.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
