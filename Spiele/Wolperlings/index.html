@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- YouTube Playables SDK: must load before any game code -->
 <script src="https://www.youtube.com/game_api/v1"></script>
-<link rel="stylesheet" href="css/style.css?v=3b36a938">
+<link rel="stylesheet" href="css/style.css?v=270bf225">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Wolperlings"></canvas>
@@ -22,12 +22,12 @@
 
 <section id="map">
   <header class="hud"><span id="hay"></span><span id="nets"></span><span id="dust"></span><button id="day"></button><button id="turn"></button></header>
-  <div id="land" class="hole"><button id="cup" hidden></button><div id="caps" hidden></div><button id="here" hidden></button></div>
+  <div id="land" class="hole"><div id="signs"><button id="cup" hidden></button><button id="hunt" hidden></button></div><div id="caps" hidden></div><button id="here" hidden></button></div>
   <nav class="dock"><button id="toStall"></button><button id="toHatch"></button><button id="toMore"></button><button id="endTurn" class="main"></button></nav>
 </section>
 
 <section id="battle">
-  <header class="hud duel"><div id="lpA" class="lp a"><b></b><i><s></s></i></div><span id="round"></span><div id="lpB" class="lp b"><b></b><i><s></s></i></div></header>
+  <header class="hud duel"><div id="lpA" class="lp a"><b></b><i><s></s></i></div><span id="round"></span><div id="lpB" class="lp b"><b></b><i><s></s><u hidden></u></i></div></header>
   <div id="field" class="hole"></div>
   <div id="info" aria-live="polite"></div>
   <div id="hand"></div>
@@ -37,14 +37,14 @@
 <div id="toast" role="status"></div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/logic.js?v=021b6188"></script>
+<script src="js/logic.js?v=dcc373bb"></script>
 <script src="js/paint.js?v=70bd4289"></script>
 <script src="js/beasts.js?v=fef11953"></script>
 <script src="js/captains.js?v=9d81fe61"></script>
-<script src="js/draw.js?v=56291a20"></script>
-<script src="js/text.js?v=d915a61f"></script>
+<script src="js/draw.js?v=e4fd22cf"></script>
+<script src="js/text.js?v=9926f8b4"></script>
 <script src="js/platform.js?v=3c402b93"></script>
 <script src="js/sound.js?v=5614b55a"></script>
-<script src="js/game.js?v=769d2713"></script>
+<script src="js/game.js?v=c6abeb81"></script>
 </body>
 </html>

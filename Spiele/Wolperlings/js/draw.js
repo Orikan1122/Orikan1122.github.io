@@ -294,6 +294,14 @@ const Draw = (() => {
       const W = [26, 42, 46], T = own < 0 ? [30, 16, 62] : FLAG[own]; b.wash('M-18 15 V-1 L-4 -13 L10 -1 V15 Z', W).strokes('M-18 3 H10 M-18 7 H10 M-18 11 H10', hsl(W, -18), 1, .7).shade('M-2 -14 H14 V18 H-2 Z', .26).wash('M-23 2 L-4 -17 L15 2 L11 6 L-4 -9 L-19 6 Z', T).ln('M-15 -4 l3 3 M-10 -9 l3 3 M2 -9 l-3 3 M8 -4 l-3 3', .9, .6);
       for (const [x, y] of [[-14, -5], [-7, -12], [4, -9], [9, -3]]) b.dot(x, y, 1.8, [220, 8, 64], { line: .8 }); b.wash('M-9 15 V5 H0 V15 Z', [22, 44, 28]).wash('M3 5 h5 v5 h-5 Z', [48, 80, 72], { line: 1 }); b.wash('M10 16 Q9 3 18 1 Q27 3 26 16 Q18 19 10 16 Z', [46, 78, 64]).strokes('M13 14 Q14 7 17 3 M17 15 Q18 8 18 3 M22 14 Q22 7 19 3 M11 10 H25', hsl([38, 70, 40]), 1, .7); if (own >= 0) pennon(b, -4, -14, 17, T);
     },
+    camp(b) {
+      const C = [38, 48, 80]; b.wash('M-28 18 L-5 -21 L19 18 Q-4 23 -28 18 Z', C).shade('M-4 -22 L22 20 H4 Z', .28).strokes('M-22 12 L-8 -11 M-15 15 L-6 -6 M4 -3 L13 13', hsl(C, -16), 1, .5).wash('M-14 19.500 L-5 -8 L3 20 Q-6 21.500 -14 19.500 Z', [26, 38, 28]).wash('M-5 -8 L-14 19.500 L-18 19 Z', [38, 40, 88], { line: 1.100 }).ln('M-5 -21 L-9 -28 M-5 -21 L-1 -28 M-28 18 l-4 2 M19 18 l3 2', 1.800, .95); pennon(b, -5, -20, 17, FLAG[0]);
+      b.wash('M17 21 L31 17 L32 20 L18 24 Z M18 17 L32 21 L31 24 L17 20 Z', [24, 40, 40], { line: 1.100 }).wash('M18 17 Q16 9 23 1 Q24 6 28 8 Q33 13 30 18 Q24 21 18 17 Z', [18, 88, 58], { line: 1.200 }).wash('M21 17 Q20 12 24 8 Q28 12 27 17 Q24 19 21 17 Z', [46, 94, 66], { line: 0 });
+    },
+    beast(b) {
+      const S = [K.rock[0], Math.max(10, K.rock[1]), Math.min(66, K.rock[2])]; b.wash('M-37 21 Q-42 2 -31 -12 Q-27 -27 -10 -31 Q4 -37 18 -28 Q32 -22 35 -4 Q41 10 36 21 Q0 28 -37 21 Z', S).shade('M12 -32 Q32 -24 36 -4 Q42 12 37 23 H16 Q26 -8 12 -32 Z', .3).strokes('M-28 -10 l-5 12 M-20 -24 l-6 8 M26 -14 l6 12 M30 4 l3 10 M4 -31 l5 5', hsl(S, -20), 1.300, .55).glaze('M-31 -12 Q-27 -27 -10 -31 Q4 -37 18 -28 Q4 -30 -8 -25 Q-20 -22 -25 -10 Z', bio === 'ice' || bio === 'scree' ? '#ffffff' : hsl([98, 38, 52]), .75);
+      b.wash('M-22 22 Q-27 -12 -2 -19 Q23 -13 21 22 Q0 26 -22 22 Z', [262, 24, 20]).glaze('M-14 23 Q-16 0 -1 -7 Q14 0 13 23 Z', hsl([266, 30, 34]), .5); for (const [x, y, a, k] of [[-31, 21, -.3, .8], [29, 22, .35, .75], [20, 25, -.1, .6]]) b.tf(x, y, a, k, k, () => b.wash('M-10 -2 Q-13 -6 -9.500 -7 Q-7 -7 -6.500 -3.500 H6.500 Q7 -7 9.500 -7 Q13 -6 10 -2 Q13 2 9.500 3 Q7 3 6.500 -.5 H-6.500 Q-7 3 -9.500 3 Q-13 2 -10 -2 Z', [44, 30, 92], { line: 1.300 }));
+    },
     nest(b, rest) {
       const W = [28, 40, 44]; b.wash('M-23 7 Q-20 -2 0 -2 Q20 -2 23 7 Q22 19 0 20 Q-22 19 -23 7 Z', [28, 38, 34]);
       if (!rest) [[-9, 6, 8.500, [200, 46, 80]], [9, 6, 8.500, [26, 60, 80]], [0, 4, 10, [96, 40, 78]]].forEach(([x, y, r, H]) => b.wash(`M${x - r * .8} ${y - r * .4} Q${x - r * .7} ${y - r * 1.9} ${x} ${y - r * 1.900} Q${x + r * .7} ${y - r * 1.900} ${x + r * .8} ${y - r * .4} Q${x + r * .7} ${y + r * .7} ${x} ${y + r * .7} Q${x - r * .7} ${y + r * .7} ${x - r * .8} ${y - r * .4} Z`, H).glaze(`M${x - 3} ${y - r} a1.700 1.900 0 1 0 .1 0 M${x + 3} ${y - r * 1.400} a1.300 1.500 0 1 0 .1 0`, hsl(H, -26), .7));
@@ -374,6 +382,7 @@ const Draw = (() => {
     }
     const fort = s.sites.find(k => k.type === 'castle' && k.owner === 1), hold = fort ? Logic.towers(s).length : 0; if (hold && near(fort.i)) { const [x, y] = xy(fort.i); shields(g, x, y + r * .74, r, hold); }
     const lair = s.boss && s.sites.find(k => k.type === 'castle' && k.owner === 1); if (lair) { const [x, y] = xy(lair.i); creature(g, s.boss.c, x + r * (L.flip ? .2 : 1.05), y + r * .75, r * 2.3, { t: t || .01, flip: true, mood: true }); }
+    const den = s.boss && s.sites.find(k => k.type === 'beast'); if (den && near(den.i)) { const [x, y] = xy(den.i), z2 = r * 1.95; shine(g, x, y + r * .05, r * 1.15, t || 1); creature(g, s.boss.c, x, y + r * .72, z2, { t: t || .01, flip: true, mood: true }); crowned(g, s.boss.c, x, y + r * .72, z2, true); }
     // `o.moved` says where a rival still is while the march of the others is shown
     for (const v of Logic.packs(s)) { const at = o.moved ? o.moved.get(v) ?? -1 : v.rest ? -1 : v.pos; if (at >= 0 && sees(at)) hero(g, ...xy(at), r, 1, v.foes, t, z); }
     const me = Logic.chief(s), two = Logic.mate(s), both = two && two.pos === s.pos && !o.hideHero;
