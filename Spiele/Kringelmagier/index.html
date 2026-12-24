@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Kringelmagier</title>
+<meta name="description" content="Kringelmagier (Squiggle Mage): Dein Zauberer läuft von selbst, du zeichnest magische Zeichen in die Luft. Vier Formen, vier Elemente und sechs Verschmelzungen ergeben 44 Zauber, dazu fünf Kapitel mit Endgegnern, acht Länder, Begleiter, Aufgaben und eine Tagesreise. Auf Deutsch und Englisch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<link rel="stylesheet" href="css/style.css?v=a77fb9d9">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Kringelmagier"></canvas>
+
+<main id="title">
+  <h1 data-t="title">Kringelmagier</h1>
+  <p data-t="tagline">Zeichne Zeichen in die Luft und schau, was passiert.</p>
+  <span class="gap"></span>
+  <button id="play" class="main" data-t="play">Los geht’s</button>
+  <div class="low2"><button id="tower"><img alt=""><span data-t="tower">Turm</span></button><button id="book"><img alt=""><span data-t="book">Zauberbuch</span></button></div>
+  <div class="low2"><button id="tasks"><img alt=""><span data-t="tasks">Aufgaben</span></button><button id="daily" hidden><img alt=""><span data-t="daily">Tagesreise</span></button></div>
+  <div class="low3"><button id="anew" class="quiet" data-t="anew" hidden></button><button id="lang" class="quiet" data-t="other"></button></div>
+</main>
+
+<section id="game">
+  <header class="hud">
+    <button id="home" class="quiet icon" data-l="pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div class="mid"><div class="line"><span id="hearts" role="img"></span><span id="pts" role="img"></span></div><span id="way" class="bar" role="img"><i><s></s></i></span></div>
+    <span id="dust" class="chip" role="img"></span>
+    <button id="snd" class="quiet icon" data-l="sound"></button>
+  </header>
+  <p id="hint" role="status" hidden></p>
+  <span class="gap"></span>
+  <footer id="signs" role="img" data-l="signs"></footer>
+</section>
+
+<div id="load" role="status" data-t="load" hidden></div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script src="js/text.js?v=58463936"></script>
+<script src="js/paint.js?v=d57c99f2"></script>
+<script src="js/glyph.js?v=a6aaa77b"></script>
+<script src="js/logic.js?v=f1d612d3"></script>
+<script src="js/world.js?v=a98e4918"></script>
+<script src="js/art.js?v=778cc3b3"></script>
+<script src="js/art2.js?v=63bb44cd"></script>
+<script src="js/platform.js?v=f3a78b94"></script>
+<script src="js/sound.js?v=f2e3769a"></script>
+<script src="js/game.js?v=1cf4b345"></script>
+</body>
+</html>
