@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mining Smasher</title>
+<meta name="description" content="Mining Smasher: Zerschlag den Berg, schmiede Waffen und verteidige deine Mine gegen Monster aus der Tiefe, auf Deutsch und Englisch. Smash rock, forge weapons and defend your mine.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<link rel="stylesheet" href="css/style.css?v=ed5132c9">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Mining Smasher"></canvas>
+
+<main id="title">
+  <h1>Mining Smasher</h1>
+  <span class="gap"></span>
+  <p data-t="intro"></p>
+  <button id="play" class="main"></button>
+  <div class="low2"><button id="anew" class="quiet" data-t="anew" hidden></button><button id="lang" class="quiet" data-t="other"></button></div>
+</main>
+
+<section id="game">
+  <header class="hud">
+    <div class="row">
+      <button id="home" class="quiet icon" data-l="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="depth"></h2>
+      <span id="gold" class="chip" role="img"></span>
+      <button id="snd" class="quiet icon" data-l="sound"></button>
+    </div>
+    <div class="row low"><span id="ores"></span><span id="noise" role="img"><b data-t="noise"></b><i><s></s></i></span><button id="skip" data-t="skip" hidden></button></div>
+  </header>
+  <div class="hole"><p id="hint" role="status" hidden></p></div>
+  <footer class="dock">
+    <button id="bForge"><b data-t="bForge"></b><small></small></button>
+    <button id="bShop"><b data-t="bShop"></b><small></small></button>
+    <button id="bGo" class="main"><b data-t="bGo"></b><small></small></button>
+  </footer>
+</section>
+
+<section id="forge"><div><h2></h2><span id="blows"></span></div><p id="fhint" role="status"></p></section>
+
+<div id="load" role="status" data-t="load" hidden></div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<img id="finger" alt="" hidden>
+
+<script src="js/text.js?v=c3dde388"></script>
+<script src="js/paint.js?v=0e542123"></script>
+<script src="js/figur.js?v=e77f0d16"></script>
+<script src="js/logic.js?v=a6e9593c"></script>
+<script src="js/art.js?v=e6b565a1"></script>
+<script src="js/platform.js?v=42eb4491"></script>
+<script src="js/sound.js?v=17e00092"></script>
+<script src="js/game.js?v=9c30f974"></script>
+</body>
+</html>

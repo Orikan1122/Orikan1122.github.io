@@ -1,0 +1,84 @@
+@font-face{font-family:"Caveat Brush";src:url(../fonts/caveat-brush-latin-400-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:"Patrick Hand";src:url(../fonts/patrick-hand-latin-400-normal.woff2) format("woff2");font-display:block}
+:root{color-scheme:light;--ink:#453026;--paper:#fffaf0;--paper2:#f4ead6;--line:#cdb9a2;--blue:#3d66ad;--blued:#2b4a82;--red:#c0392f;--redd:#8f261e;--soft:#6d5748;--good:#2f7a4c;--gold:#8f5f0c;--w1:15px 21px 13px 23px/21px 13px 23px 15px;--w2:22px 15px 24px 14px/15px 24px 14px 22px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#4a3528;color:var(--ink);font:400 18px/1.3 "Patrick Hand","Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,h3{font-family:"Caveat Brush","Segoe Print",cursive;font-weight:400;margin:0;line-height:1;text-wrap:balance}
+p{margin:0}b{font-weight:400}
+button{font:inherit;color:var(--ink);border:2px solid #8d7a68;border-radius:var(--w1);min-height:48px;padding:5px 14px;background:#fffefb;cursor:pointer}
+button.main{background:var(--blue) radial-gradient(120% 90% at 25% 10%,#ffffff2e,#fff0 60%);color:#fff;border-color:var(--blued);border-radius:var(--w2);font-family:"Caveat Brush",cursive;font-size:1.25em;line-height:1.05}
+button.quiet{border-color:var(--line)}
+button:hover:not(:disabled){filter:brightness(1.05)}button:active:not(:disabled){transform:translateY(2px)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:1px;box-shadow:0 0 0 6px var(--blue)}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+#title,#game,#forge{position:fixed;inset:0;display:none;flex-direction:column;pointer-events:none}
+#title>*,#game>:not(.hole){pointer-events:auto}
+[data-screen=title] #title,[data-screen=game] #game,[data-screen=forge] #forge{display:flex}
+#title{align-items:center;text-align:center;padding:max(3vh,14px) 16px max(3.500vh,18px);gap:10px}
+#title h1{font-size:clamp(44px,min(16vw,15vh),124px);color:#fff;text-shadow:0 3px 0 #2b4a82,0 0 14px #2b4a8299;line-height:.92}
+#title p{font-size:clamp(17px,2.4vh,21px);max-width:19em;padding:4px 16px 5px;background:#fffaf0f0;border-radius:var(--w1);text-wrap:balance;line-height:1.2}
+#title .main{min-width:230px;font-size:30px;min-height:60px}
+.gap{flex:1;pointer-events:none!important}.hole{flex:1;position:relative}
+
+.hud{background:var(--paper);border-bottom:2px solid #d9c6ae;padding:5px max(8px,calc(50% - 320px)) 6px;display:grid;gap:3px}
+.row{display:flex;gap:8px;align-items:center}
+.row h2{flex:1;font-size:27px;white-space:nowrap}
+.low{height:30px;gap:12px}
+.icon{width:44px;min-height:44px;padding:0;display:grid;place-items:center;flex:none}.icon svg{width:24px;height:24px}
+.chip{display:inline-flex;align-items:center;gap:4px;font:400 25px/1 "Caveat Brush",cursive}.chip img{width:26px;height:26px;object-fit:contain}
+#gold{padding-right:6px}#gold img{width:30px;height:30px}
+#ores{display:flex;gap:10px;flex:none;min-width:52px}#ores .chip{font-size:22px}
+.chip.pop{animation:chip .28s}@keyframes chip{40%{transform:scale(1.28)}}
+#noise{flex:1;display:flex;align-items:center;gap:8px;font-size:17px;color:var(--soft)}
+#noise i{flex:1;height:15px;border:2px solid #8d7a68;border-radius:9px 7px 10px 6px;background:var(--paper2);overflow:hidden;display:block}
+#noise s{display:block;height:100%;width:0;background:#d98a2b;transition:width .16s}
+#noise.hot{color:var(--red)}#noise.hot s{background:var(--red)}#noise.full i{animation:beat .5s infinite alternate}@keyframes beat{to{box-shadow:0 0 0 4px #c0392f45}}
+#hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fffaf0f5;border:2px solid var(--blue);border-radius:var(--w1);padding:5px 14px 6px;text-align:center;width:max-content;max-width:min(calc(100% - 20px),430px);text-wrap:balance;line-height:1.18;font-size:18.500px}
+#hint.now{animation:pop .3s}
+@keyframes pop{0%{transform:translateX(-50%) scale(.86)}60%{transform:translateX(-50%) scale(1.040)}}
+
+.dock{display:grid;grid-template-columns:1fr .86fr 1.1fr;gap:8px;padding:8px max(8px,calc(50% - 320px)) 9px;background:var(--paper);border-top:2px solid #d9c6ae}
+.dock button{min-height:62px;padding:4px 6px;display:grid;align-content:center;justify-items:center;gap:2px;position:relative}
+.dock b{font:400 clamp(20px,5.800vw,24px)/1 "Caveat Brush",cursive;white-space:nowrap}.dock small{font:400 14.500px/1.050 "Patrick Hand",sans-serif;color:var(--soft);white-space:nowrap}
+.dock .main small{color:#fff}.dock .main b{font-size:27px}
+#bGo{background-color:#8b7b70;border-color:#6b5d53}#bGo.go{background-color:var(--red);border-color:var(--redd)}
+.call{animation:call .7s infinite alternate}@keyframes call{to{box-shadow:0 0 0 6px #c0392f4d}}
+.dock .ready{background:#fff3cf;border-color:#c08a1e}.dock .ready.call{animation-name:callg}@keyframes callg{to{box-shadow:0 0 0 6px #e0a72e66}}
+[data-phase=fight] .dock button{opacity:.5}
+
+#forge{align-items:center;padding:14px 16px 22px;justify-content:space-between;text-align:center}
+#forge h2{font-size:34px;color:#fff;text-shadow:0 2px 0 #3a2420,0 0 10px #3a2420}
+#blows{display:flex;gap:8px;justify-content:center;margin-top:10px}#blows i{width:26px;height:26px;border-radius:50%;border:3px solid #fff6df;background:#3a242099}#blows .p{background:#f3c94f}#blows .g{background:#7fb56b}#blows .o{background:#d98a2b}#blows .m{background:#c0392f}
+#fhint{background:var(--paper);border-radius:var(--w1);padding:6px 18px 7px;font-size:20px;max-width:22em;text-wrap:balance;line-height:1.2}
+
+#skip{margin-left:auto;min-height:28px;height:28px;padding:0 12px 1px;font-size:16px;line-height:1;color:var(--soft);border-color:var(--line);position:relative}#skip::after{content:"";position:absolute;inset:-7px -4px}
+#noise.show i{animation:beat .5s 12 alternate}
+#finger{position:fixed;left:0;top:0;z-index:7;pointer-events:none;will-change:transform}
+.low2{display:flex;gap:8px}.low2 button{min-width:112px;min-height:44px;background:#fffaf0f0}
+
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--paper);border-radius:var(--w1);padding:10px 20px 11px;border:2px solid var(--red);font-size:20px;white-space:nowrap;z-index:6}
+#veil{position:fixed;inset:0;background:#3a242080;display:grid;place-items:center;padding:12px;z-index:5}
+#sheet{background:var(--paper);border-radius:var(--w2);padding:18px 16px 16px;width:min(420px,100%);max-height:100%;overflow:auto;display:grid;gap:11px;text-align:center;outline:0}
+#sheet h2{font-size:clamp(30px,9vw,38px)}#sheet p{line-height:1.25;text-wrap:balance}
+#sheet .main{min-height:58px;font-size:26px}
+.big{display:flex;align-items:center;justify-content:center;gap:16px;min-height:112px}.big img{height:124px;max-width:46%;object-fit:contain}.big>span{text-align:left;display:grid;gap:3px;font-size:19px}.big strong{font:400 34px/1 "Caveat Brush",cursive}
+.stars{display:flex;gap:2px}.star{width:26px;height:26px;fill:#e6dac6;stroke:#a8947c;stroke-width:1.600}.star.on{fill:#f3c94f;stroke:#8a5a12}
+.sell{background:#fff3cf;border-color:#c08a1e;display:flex;align-items:center;gap:10px;min-height:64px;text-align:left;padding:6px 14px}.sell img{width:38px;height:38px}
+.sell b,.man b,.up b{font:400 24px/1 "Caveat Brush",cursive;display:block}.sell small,.man small,.up small{font-size:16px;line-height:1.1;color:var(--soft);display:block}.sell em{margin-left:auto;font:400 30px/1 "Caveat Brush",cursive;color:var(--gold)}
+.or{display:flex;align-items:center;gap:10px;color:var(--soft)}.or::before,.or::after{content:"";flex:1;border-top:2px dashed var(--line)}
+.list{display:grid;gap:7px}
+.man,.up{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:10px;text-align:left;padding:5px 12px 5px 8px;min-height:62px}.man img,.up img{width:52px;height:50px;object-fit:contain}
+.man em,.up em{font:400 23px/1 "Caveat Brush",cursive;color:var(--soft);white-space:nowrap;display:flex;align-items:center;gap:4px}.man em.better{color:var(--good)}.up em img{width:22px;height:22px}
+.man.best{border-color:var(--good);background:#eef6e8}.up:not(:disabled){background:#fff3cf;border-color:#c08a1e}.up:disabled{opacity:.72}
+.up.lock{opacity:.55;background:var(--paper2);border-style:dashed}
+.gains{display:grid;gap:6px;background:var(--paper2);border-radius:var(--w1);padding:10px 14px;text-align:left;font-size:19px;line-height:1.2}.gains span{display:flex;gap:9px;align-items:center}.gains img{width:30px;height:30px;object-fit:contain;flex:none}
+.pickk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pickk button{display:grid;justify-items:center;gap:2px;padding:8px 4px;line-height:1.1}.pickk img{height:70px}.pickk b{font:400 21px/1 "Caveat Brush",cursive}.pickk small{color:var(--soft);font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+@media(max-height:660px){#ores .chip{font-size:20px}.dock button{min-height:54px}.row h2{font-size:24px}.icon{min-height:40px}#hint{font-size:17px}.big img{height:96px}.big{min-height:90px}#sheet{gap:8px;padding-block:14px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
