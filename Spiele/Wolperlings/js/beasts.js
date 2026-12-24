@@ -2,7 +2,7 @@
 /* Wolperlings: the creatures. Units: feet at y = 0, about 96 high, looking right.
    Every body names the spots where ability parts are attached, so any mix of parents works. */
 const Beasts = (() => {
-  const { hsl } = Paint, CREAM = [40, 62, 88], HORN = [38, 46, 66], CLAW = [44, 30, 84], ROSE = [348, 62, 74];
+  const { hsl } = Paint, hsl2 = (H, n) => [H[0], H[1], H[2] + n], CREAM = [40, 62, 88], HORN = [38, 46, 66], CLAW = [44, 30, 84], ROSE = [348, 62, 74];
   const TEAM = [[222, 66, 54], [342, 64, 55], [40, 60, 52]];
   const far = H => { const f = [H[0] + 4, Math.max(8, H[1] - 6), H[2] - 13]; if (H.coat) f.coat = g => { H.coat(g); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(122,104,150,.34)'; g.fillRect(-90, -140, 190, 170); }; return f; }, up = (H, n) => [H[0], H[1], Math.min(92, H[2] + n)];
 
@@ -288,6 +288,53 @@ const Beasts = (() => {
         eye(b, 40, -73, 5.7, BODY.bellcow.iris, m); b.ln('M34.500 -76 l-3 -2 M36 -78.500 l-2.500 -3', 1.1, .8);
       },
     },
+    // A bat on its two feet, the wings half open like a coat.
+    cavebat: {
+      iris: [28, 92, 52], a: { crown: [16, -84], back: [-12, -46, 19, -.5], tail: [-16, -8], throat: [23, -50], neck: [13, -52, 14, .22], paw: [19, -26], spine: [[-20, -40], [-4, -58]] },
+      wing(b, C, w, dark) {
+        b.wash('M4 0 Q-6 -16 -20 -26 Q-30 -30 -34 -24 Q-54 -14 -60 6 Q-51 3 -46 9 Q-44 20 -45 30 Q-36 24 -30 29 Q-24 34 -21 40 Q-14 30 -2 31 Q8 18 4 0 Z', C, { dl: dark ? 0 : -6 }).shade('M-60 4 Q-40 6 -4 6 L4 34 L-24 42 L-48 32 Z', .26).glaze('M0 0 Q-10 -14 -20 -20 Q-34 -12 -40 2 Q-20 -4 0 4 Z', hsl(C, 12, 6), .45);
+        b.ln('M2 0 Q-10 -16 -26 -25 M-27 -25 Q-46 -10 -59 5 M-27 -24 Q-40 0 -45 29 M-26 -24 Q-26 6 -21 39', 2, .85).strokes('M-34 -8 Q-42 0 -50 3 M-31 2 Q-37 12 -39 22 M-23 4 Q-25 18 -25 26', hsl(C, -18), 1.1, .5); b.wash('M-28 -27 Q-36 -36 -31 -41 Q-26 -36 -23 -28 Z', CLAW, { line: 1.1 });
+      },
+      body(b, H, w) {
+        const M = [H[0] + 6, Math.min(56, H[1] + 10), Math.max(22, H[2] - 13)]; b.tf(16, -47, .1 - w * .3, -.72, .82, () => BODY.cavebat.wing(b, [M[0], M[1], M[2] - 7], w, true));
+        for (const [x, k, C] of [[10, -w, far(H)], [-5, w, H]]) b.tf(x, -9, k * .5, 1, 1, () => { b.wash('M-5 -5 Q-6 4 -4 7 L-8 9.500 L4 9.500 Q12 9.500 12 6.500 Q8 3 4 3 L5 -5 Z', C).ln('M4 6 L6 9 M8 5.500 L10 8.500', .9); claws(b, [[5, 7.500], [9, 7]], .8); });
+        b.tf(-5, -46, -.06 + w * .3, 1, 1, () => BODY.cavebat.wing(b, M, w, false));
+        b.wash('M-3 -60 Q-20 -50 -19 -27 Q-17 -8 4 -6 Q24 -7 25 -28 Q25 -48 17 -59 Z', H).shade('M-20 -34 Q-12 -10 22 -18 L20 0 L-22 0 Z', .3);
+        b.glaze('M10 -56 Q24 -48 23 -29 Q21 -14 9 -12 Q-2 -14 0 -30 Q2 -46 10 -56 Z', hsl(up(CREAM, 0), -4, 0), .72).strokes('M6 -48 l3 5 M13 -46 l2 5 M4 -39 l3 5 M11 -37 l3 5 M17 -36 l2 5 M5 -29 l3 5 M12 -27 l3 5 M18 -26 l2 4 M8 -19 l3 4 M14 -18 l3 3 M-8 -50 l-3 6 M-12 -40 l-3 6 M-13 -29 l-2 6 M-9 -20 l-1 5', hsl(H, -24), 1.2, .5);
+      },
+      head(b, H, m) {
+        for (const [x, r, k, C] of [[26, .34, .86, far(H)], [6, -.3, 1, H]]) b.tf(x, -80, r, k, k, () => b.wash('M-10 6 Q-17 -14 -9 -33 Q-3 -29 4 -18 Q12 -6 9 6 Q0 11 -10 6 Z', C).glaze('M-6 3 Q-11 -13 -7 -26 Q0 -16 4 -6 Q6 2 3 5 Z', hsl(ROSE, -10, -14), .8).strokes('M-6 -18 Q-1 -12 1 -4 M-7 -10 Q-3 -6 -2 1', hsl(H, -26), 1.1, .5));
+        b.wash('M-3 -64 Q-6 -82 12 -87 Q30 -89 38 -76 Q44 -70 43 -62 Q41 -53 30 -52 L26 -48 L21 -53 L15 -48 L10 -53 L4 -50 L2 -56 Q-2 -58 -3 -64 Z', H).shade('M-4 -66 Q14 -52 40 -58 L30 -44 L0 -44 Z', .3);
+        b.glaze('M26 -68 Q38 -76 43 -65 Q42 -54 31 -53 Q20 -54 22 -63 Z', hsl(up(CREAM, -4), -6), .8).glaze('M12 -58 a5 3.400 0 1 0 .1 0 Z', hsl(ROSE), .45).strokes('M4 -76 l-3 5 M9 -82 l-3 5 M1 -68 l-2 5 M16 -84 l-2 4 M7 -66 l-2 5', hsl(H, -26), 1.2, .5);
+        b.wash('M35 -74 Q38 -81 43 -76 Q48 -73 46 -67 Q42 -63 37 -66 Q33 -69 35 -74 Z', hsl2(ROSE, -16), { line: 1.300 }).ink('M39.500 -71 a1 1.500 0 1 0 .1 0 Z M43.500 -70.500 a.9 1.300 0 1 0 .1 0 Z');
+        b.wash('M25.500 -58 L28 -48.500 L31.500 -57.500 Z M35 -58 L38 -49.500 L40.500 -58.500 Z', '#fffdf6', { line: 1.1 }).ln('M42 -63 Q38 -56.500 31 -57 Q24 -57 21 -61', 1.500);
+        eye(b, 23, -70, 6.4, BODY.cavebat.iris, m);
+      },
+    },
+    // A kangaroo, up on its big feet, with somebody in its pouch
+    kangaroo: {
+      iris: [28, 60, 32], a: { crown: [22, -98], back: [-14, -48, 20, -.72], tail: [-34, -11], throat: [28, -63], neck: [17, -64, 12, .28], paw: [31, -37], spine: [[-28, -34], [2, -64]] },
+      body(b, H, w) {
+        b.wash('M-14 -30 Q-28 -20 -40 -8 Q-52 1 -66 -3 L-69 2 Q-54 11 -38 5 Q-22 1 -10 -10 Z', H).shade('M-70 0 Q-46 6 -30 -6 L-8 -14 L-14 8 L-70 10 Z', .3).strokes('M-24 -20 l-5 5 M-33 -12 l-6 4 M-44 -4 l-7 1', hsl(H, -26), 1.2, .5).glaze('M-52 1 Q-60 0 -68 -2 L-68 2 Q-58 6 -50 5 Z', hsl(H, -24, -6), .7);
+        b.tf(6, -20, -w * .45, 1, 1, () => b.wash('M-13 -10 Q-13 6 -5 11 L-7 16 H22 Q29 15 27 11 Q18 7 6 8 Q10 -2 8 -11 Z', far(H)).ln('M18 11 L19 15 M23 11.500 L24 14.500', 1));
+        b.tf(20, -52, -.2 + w * .4, 1, 1, () => b.wash('M-4 -4 Q6 -2 13 5 Q18 6 18 11 Q14 14 9 11 Q0 7 -5 4 Z', far(H)));
+        b.wash('M2 -70 Q-14 -60 -24 -40 Q-34 -18 -18 -9 Q0 -3 14 -12 Q24 -24 23 -44 Q26 -58 24 -68 Z', H).shade('M-30 -26 Q-10 -8 18 -22 L12 0 L-30 0 Z', .3);
+        b.glaze('M16 -66 Q24 -52 21 -36 Q18 -18 6 -12 Q-3 -18 2 -34 Q6 -54 16 -66 Z', hsl(up(CREAM, 0)), .85).strokes('M-6 -58 l-4 7 M-13 -48 l-4 7 M-19 -37 l-3 7 M-5 -46 l-4 7 M-11 -36 l-3 7 M0 -60 l-3 6 M13 -56 l2 6 M17 -50 l1 6 M11 -46 l2 5', hsl(H, -26), 1.2, .5);
+        b.tf(12, -27, .06, 1, 1, () => {      // the little one in the pouch
+          for (const [x, r] of [[-1, -.35], [6, .25]]) b.tf(x, -7, r, 1, 1, () => b.wash('M-2.400 1 Q-4 -8 0 -12 Q4 -8 2.600 1 Z', H, { line: 1 }).glaze('M-1 0 Q-2 -6 0 -9 Q2 -6 1.200 0 Z', hsl(ROSE), .6));
+          b.wash('M-6 -1 Q-6 -10 2 -10.500 Q10 -10 12 -4 Q12 1 7 3 L-4 4 Z', H, { line: 1.1 }).glaze('M6 -6 Q12 -6 12 -2 Q10 2 6 1 Z', hsl(up(CREAM, 2)), .8).ink('M3.500 -6.500 a1.300 1.600 0 1 0 .1 0 Z M11 -4 a1.100 .9 0 1 0 .1 0 Z').ln('M6 1 Q9 1.500 11 0', .9);
+          b.wash('M-13 3 Q-2 8 11 1 Q13 12 4 16 Q-8 17 -13 3 Z', up(H, 5), { line: 1.300 }).strokes('M-8 7 l1 4 M-2 9 l1 4 M5 7 l0 4', hsl(H, -22), 1, .5);
+        });
+        b.tf(-8, -22, w * .45, 1, 1, () => { b.wash('M-14 -12 Q-20 2 -8 13 L-10 21 Q-10 22.500 -8 22.500 H25 Q33 21.500 31 17 Q20 12 5 14 Q14 4 11 -8 Q4 -20 -6 -18 Q-12 -17 -14 -12 Z', H, { dl: 8 }).shade('M-18 -2 Q-6 14 10 10 L30 24 H-12 Z', .28).strokes('M-4 -10 q6 -3 10 1 M-7 -3 q7 -3 13 1 M-6 5 q6 -2 10 1', hsl(H, -26), 1.2, .45).ln('M-12 3 Q-14 -10 0 -13 Q10 -10 8 1', 1.1, .6).ln('M22 17 L23 21.500 M27 17.500 L28 21', 1.1); });
+      },
+      head(b, H, m) {
+        for (const [x, r, k, C] of [[27, .24, .9, far(H)], [16, -.2, 1, H]]) b.tf(x, -92, r, k, k, () => b.wash('M-6 5 Q-13 -12 -5 -29 Q-1 -34 4 -28 Q12 -12 6 5 Q0 8 -6 5 Z', C).glaze('M-3 2 Q-8 -12 -2 -24 Q2 -26 4 -20 Q7 -8 3 2 Z', hsl(ROSE, 2), .72).strokes('M-7 -14 l2 5 M-7 -6 l2 5', hsl(H, -24), 1.1, .5));
+        b.wash('M6 -66 Q2 -90 20 -95 Q34 -97 42 -86 Q56 -82 60 -74 Q60 -65 49 -63 Q36 -60 28 -62 L24 -56 L19 -62 L13 -57 L8 -61 Z', H).shade('M4 -72 Q26 -58 58 -66 L44 -54 L6 -52 Z', .3);
+        b.glaze('M40 -80 Q56 -84 60 -73 Q58 -64 46 -63 Q34 -64 34 -71 Z', hsl(up(CREAM, 2)), .86).glaze('M24 -67 a5 3.400 0 1 0 .1 0 Z', hsl(ROSE, 2), .45).strokes('M11 -82 l-3 6 M16 -88 l-3 5 M11 -73 l-3 6 M18 -70 l-2 5 M22 -91 l-3 4', hsl(H, -28), 1.2, .55);
+        b.wash('M53 -81 Q61 -82 62 -76 Q59 -71 55 -73 Q51 -76 53 -81 Z', [350, 16, 24], { line: 1.2 }).lift('M55 -79 q3 -1 4 1 q-2 1 -4 0', .5).ln('M58 -72 Q57 -67 49 -65.500 Q42 -65 38 -68', 1.400); for (const [x, y] of [[48, -72], [51, -70], [47, -69]]) b.ink(`M${x} ${y} a.7 .7 0 1 0 .1 0 Z`, .7);
+        eye(b, 32, -80, 6, BODY.kangaroo.iris, m);
+      },
+    },
     weaver: {
       iris: [276, 56, 38], a: { crown: [31, -53], back: [-19, -46, 24, -.1], tail: [-44, -30], throat: [36, -17], neck: [13, -28, 14, .5], paw: [33, -5], spine: [[-36, -46], [-2, -52]] },
       // a leg goes up to its knee and down again: r root, k knee, f foot
@@ -355,10 +402,21 @@ const Beasts = (() => {
   function antler(b, [x, y], C, rot, k) {
     b.tf(x, y, rot, k, k, () => b.wash('M-4 6 Q-11 -13 -2 -28 Q7 -41 25 -44 Q16 -36 12 -27 L24 -31 Q20 -19 7 -16 L16 -13 Q11 -6 5 -6 Q4 0 5 6 Q0 9 -4 6 Z', C, { dl: 8 }).shade('M2 8 Q0 -14 10 -28 L28 -44 L30 -8 L6 8 Z', .26).lift('M-3 -6 Q-5 -18 4 -29 Q2 -18 0 -6 Z', .6).ln('M-5 -2 Q0 0 5 -2', 1, .6));
   }
+  const cape = b => { const t = b.tint; return t ? [t[0], Math.max(52, t[1]), Math.max(38, Math.min(58, t[2]))] : [352, 66, 46]; };
+  // a boxing glove, round and laced
+  function glove(b, [x, y], k, dark) {
+    const t = b.tint, C = t ? [t[0], Math.max(56, t[1]), Math.max(40, Math.min(58, t[2]))] : [4, 74, 52], G = dark ? [C[0], C[1] - 8, C[2] - 12] : C; b.tf(x, y, -.12, k, k, () => {
+      b.wash('M-13 -7 L-6 -9 L-5 8 L-12 7 Q-15 0 -13 -7 Z', '#fffaf0', { line: 1.200 }).strokes('M-11 -4 L-7 -5 M-11 0 L-6 0 M-11 4 L-7 5', hsl(G, -6), 1.200, .8);
+      b.wash('M-7 -8 Q-2 -14 8 -12 Q19 -9 19 1 Q18 11 7 11 Q-3 11 -7 7 Z', G, { line: 1.500 }).shade('M-8 3 Q6 9 19 -1 L18 14 L-8 14 Z', .28).lift('M1 -9 Q9 -11 14 -5 Q8 -7 2 -5 Z', .55).wash('M-3 -8 Q-4 -15 4 -15 Q12 -14 11 -8 Q9 -4 3 -5 Q-1 -5 -3 -8 Z', G, { line: 1.300 }).lift('M0 -12 q4 -2 7 1 q-4 0 -7 -1', .5);
+    });
+  }
   const chitin = b => { const t = b.tint; return t ? [t[0], Math.max(24, Math.min(64, t[1])), Math.max(26, Math.min(62, t[2]))] : [14, 58, 30]; };
   const PART = {
     behind: {
       zigzag: (b, A, H) => ear(b, [A.crown[0] + 5, A.crown[1] + 3], H, .2, true),
+      leap: (b, A, H, f) => glove(b, [A.paw[0] + 15, A.paw[1] - 13 - f * 4], .86, true),
+      // the far side of the collar
+      drain(b, A) { const [x, y, r] = A.neck, C = cape(b); b.wash(`M${x - 2} ${y + 6} L${x + r * .5} ${y - 21} Q${x + r + 5} ${y - 19} ${x + r + 9} ${y - 25} Q${x + r + 9} ${y - 5} ${x + r} ${y + 5} Z`, [C[0], C[1], C[2] - 12]); },
       fling: (b, A) => { const C = chitin(b); antler(b, [A.crown[0] - 6, A.crown[1] + 3], [C[0], C[1], C[2] - 9], -.34, .98); },
       // rows of quills, the outer ones first
       thorns(b, A) {
@@ -373,6 +431,12 @@ const Beasts = (() => {
       },
     },
     mid: {
+      // a short cape, dark outside and glowing inside
+      drain(b, A, H, f) {
+        const [nx, ny, r] = A.neck, [bx, by] = A.back, C = cape(b), D = [C[0] + 200, 30, 31], q = f * 4, ex = Math.min(bx - 14, nx - 32), ey = by + 22;
+        b.wash(`M${nx + r * .4} ${ny + 2} Q${bx + 8} ${by - 17} ${ex} ${by - 3 + q} Q${ex - 11} ${ey - 10} ${ex - 9 - q} ${ey + 5} L${ex - 2} ${ey - 1} L${ex + 5} ${ey + 8} L${ex + 12} ${ey} L${ex + 20} ${ey + 8} L${ex + 26} ${ey - 2} Q${nx - 8} ${ny + 19} ${nx + r * .5} ${ny + 9} Z`, D, { dl: -4 }).shade(`M${ex - 12} ${ey - 8} Q${bx + 4} ${by + 14} ${nx} ${ny + 8} L${nx} ${ny + 24} L${ex - 10} ${ey + 12} Z`, .3).strokes(`M${nx - 6} ${ny + 4} Q${bx} ${by} ${ex + 2} ${ey - 4} M${nx - 3} ${ny + 8} Q${bx + 10} ${by + 6} ${ex + 14} ${ey - 5}`, hsl(D, 18), 1.300, .5);
+        b.wash(`M${nx + 3} ${ny + 8} Q${nx - r} ${ny + 5} ${nx - r - 8} ${ny - 20} Q${nx - r + 2} ${ny - 15} ${nx - 3} ${ny - 17} Q${nx - 3} ${ny - 4} ${nx + r * .7} ${ny + 3} Z`, C, { line: 1.400 }).shade(`M${nx - r - 6} ${ny - 12} Q${nx - 6} ${ny + 4} ${nx + 8} ${ny + 4} L${nx} ${ny + 12} L${nx - r - 8} ${ny + 6} Z`, .26);
+      },
       thorns(b, A) {
         const [x, y, r, rot] = A.back, w = Math.max(20, r), t = b.tint, Q = t ? [t[0], Math.min(40, t[1]), Math.max(28, Math.min(74, t[2]))] : [28, 26, 34];
         b.tf(x, y, rot, w / 30, w / 30, () => { quills(b, Q, 24, 18, 11, 5); quills(b, Q, 13, 16, 8, 9); });
@@ -430,6 +494,9 @@ const Beasts = (() => {
     },
     front: {
       zigzag: (b, A, H) => ear(b, [A.crown[0] - 6, A.crown[1] + 4], H, -.28, false),
+      leap: (b, A, H, f) => glove(b, [A.paw[0] + 4, A.paw[1] - 1 + f * 4], 1, false),
+      // a clasp holds the cape
+      drain(b, A) { const [x, y, r] = A.neck; b.dot(x + r * .62, y + 5, 4.400, [46, 86, 58], { line: 1.1 }); b.wash(`M${x + r * .62} ${y + 2.600} q2.600 3 0 5.200 q-2.600 -2.200 0 -5.200 Z`, [352, 78, 48], { line: .8 }); },
       fling: (b, A) => antler(b, [A.crown[0] + 2, A.crown[1] + 1], chitin(b), .12, 1.12),
       spit(b, A, H, f) { const [x, y] = A.throat, S = [70, 70, 52]; b.tf(x, y, 0, 1 + f * .12, 1 + f * .12, () => { b.wash('M-13 -3 Q-12 -13 1 -12 Q14 -11 13 1 Q12 12 0 12 Q-12 11 -13 -3 Z', S).shade('M-14 2 Q0 9 14 0 L12 14 L-12 14 Z', .3).lift('M-3 -9 Q5 -11 9 -5 Q3 -6 -2 -4 Z', .7).strokes('M-10 0 Q-5 3 -4 9 M-3 -1 Q1 3 1 10 M5 0 Q8 3 6 9', hsl(S, -24), 1.1, .6); b.wash('M3 12 Q8 20 4 23 Q-1 22 3 12 Z', S, { line: 1.1 }).lift('M3.500 17 q1.500 1 1 3 Z', .7); }); },
       // the knobbed horns of a giraffe, tall enough to be seen from afar
@@ -452,7 +519,7 @@ const Beasts = (() => {
     for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, m = (p + q) / 2 - .1, k = r + len * (.86 + (i * 7 % 5) * .07); d += `L${at(p, r)} L${at(m, k)} L${at(q, r)} `; tips += `M${at(m, k)} L${at(m + .02, k - len * .42)} `; lines += `M${at(m, k - len * .3)} L${at(m + .04, r * .8)} `; }
     b.wash(d + `L${at(a1, r * .5)} Z`, Q, { rim: .3, line: 1.25 }).strokes(tips, hsl(CREAM, 4), 3.200, .9).strokes(lines, hsl(Q, -20), 1.2, .5);
   }
-  const SPOT = { zigzag: 'crown', venom: 'back', thorns: 'back', fling: 'crown', fly: 'back', sweep: 'tail', shell: 'back', heal: 'back', chill: 'back', spit: 'throat', charge: 'crown', burrow: 'paw', rally: 'back', brood: 'back', reach: 'crown' };
+  const SPOT = { drain: 'neck', leap: 'paw', zigzag: 'crown', venom: 'back', thorns: 'back', fling: 'crown', fly: 'back', sweep: 'tail', shell: 'back', heal: 'back', chill: 'back', spit: 'throat', charge: 'crown', burrow: 'paw', rally: 'back', brood: 'back', reach: 'crown' };
 
   function scarf(b, A, team) {
     const [x, y, r, q] = A.neck, T = TEAM[team]; b.tf(x, y, q, 1, 1, () => {
@@ -507,8 +574,8 @@ const Beasts = (() => {
     H.coat = g => { g.setTransform(F); g.globalAlpha = k.p === 'stars' ? .95 : .84; g.fillStyle = css(1); COAT[k.p](g, A, css); g.globalAlpha = 1; }; return H;
   }
   /* Heads can sit on any body. SEAT: where a foreign neck goes on this body. PIN: the middle of a head's own neck, and its scale. */
-  const SEAT = { whistlet: [7, -56, 1], boulderback: [31, -24, .84], skydaw: [13, -57, .95], mossling: [6, -60, .9], cragbuck: [25, -66, 1], spitnewt: [24, -27, .86], firncat: [23, -56, 1], tatzel: [22, -68, 1], zaghare: [22, -56, .98], bogtoad: [22, -36, .92], thornhog: [22, -31, .88], pincer: [33, -42, .84], bellcow: [29, -60, 1], weaver: [22, -30, .86], giraffe: [30, -80, .9] };
-  const PIN = { whistlet: [6, -56, 1], boulderback: [28, -20, 1.25], skydaw: [15, -60, 1], mossling: [12, -22, .98], cragbuck: [27, -68, 1.14], spitnewt: [20, -27, 1.02], firncat: [20, -56, .98], tatzel: [20, -66, .94], zaghare: [22, -56, .96], bogtoad: [20, -28, .92], thornhog: [20, -26, 1.18], pincer: [36, -36, 1.12], bellcow: [30, -62, .96], weaver: [24, -26, 1.08], giraffe: [31, -82, .96] };
+  const SEAT = { cavebat: [14, -56, .94], kangaroo: [18, -66, .96], whistlet: [7, -56, 1], boulderback: [31, -24, .84], skydaw: [13, -57, .95], mossling: [6, -60, .9], cragbuck: [25, -66, 1], spitnewt: [24, -27, .86], firncat: [23, -56, 1], tatzel: [22, -68, 1], zaghare: [22, -56, .98], bogtoad: [22, -36, .92], thornhog: [22, -31, .88], pincer: [33, -42, .84], bellcow: [29, -60, 1], weaver: [22, -30, .86], giraffe: [30, -80, .9] };
+  const PIN = { cavebat: [15, -56, 1], kangaroo: [20, -64, .96], whistlet: [6, -56, 1], boulderback: [28, -20, 1.25], skydaw: [15, -60, 1], mossling: [12, -22, .98], cragbuck: [27, -68, 1.14], spitnewt: [20, -27, 1.02], firncat: [20, -56, .98], tatzel: [20, -66, .94], zaghare: [22, -56, .96], bogtoad: [20, -28, .92], thornhog: [20, -26, 1.18], pincer: [36, -36, 1.12], bellcow: [30, -62, .96], weaver: [24, -26, 1.08], giraffe: [31, -82, .96] };
   function draw(b, c, p = {}) {
     const B = BODY[c.sp], hd = (c.look && c.look.h) || c.sp, own = hd === c.sp, T = BODY[hd], st = SEAT[c.sp], pn = PIN[hd], q = st[2] * pn[2], at = ([x, y]) => [st[0] + (x - pn[0]) * q, st[1] + (y - pn[1]) * q], A = own ? B.a : { ...B.a, crown: at(T.a.crown) };
     const wide = (c.look && c.look.w) || 1, tall = (c.look && c.look.z) || 1; b.tf(0, 0, 0, wide * tall, tall, () => paintAll(b, c, p, B, A, own, T, st, pn, q));
@@ -518,7 +585,7 @@ const Beasts = (() => {
   function ruff(b, H, [x, y], w) { let d = `M${x - w} ${y + 2} Q${x} ${y - 9} ${x + w} ${y + 1} `; for (let i = 0; i <= 8; i++) d += `L${x + w - i * w / 4 + (i % 2 ? 0 : 1)} ${y + (i % 2 ? 7 : 14) - Math.abs(i - 4) * 1.300} `; b.wash(d + 'Z', up(H, 5)).strokes(`M${x - w * .5} ${y} l-1 7 M${x - w * .1} ${y} l0 8 M${x + w * .35} ${y} l1 7`, hsl(H, -26), 1.1, .5); }
   function paintAll(b, c, p, B, A, own, T, st, pn, q) {
     b.tint = c.look && c.look.m; const f = p.flap || 0, H = coated(b, c, A), go = lay => c.traits.forEach((t, i) => {
-      const part = PART[lay][t]; if (!part) return; if ((i && c.rare < 4) || !c.evo || c.evo === 'body') return part(b, A, H, f); const [ax, ay] = A[SPOT[t]], z = t === 'shell' || i ? 1.24 : 1.42; b.tf(ax, ay, 0, z, z, () => b.tf(-ax, -ay, 0, 1, 1, () => part(b, A, H, f)));
+      const part = PART[lay][t]; if (!part) return; if ((i && c.rare < 5) || !c.evo || c.evo === 'body') return part(b, A, H, f); const [ax, ay] = A[SPOT[t]], z = t === 'shell' || i ? 1.24 : 1.42; b.tf(ax, ay, 0, z, z, () => b.tf(-ax, -ay, 0, 1, 1, () => part(b, A, H, f)));
     });
     const all = () => { go('behind'); B.body(b, H, (p.walk || 0) * .8); go('mid'); if (!own) ruff(b, H, st, c.sp === 'spitnewt' || c.sp === 'boulderback' ? 12 : 16); if (big) fangs(b, A); if (p.team === 0 || p.team === 1) scarf(b, A, p.team); if (c.rare === 1) ribbon(b, A.throat); else if (c.rare > 1) bell(b, A.throat, c.rare - 1); if (own) B.head(b, H, p.mood); else b.tf(st[0], st[1], 0, q, q, () => b.tf(-pn[0], -pn[1], 0, 1, 1, () => { if (T === BODY.mossling) skull(b, H); T.head(b, H, p.mood); })); if (c.rare > 3) wreath(b, c.sp === 'boulderback' ? [A.crown[0], A.crown[1] - 4] : A.crown, c.rare - 1); go('front'); }, big = c.evo === 'body' || c.evo === 'both';
     if (big) { const k = c.evo === 'both' ? 1.1 : 1.18; b.tf(0, 0, 0, k, k, all); } else all();

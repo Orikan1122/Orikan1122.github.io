@@ -22,8 +22,10 @@ const Logic = (() => {
     bellcow:     { cost: 3, hp: 10, atk: 2, spd: 1, trait: 'rally',  hue: [24, 42, 46] },
     weaver:      { cost: 3, hp: 6,  atk: 2, spd: 2, trait: 'brood',  hue: [268, 26, 40] },
     giraffe:     { cost: 4, hp: 11, atk: 3, spd: 1, trait: 'reach',  hue: [40, 66, 66] },
+    cavebat:     { cost: 3, hp: 6,  atk: 3, spd: 2, trait: 'drain',  hue: [352, 24, 42] },
+    kangaroo:    { cost: 3, hp: 9,  atk: 3, spd: 2, trait: 'leap',   hue: [22, 52, 58] },
   };
-  const TRAITS = ['burrow', 'charge', 'shell', 'fly', 'spit', 'heal', 'chill', 'sweep', 'zigzag', 'venom', 'thorns', 'fling', 'rally', 'brood', 'reach'];
+  const TRAITS = ['burrow', 'charge', 'shell', 'fly', 'spit', 'heal', 'chill', 'sweep', 'zigzag', 'venom', 'thorns', 'fling', 'rally', 'brood', 'reach', 'drain', 'leap'];
 
   let nextId = 1;
   const pick = (a, r) => a[Math.floor(r() * a.length)];
@@ -51,6 +53,10 @@ const Logic = (() => {
     watch:     ['reach', 'shell'],    // no flyer gets past it
     canopy:    ['reach', 'heal'],     // heals everybody on three lanes, however far away
     scythe:    ['reach', 'sweep'],    // two fields far, over three lanes, flyers too
+    nightfly:  ['drain', 'fly'],      // bites everyone it flies over
+    nightcall: ['drain', 'rally'],    // whoever hears its bells takes life too
+    skykick:   ['leap', 'fling'],     // throws a flyer back to its own edge
+    pouch:     ['leap', 'brood'],     // when it falls, a young one jumps out and fights on
   }, WAKE = 3, comboFor = (a, b) => Object.keys(COMBOS).find(k => COMBOS[k].includes(a) && COMBOS[k].includes(b) && a !== b) || null;
   const comboOf = c => c.traits[1] ? comboFor(c.traits[0], c.traits[1]) : null, awake = (c, k) => c.rare >= WAKE && !!c.traits[1] && (k ? comboOf(c) === k : !!comboOf(c));
 
@@ -63,7 +69,7 @@ const Logic = (() => {
   const mixed = (a, r) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const markFor = (hue, r) => pick(WOOL.filter(w => Math.abs(w[2] - hue[2]) >= 20), r).slice(), folks = new Map();
   function folk(seed) {
-    if (!folks.has(seed)) { const r = rnd(seed), w = mixed(WOOL, r), f = mixed(FURS.slice(0, 11), r); if (folks.size > 40) folks.clear(); folks.set(seed, Object.fromEntries(KINDS.map((k, i) => [k, { hue: w[i], p: f[i % f.length], m: markFor(w[i], r) }]))); } return folks.get(seed);
+    if (!folks.has(seed)) { const r = rnd(seed), w = mixed(WOOL, r), f = mixed(FURS.slice(0, 11), r); if (folks.size > 40) folks.clear(); folks.set(seed, Object.fromEntries(KINDS.map((k, i) => [k, { hue: w[i % w.length], p: f[i % f.length], m: markFor(w[i % w.length], r) }]))); } return folks.get(seed);
   }
   function dress(c, seed, r = Math.random) {
     const k = folk(seed)[c.sp]; c.hue = [(k.hue[0] + ri(-7, 7, r) + 360) % 360, k.hue[1], k.hue[2] + ri(-3, 3, r)]; c.look = { h: c.sp, p: k.p, m: k.m.slice(), w: ri(95, 106, r) / 100, z: ri(93, 107, r) / 100 }; return c;
@@ -134,7 +140,7 @@ const Logic = (() => {
   const freeValue = c => ({ hay: 6 * (c.born + 1) + 2 + Math.floor(c.paid.hay / 2), dust: 2 + Math.round(1.6 * c.born) + Math.floor(c.paid.dust / 2) });
   function release(s, c) { const v = freeValue(c); s.roster.splice(s.roster.indexOf(c), 1); if (s.decks) sync(s); s.hay += v.hay; s.dust += v.dust; return v; }
   function offer(s, c, k) { if (k === c || k.sp !== c.sp || !s.roster.includes(k)) return false; c.kin += worth(k) + k.kin; release(s, k); return true; }
-  /* The book: every body with every ability is one entry, 15 pages of 15. An entry keeps the best rarity seen.
+  /* The book: every body with every ability is one entry, 17 pages of 17. An entry keeps the best rarity seen.
      Well filled pages make their species stronger, a well filled book makes life in the hatchery and on the map easier. */
   const PAGE = [3, 5, 8, 12], BOND = .05, PRIZES = [12, 24, 40, 64, 100, 144], ALL = .1, ENTRIES = KINDS.length ** 2;
   const slotOf = c => c.traits[1] || '-', slots = sp => ['-', ...TRAITS.filter(t => t !== SPECIES[sp].trait)];
@@ -276,6 +282,10 @@ const Logic = (() => {
     b.en[0] -= ropes(b)[1]; b.units.splice(b.units.indexOf(u), 1); b.caught.push(u.c); check(b);
   }
 
+  // How much of its damage a biter gets back. Under the call of the night the others drink as well.
+  const thirst = (b, u, call) => { if (has(u.c, 'drain')) return mighty(u.c, 'drain') ? 1 : .5; const v = b.units.find(q => awake(q.c, 'nightcall') && hears(q, u)); if (v && call) call(v, 'nightcall'); return v ? .35 : 0; };
+  // A leaper stops whoever wants to fly over it and kicks at once.
+  const KICK = .6, stops = (u, v) => !v.ice && has(v.c, 'leap') && v.side !== u.side;
   const neck = c => mighty(c, 'reach') ? 3 : 2;      // how many fields a long neck gets over
   function target(b, u) {
     const d = dir(u.side), foe = (x, air) => { const t = at(b, u.lane, x, air); return t && t.side !== u.side ? t : null; };
@@ -285,7 +295,7 @@ const Logic = (() => {
     }
     if (has(u.c, 'reach')) { for (let i = 0; i <= neck(u.c); i++) { const t = foe(u.x + d * i, false) || foe(u.x + d * i, true); if (t) return t; } return null; }
     if (isAir(u)) return foe(u.x, false) || foe(u.x + d, true) || foe(u.x + d, false);
-    return foe(u.x + d, false);
+    return foe(u.x + d, false) || (has(u.c, 'leap') ? foe(u.x + d, true) || foe(u.x, true) : null);
   }
   // Whoever rings the bell spurs on its own side, on its lane and the two beside it. Several bells do not add up.
   const hears = (v, u) => v !== u && v.side === u.side && !v.ice && Math.abs(v.lane - u.lane) <= 1 && has(v.c, 'rally');
@@ -313,7 +323,7 @@ const Logic = (() => {
   // Whoever has no life left goes, ancient ones rise once.
   function clear(b) {
     const risen = b.units.filter(u => u.c.hp <= 0 && u.c.rare >= 6 && !u.risen); risen.forEach(u => { u.risen = true; u.c.hp = Math.ceil(u.c.max / 2); });
-    const dead = b.units.filter(u => u.c.hp <= 0); dead.forEach(u => { u.c.hp = 0; u.c.ko = true; if (u.c.kid) return; b.ko.push(u.c.id); if (!u.side) b.fell++; }); b.units = b.units.filter(u => u.c.hp > 0);
+    const dead = b.units.filter(u => u.c.hp <= 0); dead.forEach(u => { u.c.hp = 0; u.c.ko = true; if (u.c.kid) return; if (awake(u.c, 'pouch')) (b.joeys ||= []).push(u); b.ko.push(u.c.id); if (!u.side) b.fell++; }); b.units = b.units.filter(u => u.c.hp > 0);
     return { dead: dead.map(u => u.u), risen: risen.map(u => u.u) };
   }
   // Thrown back towards its own side, as far as the way is free.
@@ -339,9 +349,22 @@ const Logic = (() => {
     return Object.assign(st, clear(b));
   }
 
+  // What is bitten off comes back to the biter. The bigger the bite, the better.
+  function sip(b, u, dealt, heals, call) { const k = u.c.hp < u.c.max ? thirst(b, u, call) : 0; if (!k) return; const n = Math.min(Math.ceil(dealt * k), u.c.max - u.c.hp); u.c.hp += n; heals.push({ from: u.u, to: u.u, n, hp: u.c.hp }); }
+  // What happens while the flyers are on their way: kicks from below, bites from above.
+  function inflight(b, steps, kicks, nips, call, told) {
+    const hits = [], heals = [], far = new Map(), bitten = new Map();
+    const hit = (u, v, n, jump) => { n = Math.max(1, Math.round(n)); n = Math.max(1, n - armour(v.c, n)); if (mighty(v.c, 'fly') && !v.dodged) { v.dodged = true; n = 0; } v.c.hp -= n; hits.push({ from: u.u, to: v.u, v, dmg: n, jump }); return n; };
+    for (const [v, u] of kicks) if (hit(u, v, strength(b, u) * (mighty(u.c, 'leap') ? 1 : KICK), true)) { const n = awake(u.c, 'skykick') ? CELLS : mighty(u.c, 'leap') ? 1 : 0; if (n) far.set(v, [n, u]); }
+    for (const [u, w] of nips) { bitten.set(u, (bitten.get(u) || 0) + hit(u, w, u.c.atk / 2, false)); call(u, 'nightfly'); }
+    steps.push(told({ t: 'hit', hits: hits.map(({ v, ...h }) => ({ ...h, hp: Math.max(0, v.c.hp) })), cold: [], ...clear(b) }));
+    const pushed = [...far].filter(([v]) => b.units.includes(v)).map(([v, [n, u]]) => { const q = shove(b, v, n); if (q && n === CELLS) call(u, 'skykick'); return q; }).filter(Boolean); if (pushed.length) steps.push(told({ t: 'push', pushed, hits: [], dead: [], risen: [] }));
+    for (const [u, n] of bitten) if (b.units.includes(u)) sip(b, u, n, heals, call); if (heals.length) steps.push(told({ t: 'heal', heals }));
+  }
+
   // Everyone marches, then everyone strikes at once. Returns the steps to show.
   function march(b) {
-    const steps = [], foeOf = (u, v) => v.side !== u.side, called = new Set(); let calls = [];
+    const steps = [], foeOf = (u, v) => v.side !== u.side, called = new Set(), kicks = new Map(), nips = []; let calls = [];
     const call = (u, k) => { b.woke[k] = 1; if (!called.has(u.u + k)) { called.add(u.u + k); calls.push({ u: u.u, k }); } }, told = st => { if (calls.length) { st.calls = calls; calls = []; } return st; };
     b.units.forEach(u => { u.fresh = false; }); const born = spawn(b, call); if (born.length) steps.push(told({ t: 'spawn', born }));
     const push = new Set(); for (const v of b.units) if (awake(v.c, 'stampede')) for (const u of b.units) if (hears(v, u) && !u.ice && pace(b, u.c) < 3) { push.add(u); call(v, 'stampede'); }
@@ -352,12 +375,12 @@ const Logic = (() => {
       for (const u of order) {
         const d = dir(u.side), nx = u.x + d, air = isAir(u);
         if (has(u.c, 'spit') && !air && target(b, u)) continue;
-        const out = nx < 0 || nx >= CELLS, guard = !out && air && at(b, u.lane, nx, false), stop = guard && foeOf(u, guard) && awake(guard.c, 'watch') ? guard : null, block = !out && (at(b, u.lane, nx, air) || stop); if (stop && block === stop) call(stop, 'watch');
+        const out = nx < 0 || nx >= CELLS, guard = !out && air && at(b, u.lane, nx, false), stop = guard && foeOf(u, guard) && (awake(guard.c, 'watch') || stops(u, guard)) ? guard : null, over = !out && !air && has(u.c, 'leap') && at(b, u.lane, nx, true), above = over && foeOf(u, over) ? over : null, block = !out && (at(b, u.lane, nx, air) || stop || above); if (stop && block === stop && !stops(u, stop)) call(stop, 'watch');
         let to = nx, dug = false, lane; const was = u.lane;
         if (block) {
           if (block.side === u.side) continue; const bx = nx + d;
-          if (!air && has(u.c, 'burrow') && u.dug < (awake(u.c, 'maze') ? 99 : mighty(u.c, 'burrow') ? 2 : 1) && (bx < 0 || bx >= CELLS || !at(b, u.lane, bx, false))) { to = bx; dug = true; u.dug++; if (awake(u.c, 'eruption') && bx >= 0 && bx < CELLS) { u.under = block; u.first = true; } if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
-          else { lane = sidestep(b, u, nx); if (lane < 0) continue; u.lane = lane; u.hops++; if (awake(u.c, 'whirl')) u.spun = true; if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
+          if (!air && block !== above && has(u.c, 'burrow') && u.dug < (awake(u.c, 'maze') ? 99 : mighty(u.c, 'burrow') ? 2 : 1) && (bx < 0 || bx >= CELLS || !at(b, u.lane, bx, false))) { to = bx; dug = true; u.dug++; if (awake(u.c, 'eruption') && bx >= 0 && bx < CELLS) { u.under = block; u.first = true; } if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
+          else { lane = sidestep(b, u, nx); if (lane < 0) { if (air && stops(u, block)) kicks.set(u, block); continue; } u.lane = lane; u.hops++; if (awake(u.c, 'whirl')) u.spun = true; if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
         }
         const from = u.x;
         if (to < 0 || to >= CELLS) {
@@ -365,19 +388,20 @@ const Logic = (() => {
           b.lp[t] = Math.max(0, b.lp[t] - dmg); if (t) b.through++;
           b.units.splice(b.units.indexOf(u), 1); if (!u.c.kid) b.bench[u.side].push(u.c); if (u.c.rare >= 2) u.c.hp = Math.min(u.c.max, u.c.hp + Math.ceil(u.c.max / 4));
           breaks.push({ u: u.u, from, dug, side: u.side, dmg, lp: b.lp[t] });
-        } else { u.x = to; const below = awake(u.c, 'cloud') && at(b, u.lane, to, false); if (below && foeOf(u, below)) { below.sick = Math.max(below.sick, bite(u.c)); call(u, 'cloud'); } const spray = below && foeOf(u, below) ? { spray: below.u } : {}; moves.push(lane === undefined ? { u: u.u, from, to, dug, ...spray } : { u: u.u, from, to, dug, was, lane, ...spray }); }
+        } else { u.x = to; if (air && awake(u.c, 'nightfly')) for (const x of [from, to]) { const w = at(b, u.lane, x, false); if (w && foeOf(u, w) && !nips.some(q => q[0] === u && q[1] === w)) nips.push([u, w]); } const below = awake(u.c, 'cloud') && at(b, u.lane, to, false); if (below && foeOf(u, below)) { below.sick = Math.max(below.sick, bite(u.c)); call(u, 'cloud'); } const spray = below && foeOf(u, below) ? { spray: below.u } : {}; moves.push(lane === undefined ? { u: u.u, from, to, dug, ...spray } : { u: u.u, from, to, dug, was, lane, ...spray }); }
       }
       if (moves.length || breaks.length) steps.push(told({ t: 'move', moves, breaks }));
       if (b.lp[0] <= 0 || b.lp[1] <= 0) break;
     }
     if (b.lp[0] > 0 && b.lp[1] > 0) {
-      if (b.mark) steps.push(strikeLane(b)); const hits = [];
+      if (kicks.size || nips.length) inflight(b, steps, kicks, nips, call, told);
+      if (b.mark) steps.push(strikeLane(b)); const hits = [], sips = new Map();
       const cold = new Set(), chillIt = v => { if (!v.ice) { v.iceNext = true; cold.add(v.u); } }, kind = [];
       for (const u of b.units) {
         if (u.ice) continue;
         const t = target(b, u), up = u.under && b.units.includes(u.under) && u.under !== t ? u.under : null, spun = u.spun ? b.units.filter(v => foeOf(u, v) && v !== t && !isAir(v) && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.x - u.x) <= 1) : []; u.under = null; u.spun = false; if (!t && !up && !spun.length) continue;
         const dmg = strength(b, u); u.first = false;
-        const add = (v, n) => hits.push({ from: u.u, to: v.u, v, dmg: Math.max(1, n - armour(v.c, n)), ranged: has(u.c, 'spit'), chill: has(u.c, 'chill'), deep: mighty(u.c, 'chill'), venom: has(u.c, 'venom') ? bite(u.c) : 0, leech: awake(u.c, 'leech'), fling: has(u.c, 'fling') ? awake(u.c, 'talon') ? CELLS : mighty(u.c, 'fling') ? 2 : 1 : 0, by: u });
+        const add = (v, n) => hits.push({ from: u.u, to: v.u, v, dmg: Math.max(1, n - armour(v.c, n)), ranged: has(u.c, 'spit'), jump: has(u.c, 'leap') && isAir(v) && !isAir(u), chill: has(u.c, 'chill'), deep: mighty(u.c, 'chill'), venom: has(u.c, 'venom') ? bite(u.c) : 0, leech: awake(u.c, 'leech'), fling: has(u.c, 'fling') ? awake(u.c, 'talon') ? CELLS : mighty(u.c, 'fling') ? 2 : 1 : 0, by: u });
         if (up) { add(up, dmg); u.first = true; call(u, 'eruption'); } if (spun.length) { spun.forEach(v => add(v, dmg * 2)); call(u, 'whirl'); } if (!t) continue;
         add(t, dmg);
         if (awake(u.c, 'volley')) for (const v of b.units) if (v !== t && foeOf(u, v) && v.lane === u.lane && (v.x - u.x) * dir(u.side) >= 0) { add(v, dmg); call(u, 'volley'); }
@@ -398,12 +422,13 @@ const Logic = (() => {
           h.v.c.hp -= h.dmg; if (h.chill && !h.v.ice) h.v.iceNext = true; if (h.venom) { h.v.sick = Math.max(h.v.sick, h.venom); if (h.leech) h.v.leech = true; }
           if (h.deep) for (const w of b.units) if (w.side === h.v.side && w.lane === h.v.lane && w.x === h.v.x - dir(w.side) && !w.ice) w.iceNext = true;
         }
+        for (const h of hits) if (h.by && h.dmg > 0) sips.set(h.by, (sips.get(h.by) || 0) + h.dmg);
         const end = clear(b); steps.push(told({ t: 'hit', hits: hits.map(({ v, by, ...h }) => ({ ...h, hp: v.c.hp })), cold: [...cold], ...end }));
         const slides = hits.filter(h => h.fling && h.v.c.hp > 0 && awake(h.by.c, 'avalanche')); for (const h of slides) if (b.units.includes(h.v)) { const q = sweepAlong(b, h.v, h.fling, h.by.c.atk); if (q.hits.length) call(h.by, 'avalanche'); if (q.pushed.length || q.hits.length) steps.push(told({ t: 'push', ...q, ...clear(b) })); }
         const thrown = new Map(); for (const h of hits) if (h.fling && h.v.c.hp > 0 && !awake(h.by.c, 'avalanche')) { if (h.fling === CELLS) call(h.by, 'talon'); thrown.set(h.v, Math.max(h.fling, thrown.get(h.v) || 0)); }
         const pushed = [...thrown].sort(([p], [q]) => p.side ? q.x - p.x : p.x - q.x).map(([v, n]) => shove(b, v, n)).filter(Boolean); if (pushed.length) steps.push(told({ t: 'push', pushed, hits: [], dead: [], risen: [] })); else calls = calls.filter(q => q.k !== 'talon');
       }
-      const heals = [];
+      const heals = []; for (const [u, n] of sips) if (b.units.includes(u)) sip(b, u, n, heals, call);
       for (const u of b.units) if (has(u.c, 'heal') && !u.ice) for (const v of b.units)
         if (v !== u && v.side === u.side && Math.abs(v.lane - u.lane) <= 1 && (Math.abs(v.x - u.x) <= 1 || awake(u.c, 'canopy')) && v.c.hp < v.c.max) {
           if (Math.abs(v.x - u.x) > 1) call(u, 'canopy');
@@ -420,6 +445,8 @@ const Logic = (() => {
         b.lp = b.lp.map(v => Math.max(0, v - b.night)); steps.push({ t: 'dusk', n: b.night, lp: b.lp.slice() });
       }
     }
+    // somebody was still in the pouch
+    if (b.joeys) { const born = []; if (b.lp[0] > 0 && b.lp[1] > 0) for (const u of b.joeys) if (!at(b, u.lane, u.x, false)) { const v = { u: b.uid++, c: young(u), side: u.side, lane: u.lane, x: u.x, first: true, dug: 0, hops: 0, sick: 0, leech: false, under: null, spun: false, dodged: false, ice: false, iceNext: false, fresh: false, bred: true }; b.units.push(v); born.push({ u: v.u, from: u.u, lane: u.lane, was: u.lane, x: u.x, unit: v }); call(v, 'pouch'); } delete b.joeys; if (born.length) steps.push(told({ t: 'spawn', born })); }
     check(b); return steps;
   }
   function check(b) {
@@ -440,12 +467,12 @@ const Logic = (() => {
       for (const c of b.bench[s]) for (let lane = 0; lane < LANES; lane++) for (const x of zone(s)) {
         if (!canPlace(b, s, c, lane, x)) continue;
         const foes = b.units.filter(u => u.lane === lane && u.side !== s), own = b.units.filter(u => u.lane === lane && u.side === s);
-        const air = has(c, 'fly'), reach = air || has(c, 'spit') || has(c, 'reach');
+        const air = has(c, 'fly'), reach = air || has(c, 'spit') || has(c, 'reach') || has(c, 'leap');
         let v = 0;
         for (const f of foes) {
           const fa = isAir(f), p = prog(f);
           if (fa && reach) v += 5 + p; else if (!fa && !air) v += (own.length ? 1 : 4) + p * .9 + Math.min(3, c.hp * kH / 3);
-          else if (!fa && air) v += 1.5;
+          else if (!fa && air) v += has(f.c, 'leap') ? -2 : 1.5;
         }
         if (!foes.length) v += pace(b, c) * 1.4 + c.atk * kA - own.length * 1.6;
         if (has(c, 'spit')) v += (x === zone(s)[0] ? 1.2 : 0) + own.length;
@@ -532,12 +559,12 @@ const Logic = (() => {
   }
 
   const POOLS = [
-    ['whistlet', 'skydaw', 'mossling'], ['skydaw', 'mossling', 'spitnewt', 'cragbuck', 'whistlet', 'bellcow', 'weaver', 'giraffe'],
+    ['whistlet', 'skydaw', 'mossling'], ['skydaw', 'mossling', 'spitnewt', 'cragbuck', 'whistlet', 'bellcow', 'weaver', 'giraffe', 'cavebat', 'kangaroo'],
     ['firncat', 'spitnewt', 'boulderback', 'skydaw'], ['firncat', 'tatzel', 'cragbuck'],
   ];
-  const ARMY = ['whistlet', 'boulderback', 'skydaw', 'cragbuck', 'spitnewt', 'mossling', 'firncat', 'zaghare', 'bogtoad', 'thornhog', 'pincer', 'bellcow', 'weaver', 'giraffe'], army = s => s.region > 2 ? ARMY : ARMY.slice(0, 7);      // the first regions keep to the well-known ones
+  const ARMY = ['whistlet', 'boulderback', 'skydaw', 'cragbuck', 'spitnewt', 'mossling', 'firncat', 'zaghare', 'bogtoad', 'thornhog', 'pincer', 'bellcow', 'weaver', 'giraffe', 'cavebat', 'kangaroo'], army = s => s.region > 2 ? ARMY : ARMY.slice(0, 7);      // the first regions keep to the well-known ones
   // Every land has its own rule and two or three species that are at home there. Some of them live nowhere else. The order differs from world to world.
-  const BIOMES = ['alp', 'ice', 'moor', 'night', 'storm', 'scree'], NATIVE = { alp: ['cragbuck', 'whistlet', 'bellcow'], ice: ['zaghare', 'firncat'], moor: ['bogtoad', 'spitnewt'], night: ['thornhog', 'mossling', 'weaver'], storm: ['skydaw', 'tatzel', 'giraffe'], scree: ['pincer', 'boulderback'] };
+  const BIOMES = ['alp', 'ice', 'moor', 'night', 'storm', 'scree'], NATIVE = { alp: ['cragbuck', 'whistlet', 'bellcow'], ice: ['zaghare', 'firncat'], moor: ['bogtoad', 'spitnewt', 'weaver'], night: ['thornhog', 'mossling', 'cavebat'], storm: ['skydaw', 'tatzel', 'giraffe'], scree: ['pincer', 'boulderback', 'kangaroo'] };
   function biomeAt(world, region) {
     if (region < 2) return 'alp'; const n = region - 2, turn = Math.floor(n / 6); let o = mixed(BIOMES, rnd(world + turn * 613 + 5)); if (!turn) o = [...o.filter(b => b !== 'alp'), 'alp']; else if (o[0] === 'alp') o.reverse(); return o[n % 6];
   }

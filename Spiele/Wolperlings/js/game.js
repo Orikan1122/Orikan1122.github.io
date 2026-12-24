@@ -26,6 +26,7 @@
     horn: ic('<path d="M2.500 6q0 13 11 13q8 0 9-10l-6-1.500q-.5 5.500-4.500 5.500q-5 0-6-8z"/><path d="M4 5q6-5 14 2" fill="none"/>', '#e9c37c'),
     cup: ic('<path d="M7 3h10v6q0 6-5 6.500Q7 15 7 9zM7 5H3q0 6 4.500 6.500M17 5h4q0 6-4.500 6.500M12 15.500V19M7.500 21.500h9l-1.500-2.700H9z"/>', '#f3c04a'), miss: ic('<path d="M6 6l12 12M18 6L6 18" fill="none" stroke-width="3"/>'),
     reach: ic('<path d="M7 21.500V9q0-5 5-5h4l4 3.500l-1 2.500h-5v11.500zM12 4L10.500 1M15 4l.5-3M9.500 12h2M9.500 16h2.500"/>'),
+    drain: ic('<path d="M2.500 5.500Q12 2 21.500 5.500L20.500 9.500Q19.500 16.500 17 18.500Q15.200 16 14.800 11.500Q12 10.700 9.200 11.500Q8.800 16 7 18.500Q4.500 16.500 3.500 9.500z"/><path d="M12 15.500q3.200 3.800 0 6.300q-3.200-2.500 0-6.300z"/>'), leap: ic('<path d="M12 2l6.500 7.500h-4v5h-5v-5h-4z"/><path d="M3 21.500q9-8 18 0" fill="none" stroke-width="3"/>'),
     rally: ic('<path d="M12 2.500V5M6 18q-1-12 6-13q7 1 6 13zM3.500 18h17"/><circle cx="12" cy="20.800" r="1.900"/>'), brood: ic('<circle cx="12" cy="13" r="5"/><path d="M8 10L3 6M7 13H1.500M8 16l-5 4M16 10l5-4M17 13h5.500M16 16l5 4M10 8L8 3M14 8l2-5" fill="none" stroke-width="2.200"/>'),
     burrow: ic('<path d="M3 4q9 2 9 9q-6-1-9-9zM9 3q8 3 8 11q-6-2-8-11zM15 3q7 4 6 12q-6-3-6-12zM4 20h16" />'), charge: ic('<path d="M4 20q-3-14 9-16q9 1 8 9q-4-6-9-4q-4 3-2 11z"/>'), shell: ic('<path d="M12 2l8 3v7q0 7-8 10q-8-3-8-10V5z"/>'),
     fly: ic('<path d="M2 5q12-1 20 12q-5-1-7 2q-2-3-5-1q0-3-4-3q1-3-3-4z"/>'), spit: ic('<path d="M12 2q8 10 7 14a7 7 0 0 1-14 0q-1-4 7-14z"/>'), heal: ic('<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>'),
@@ -644,7 +645,7 @@
         if (st.breaks.length) { sfx('lp'); battleUi(); await tween(330, k => { B.shake = (1 - k) * 7; }); B.shake = 0; }
       } else if (st.t === 'hit') {
         const shots = st.hits.filter(h => h.ranged); if (shots.length) sfx('spit');
-        await tween(200, k => { for (const h of st.hits) { const a = B.v.get(h.from), v = B.v.get(h.to); if (h.ranged || h.prick) continue; a.dx = Math.sign((v.x - a.x) || (a.side ? -1 : 1)) * Math.sin(k * Math.PI) * .32; } B.shots = shots.map(h => { const [ax, ay] = spot(B.v.get(h.from)), [bx, by] = spot(B.v.get(h.to)); return [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * 18]; }); });
+        await tween(200, k => { for (const h of st.hits) { const a = B.v.get(h.from), v = B.v.get(h.to); if (h.ranged || h.prick) continue; if (h.jump) { a.up = Math.sin(k * Math.PI) * .55; if (a !== v) a.dx = Math.sign((v.x - a.x) || (a.side ? -1 : 1)) * Math.sin(k * Math.PI) * .2; continue; } a.dx = Math.sign((v.x - a.x) || (a.side ? -1 : 1)) * Math.sin(k * Math.PI) * .32; } B.shots = shots.map(h => { const [ax, ay] = spot(B.v.get(h.from)), [bx, by] = spot(B.v.get(h.to)); return [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * 18]; }); });
         B.shots = null; sfx('hit');
         const sum = {}; for (const h of st.hits) { sum[h.to] = (sum[h.to] || 0) + h.dmg; const v = B.v.get(h.to); v.hp = Math.max(0, h.hp); v.flash = 1; if (h.chill) v.ice = v.hp > 0; if (h.venom) v.sick = 1; }
         for (const id in sum) { const [x, y] = spot(B.v.get(+id)); num(x, y - F.lh * .2, sum[id] ? '−' + sum[id] : T('miss'), '#b92f3d'); } if ((st.cold || []).length || st.hits.some(h => h.chill)) sfx('ice'); for (const id of st.cold || []) { const v = B.v.get(id); if (v) v.ice = v.hp > 0; }
@@ -704,7 +705,7 @@
     g.save(); if (B.shake && !calm) g.translate(Math.sin(clock * 90) * B.shake, 0); D.field(g, W, H, F, clock, { biome: B.b.biome, arena: B.what.fight === 'arena', boss: B.b.boss && B.b.boss.c, hop: calm ? 0 : B.hop, mark: B.gone ? null : B.b.mark, wild: B.b.wild, zone: zoneNow(), cur: B.keys ? B.cur : null }); if (!calm) D.weather(g, W, H, clock, B.b.biome);
     const size = Math.min(F.lh * .82, F.cw * 1.06), tagH = Math.max(14, Math.min(22, F.lh * .2)), all = [...B.v.values()].sort((a, b) => a.lane - b.lane || L.isAir(a.unit) - L.isAir(b.unit) || a.x - b.x);
     for (const v of all) {
-      const air = L.isAir(v.unit), x = cx(v.x + v.dx), y = fy(v.lane) - (air ? F.lh * .1 : 0), k = v.pop || 1;
+      const air = L.isAir(v.unit), x = cx(v.x + v.dx), y = fy(v.lane) - (air ? F.lh * .1 : 0) - (v.up || 0) * F.lh, k = v.pop || 1;
       if (B.tap === v.unit) { g.strokeStyle = D.PAPER; g.lineWidth = 3.5; g.beginPath(); g.roundRect(cx(v.x) - F.cw / 2 + 3, F.y + v.lane * F.lh + 4, F.cw - 6, F.lh - 8, [9, 6, 11, 7]); g.stroke(); }
       if (B.phase === 'place' && L.canSnare(B.b, v.unit, S.snares)) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.setLineDash([6, 5]); g.lineDashOffset = -clock * 18; g.beginPath(); g.ellipse(x, y - size * .4, size * .56, size * .56, 0, 0, 7); g.stroke(); g.setLineDash([]); }
       g.save(); g.globalAlpha = v.fade; if (v.sink) { g.translate(x, y); g.scale(1, 1 - v.sink * .85); g.translate(-x, -y); }

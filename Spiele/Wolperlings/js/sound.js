@@ -138,6 +138,8 @@ const Sound = (() => {
     pincer: (t, k) => { for (let i = 0; i < 6; i++) hiss(vox, t + i * .042, .02, .15, 3300 * k, { q: 7 }); tone(vox, t + .26, 210 * k, .16, .09, { type: 'square', lp: 700, vib: [55, 40] }); },
     bellcow: (t, k) => { tone(vox, t, 165 * k, .62, .15, { type: 'sawtooth', to: 128 * k, lp: 620, at: .09, vib: [5, 5], wet: .35 }); tone(vox, t + .04, 330 * k, .5, .04, { type: 'triangle', to: 250 * k, at: .1, wet: .3 }); },
     giraffe: (t, k) => { tone(vox, t, 196 * k, .7, .12, { type: 'triangle', to: 262 * k, at: .12, vib: [4, 6], wet: .4 }); tone(vox, t + .06, 392 * k, .55, .035, { to: 520 * k, at: .12, wet: .4 }); hiss(vox, t + .5, .16, .05, 1500, { to: 700 }); },
+    cavebat: (t, k) => { for (const [a, f] of [[0, 3100], [.06, 3700], [.13, 2900], [.2, 3500]]) tone(vox, t + a, f * k, .05, .05, { type: 'triangle', to: f * 1.250 * k, wet: .5 }); hiss(vox, t, .24, .03, 5200, { q: 4 }); },
+    kangaroo: (t, k) => { tone(vox, t, 150 * k, .26, .16, { type: 'triangle', to: 420 * k, glide: .16, vib: [22, 30], wet: .25 }); tone(vox, t + .24, 210 * k, .2, .1, { type: 'triangle', to: 520 * k, glide: .12, vib: [24, 30], wet: .25 }); },
     weaver: (t, k) => { for (let i = 0; i < 5; i++) { hiss(vox, t + i * .055, .022, .11, 2500 * k + i * 260, { q: 9 }); tone(vox, t + i * .055, (980 + i * 90) * k, .035, .035, { type: 'triangle', to: 720 * k }); } },
   };
   function voice(c, late = 0) { if (!on.sfx || !on.audible || !ac || on.paused) return; const h = (c.look && c.look.h) || c.sp, z = ((c.look && c.look.z) || 1), k = (1 + ((c.id * 37) % 17 - 8) / 100) / z ** 1.5 * (c.evo && c.evo !== 'skill' ? .84 : 1); VOICE[h](ac.currentTime + .01 + late, k); }
