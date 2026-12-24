@@ -351,6 +351,11 @@ const Draw = (() => {
     const near = i => { const [x, y] = xy(i); return x > -r * 2 && y > -r && x < W + r * 2 && y < H + r * 3; };
     if (t) for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] === 'lake' && sees(i) && near(i)) ripple(g, ...xy(i), r, t + i);
     for (const k of s.sites) { if (!sees(k.i) || !near(k.i)) continue; const [x, y] = xy(k.i); if (k.type === 'mark' && t) lively(g, x, y, r, t); if (k.type === 'event' && (k.ev === 'stray' || k.foes)) creature(g, k.ev === 'stray' ? k.d.c : k.foes[0], x, y + r * .42, r * (k.ev === 'stray' ? .95 : 1.25), { t: t || .01, flip: true, mood: !!k.foes }); if ((k.type === 'event' && !k.foes) || (k.type === 'mark' && !k.been)) hint(g, x + r * .62, y - r * (k.type === 'mark' ? 1.500 : .72), r * .3, t, k.type === 'mark'); }
+    for (const k of s.sites) if (k.type === 'nest' && !k.rest && k.foes && sees(k.i) && near(k.i)) {
+      const [x, y] = xy(k.i); if (k.alpha) { const c = k.foes.find(q => q.alpha); if (!c) continue; shine(g, x, y + r * .05, r, t || 1); creature(g, c, x, y + r * .5, r * 1.35, { t: t || .01, flip: true, mood: true }); crowned(g, c, x, y + r * .5, r * 1.35, true); continue; }
+      const n = Math.max(...k.foes.map(c => c.rare)); if (n > 1) gem(g, x + r * .6, y - r * .5, r * .27, n, t || 0);
+    }
+    const fort = s.sites.find(k => k.type === 'castle' && k.owner === 1), hold = fort ? Logic.towers(s).length : 0; if (hold && near(fort.i)) { const [x, y] = xy(fort.i); shields(g, x, y + r * .74, r, hold); }
     const lair = s.boss && s.sites.find(k => k.type === 'castle' && k.owner === 1); if (lair) { const [x, y] = xy(lair.i); creature(g, s.boss.c, x + r * (L.flip ? .2 : 1.05), y + r * .75, r * 2.3, { t: t || .01, flip: true, mood: true }); }
     // `o.moved` says where a rival still is while the march of the others is shown
     for (const v of Logic.packs(s)) { const at = o.moved ? o.moved.get(v) ?? -1 : v.rest ? -1 : v.pos; if (at >= 0 && sees(at)) hero(g, ...xy(at), r, 1, v.foes, t, z); }
@@ -361,6 +366,28 @@ const Draw = (() => {
     if (o.mover) hero(g, o.mover.x, o.mover.y, r, o.mover.team, o.mover.team ? o.mover.foes : Logic.squad(s), t, z, 1, o.mover.team ? null : me && me.k);
     if (gone) lifting(g, t, show); if (t && bio !== 'night') shadows(g, W, H, t); if (t && bio !== 'storm') birds(g, W, H, t);
   }
+  // The leader of a nest wears a crown, on the map and in battle.
+  function crown(g, x, y, R) {
+    g.save(); g.lineJoin = 'round'; g.beginPath(); for (const [a, b] of [[-1, .55], [-1.15, -.55], [-.5, -.05], [0, -.95], [.5, -.05], [1.15, -.55], [1, .55]]) g.lineTo(x + a * R, y + b * R); g.closePath(); g.fillStyle = '#ffd257'; g.strokeStyle = INK; g.lineWidth = Math.max(1.4, R * .2); g.stroke(); g.fill();
+    g.fillStyle = '#c2456a'; for (const a of [-.55, 0, .55]) { g.beginPath(); g.arc(x + a * R, y + R * .22, R * .14, 0, TAU); g.fill(); } g.restore();
+  }
+  // It sits on the head, wherever that is: the top of the picture is looked up once for each of them.
+  const tops = new Map();
+  function crowned(g, c, x, y, size, flip) {
+    const key = [c.id, c.sp, c.look.h].join(); let p = tops.get(key);
+    if (!p) { const q = Paint.canvas(160, 200), h = q.getContext('2d', { willReadFrequently: true }); creature(h, c, 80, 180, 80, { t: 0 }); const D = h.getImageData(0, 0, 160, 200).data; let n = 0, sum = 0, top = -1; for (let j = 0; j < 200 && (top < 0 || j < top + 12); j++) for (let i = 0; i < 160; i++) if (D[(j * 160 + i) * 4 + 3] > 120) { if (top < 0) top = j; n++; sum += i; } p = n ? [(sum / n - 80) / 80, (180 - top) / 80] : [0, 1]; if (n) { if (tops.size > 30) tops.clear(); tops.set(key, p); } }
+    crown(g, x + p[0] * size * (flip ? -1 : 1), y - p[1] * size + size * .02, size * .19);
+  }
+  // Its nest shines from afar.
+  function shine(g, x, y, r, t) {
+    g.save(); const q = g.createRadialGradient(x, y, r * .2, x, y, r * 1.25); q.addColorStop(0, 'rgba(255,214,96,.75)'); q.addColorStop(.6, 'rgba(255,206,84,.35)'); q.addColorStop(1, 'rgba(255,206,84,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 1.25, 0, TAU); g.fill();
+    g.translate(x, y); g.rotate(t * .25); g.fillStyle = 'rgba(255,238,170,.75)'; for (let i = 0; i < 9; i++) { g.rotate(TAU / 9); const l = r * (1.02 + Math.sin(t * 1.800 + i * 2) * .1); g.beginPath(); g.moveTo(-r * .06, -r * .55); g.lineTo(0, -l); g.lineTo(r * .06, -r * .55); g.fill(); } g.restore();
+  }
+  // a star in the colour of the best creature that lives there, from epic on
+  const RARE = ['#b5a48f', '#3b957c', '#8a56b5', '#e0a02a', '#c4405f', '#2f9dbd'];
+  function gem(g, x, y, R, n, t) { g.save(); g.translate(x, y); const k = 1 + Math.sin(t * 2.400 + x) * .1; g.scale(k, k); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, q = i % 2 ? R * .42 : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; g.strokeStyle = PAPER; g.lineWidth = R * .55; g.stroke(); g.strokeStyle = INK; g.lineWidth = R * .2; g.stroke(); g.fillStyle = RARE[n]; g.fill(); g.restore(); }
+  // One shield by the castle for every tower that still guards it.
+  function shields(g, x, y, r, n) { for (let i = 0; i < n; i++) { const a = x + (i - (n - 1) / 2) * r * .5, R = r * .24; g.beginPath(); g.moveTo(a, y - R); g.quadraticCurveTo(a + R * .7, y - R * .75, a + R, y - R * .8); g.quadraticCurveTo(a + R * 1.05, y + R * .55, a, y + R * 1.15); g.quadraticCurveTo(a - R * 1.05, y + R * .55, a - R, y - R * .8); g.quadraticCurveTo(a - R * .7, y - R * .75, a, y - R); g.closePath(); g.fillStyle = '#c2456a'; g.strokeStyle = PAPER; g.lineWidth = r * .13; g.stroke(); g.strokeStyle = INK; g.lineWidth = r * .05; g.stroke(); g.fill(); g.strokeStyle = PAPER; g.lineWidth = r * .06; g.beginPath(); g.moveTo(a, y - R * .5); g.lineTo(a, y + R * .6); g.moveTo(a - R * .5, y - R * .05); g.lineTo(a + R * .5, y - R * .05); g.stroke(); } }
   // little waves on the water
   function ripple(g, x, y, r, t) { g.save(); g.strokeStyle = '#ffffff'; g.lineWidth = r * .055; g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const q = (t * .28 + i / 3) % 1, a = x + (rnd(i * 3 + Math.floor(t * .28 + i / 3) * 7) - .5) * r * .9, b = y - r * .42 + i * r * .42, w = r * (.12 + q * .16); g.globalAlpha = Math.sin(q * Math.PI) * .8; g.beginPath(); g.moveTo(a - w, b); g.quadraticCurveTo(a - w * .5, b - r * .09, a, b); g.quadraticCurveTo(a + w * .5, b + r * .09, a + w, b); g.stroke(); } g.restore(); }
   // a small sign over places that wait for a decision
@@ -424,5 +451,5 @@ const Draw = (() => {
   function tag(g, x, y, txt, bg, h, side = 0) {
     const w = tagW(g, txt, h), light = bg === PAPER || bg === SPUR, R = [h * .5, h * .38, h * .52, h * .36]; x += side * w / 2; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, R); g.fillStyle = bg; g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1.2, h * .085); g.stroke(); g.fillStyle = light ? INK : '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + h * .06);
   }
-  return { captain, bust, horn, hurry, idle, portrait, glow, INK, PAPER, SPUR, TEAM, RANK, creature, egg, stars, title, map, layout, field, tag, tagW, work, warm, weather, scene, closeup, rock };
+  return { captain, bust, horn, hurry, idle, portrait, glow, crowned, INK, PAPER, SPUR, TEAM, RANK, creature, egg, stars, title, map, layout, field, tag, tagW, work, warm, weather, scene, closeup, rock };
 })();

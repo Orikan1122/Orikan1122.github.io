@@ -114,7 +114,9 @@ const Logic = (() => {
   // Rarity at birth, 0 to 3.
   function setRare(c, n) { c.born = n; if (c.wild !== undefined) c.wild = Math.max(0, stepsAt(c.lvl) - n); return setTier(c, Math.max(c.rare, n)); }
   const ODDS = [[88, 12, 0, 0], [75, 22, 3, 0], [60, 31, 8.5, .5], [49, 36, 13, 2]], LUCK = [.2, .1, .04, 0];
-  function rollRare(tier, r) { let x = r() * 100; const o = ODDS[tier]; for (let n = 0; n < 4; n++) if ((x -= o[n]) < 0) return n; return 0; }
+  // The further away, the rarer: from the fourth region on common ones give way step by step.
+  const oddsAt = (tier, region = 1) => { const o = ODDS[tier], m = o[0] * .6 * Math.min(1, Math.max(0, region - 3) / 14); return [o[0] - m, o[1] + m * .5, o[2] + m * .4, o[3] + m * .1]; };
+  function rollRare(tier, r, region) { let x = r() * 100; const o = oddsAt(tier, region); for (let n = 0; n < 4; n++) if ((x -= o[n]) < 0) return n; return 0; }
   // Hay buys levels. Each value gets dearer the more often it was fed, so mixing pays.
   const feedCost = (c, k, n = 1) => n * PRICE[k][0] + PRICE[k][1] * (n * c.up[k] + n * (n - 1) / 2);
   const canFeed = (s, c, k, n = 1) => n > 0 && c.lvl + n <= cap(c.star) && s.hay >= feedCost(c, k, n);
@@ -159,7 +161,7 @@ const Logic = (() => {
 
   // A wild creature that joins keeps half of its stars, and the level these allow.
   function tame(c) {
-    const k = c.hp / c.max, was = Math.max(1, c.lvl - 1), a = c.up.atk / was; const full = starFor(c.lvl); delete c.wild; c.star = Math.floor(full / 2); c.lvl = Math.min(c.lvl, cap(c.star)); c.up.atk = Math.round((c.lvl - 1) * a); c.up.hp = c.lvl - 1 - c.up.atk;
+    const k = c.hp / c.max, was = Math.max(1, c.lvl - 1), a = c.up.atk / was; const full = starFor(c.lvl), top = c.alpha; delete c.wild; delete c.alpha; c.star = Math.max(Math.floor(full / 2), top ? full - 1 : 0); c.lvl = Math.min(c.lvl, cap(c.star)); c.up.atk = Math.round((c.lvl - 1) * a); c.up.hp = c.lvl - 1 - c.up.atk;
     if (c.evo === 'both' && c.rare < 2) c.evo = null; fit(c); c.hp = Math.max(1, Math.round(c.max * k)); return c;
   }
   // What a pairing can give, before any luck. a gives the body, b passes on an ability.
@@ -185,9 +187,9 @@ const Logic = (() => {
     let n = f.rare; if (r() < f.luck) n++; setRare(c, rare ?? n); c.hp = c.max;
     return c;
   }
-  function squadFor(budget, pool, lvl, r, wild = false) {
+  function squadFor(budget, pool, lvl, r, wild = false, most = SQUAD) {
     const out = []; let left = budget, guard = 40;
-    while (left > 0 && out.length < SQUAD && guard--) {
+    while (left > 0 && out.length < most && guard--) {
       const fit = pool.filter(p => SPECIES[p].cost <= left);
       if (!fit.length) break;
       const sp = pick(fit, r); out.push(make(sp, r, lvl, wild)); left -= SPECIES[sp].cost;
@@ -268,7 +270,7 @@ const Logic = (() => {
     if (!u.fresh || u.side !== 0) return false;
     b.units.splice(b.units.indexOf(u), 1); b.bench[0].push(u.c); b.en[0] += u.c.cost; return true;
   }
-  const ropes = b => b.net || [.5, 2], canSnare = (b, u, snares) => b.wild && u.side === 1 && !u.c.kid && snares > 0 && b.en[0] >= ropes(b)[1] && u.c.hp <= u.c.max * ropes(b)[0] + 1e-9;
+  const ropes = b => b.net || [.5, 2], canSnare = (b, u, snares) => b.wild && u.side === 1 && !u.c.kid && snares > 0 && b.en[0] >= ropes(b)[1] && u.c.hp <= u.c.max * ropes(b)[0] * (u.c.alpha ? ALPHA.net : 1) + 1e-9;
   function snare(b, u) {
     b.en[0] -= ropes(b)[1]; b.units.splice(b.units.indexOf(u), 1); b.caught.push(u.c); check(b);
   }
@@ -549,30 +551,51 @@ const Logic = (() => {
   }
   // An empty nest fills again after a few turns, and at once after a defeat, so nobody is ever stuck without anything to catch.
   const REST = 4;
+  /* The alpha: in one nest of every map lives a leader. It is epic or legendary, has a pair of abilities that is awake, and is hard to catch. */
+  const ALPHA = { from: 4, more: 3, lift: 5, net: .6 }, alphaNest = s => s.sites.find(k => k.type === 'nest' && k.alpha);
+  function crown(s, r) {
+    const N = s.sites.filter(k => k.type === 'nest' && !k.rest && k.tier > 0 && k.foes), k = pick(N.length ? N : s.sites.filter(q => q.type === 'nest' && q.foes), r); if (!k) return null;
+    const pool = r() < .5 ? NATIVE[s.biome] : KINDS, c = make(pick(pool, r), r, Math.min(100, warLvl(s) + ALPHA.more), true); dress(c, wildSeed(s, r), r); setRare(c, r() < (s.region < 10 ? .2 : s.region < 20 ? .35 : .5) ? 3 : 2);
+    const t = c.traits[0], q = pick(Object.keys(COMBOS).filter(n => COMBOS[n].includes(t)), r); c.traits = [t, COMBOS[q].find(n => n !== t)]; c.cost = costOf(c); c.look.h = KINDS.find(n => SPECIES[n].trait === c.traits[1]); c.look.z = 1.14; mutateFur(c, r);
+    c.alpha = 1; c.wild += ALPHA.lift; fit(c); c.hp = c.max;
+    const pack = squadFor(8 + Math.min(10, s.region), POOLS[2], warLvl(s), r, true, s.region < 7 ? 3 : s.region < 10 ? 4 : 5); pack.forEach(q => { setRare(q, rollRare(2, r, s.region)); q.hp = q.max; dress(q, wildSeed(s, r), r); }); k.foes = [c, ...pack]; k.alpha = 1; reveal(s, k.i, 0); return k;
+  }
+  const mutateFur = (c, r) => { c.look.p = pick(['dawn', 'stars', 'rings', 'saddle'], r); c.look.m = markFor(c.hue, r); };
   const foeLvl = s => Math.min(100, 1 + Math.floor((s.region - 1) * .75 + Math.max(0, Math.min(40, s.region - 5)) * .15));
   function stockNest(s, k, r) {
-    const lvl = foeLvl(s) + (k.tier > 1 ? 1 : 0), R = Math.min(5, s.region - 1);
+    const lvl = foeLvl(s) + (k.tier > 1 ? 1 + (warLvl(s) - foeLvl(s) >> 1) : 0), R = Math.min(5, s.region - 1);
     k.foes = squadFor([4, 6, 8, 11][k.tier] + R * 2, POOLS[k.tier], lvl, r, true);
     if (k.tier === 0 && s.region === 1) k.foes = [make('whistlet', r, 1, true), make('skydaw', r, 1, true)];
     if (k.tier === 3) { k.foes = [make('tatzel', r, lvl, true), make('firncat', r, lvl, true), ...squadFor(3, ['whistlet', 'skydaw', 'cragbuck'], lvl, r, true)]; }
     if (s.region > 1 && k.tier < 3) { const N = NATIVE[s.biome], a = SPECIES[N[0]].cost < 4 ? 0 : 1, n = make(k.tier === 0 ? N[a] : k.tier === 1 ? N[2] || N[1 - a] : pick(N, r), r, lvl, true); k.foes = [n, ...squadFor(Math.max(1, [4, 6, 8][k.tier] + R * 2 - n.cost), POOLS[k.tier], lvl, r, true).slice(0, SQUAD - 1)]; }
-    k.foes.forEach(c => { setRare(c, rollRare(k.tier, r)); c.hp = c.max; dress(c, wildSeed(s, r), r); if (s.region > 1 && r() < .15) c.look.h = pick(POOLS[k.tier], r); if (c.born >= 2) mutate(c, r); }); k.rest = 0;
+    k.foes.forEach(c => { setRare(c, rollRare(k.tier, r, s.region)); c.hp = c.max; dress(c, wildSeed(s, r), r); if (s.region > 1 && r() < .15) c.look.h = pick(POOLS[k.tier], r); if (c.born >= 2) mutate(c, r); }); k.rest = 0; delete k.alpha;
   }
   // Once the player leads two teams, the rival's own people march under a banner too.
   const banner = (s, c) => { const f = Math.min(.2, .01 * (s.region - 9)); if (s.region > 11) { c.flag = [f, f]; fit(c); c.hp = c.max; } return c; };
-  function stockFort(s, k, r) {
-    const big = k.type === 'castle', R = Math.min(10, s.region);
-    k.foes = squadFor(big ? s.boss ? 10 + R : 14 + R : 6 + k.tier * 3 + R, army(s), foeLvl(s) + (big ? 1 : k.tier - 1), r).map(c => dress(c, rivalSeed(s), r));
-    if (big && s.region > 6 && !s.boss) lead(k.foes[0], r); if (big) k.foes.forEach(c => banner(s, c));
+  /* The rival's troops grow faster than the wild creatures: from the fourth region on their level runs ahead, and they are rare, later epic and legendary.
+     All of this depends on the region alone and never on the player's team, so raising creatures always pays. */
+  const warLvl = s => Math.min(100, foeLvl(s) + Math.min(WAR.most, Math.round(Math.max(0, s.region - 3) * WAR.step))), grade = n => [4, 7, 15, 28, 45].filter(q => n >= q).length, pairs = (n, from) => n < from ? 0 : 1 + (n >= from + 5) + (n >= from + 14);
+  function drill(s, list, r, awake) {
+    const g = grade(s.region); list.forEach((c, i) => { const n = Math.max(c.rare, g - (g && r() < .4 ? 1 : 0)); if (n > c.rare) setTier(c, n); dress(c, rivalSeed(s), r); if (i < awake) lead(c, r); c.hp = c.max; banner(s, c); }); return list;
   }
+  function stockFort(s, k, r) {
+    const big = k.type === 'castle', R = Math.min(10, s.region), old = s.region < 4;
+    k.foes = drill(s, squadFor(big ? s.boss ? 10 + R : 14 + R : 6 + k.tier * 3 + R, army(s), warLvl(s) + (big ? 1 : k.tier - 1), r, false, big || old ? SQUAD : 3 + k.tier), r, big && !s.boss ? pairs(s.region, 7) : 0);
+    // A tower sends one of its people to the castle for as long as it stands.
+    if (big || s.region < 5) delete k.guard; else k.guard = drill(s, [make(pick(army(s).filter(p => SPECIES[p].cost > 1), r), r, warLvl(s))], r, 0)[0]; if (k.guard) k.guard.guard = 1;
+  }
+  const towers = s => s.sites.filter(k => k.type === 'fort' && k.owner === 1 && k.guard), WALL = .2;
+  // Who waits there. At the castle these are also the guards from all towers that still stand.
+  const foesOf = (s, what) => what.fight === 'champion' || what.fight === 'siege' ? packOf(s, what).foes : what.fight === 'castle' ? [...what.site.foes, ...towers(s).map(k => k.guard)] : what.site.foes;
   // From the seventh region on the lord of a castle has a pair that is awake: a first look at what is possible.
   function lead(c, r) { const t = c.traits[0], k = pick(Object.keys(COMBOS).filter(q => COMBOS[q].includes(t)), r); c.traits = [t, COMBOS[k].find(q => q !== t)]; if (c.rare < WAKE) setTier(c, WAKE); c.cost = Math.min(6, costOf(c)); c.look.h = KINDS.find(q => SPECIES[q].trait === c.traits[1]); c.hp = c.max; }
   function champion(s, r) {
-    return squadFor(Math.min(20, 7 + Math.floor(s.turn * .6) + Math.min(10, s.region)), army(s), foeLvl(s) + Math.floor(s.turn / 8), r).map(c => banner(s, dress(c, rivalSeed(s), r)));
+    return drill(s, squadFor(Math.min(20, 7 + Math.floor(s.turn * .6) + Math.min(10, s.region)), army(s), warLvl(s) + Math.floor(s.turn / 8), r, false, s.region < 4 ? SQUAD : s.turn < 6 ? 4 : s.turn < 12 ? 5 : SQUAD), r, pairs(s.region, 9));
   }
+  const WAR = { step: .7, most: 6 };
   const LP = { nest: [10, 4], fort: [10, 5], champion: [10, 6], siege: [12, 6], castle: [10, 8], giant: [14, 12] }, siegeAt = s => 9 + 3 * SIZES.findIndex(q => q[0] === sizeOf(s)[0]);      // the longer the way, the later the rival sets out for the castle
   // Life points grow like the attack of the creatures in this region, so battles stay as long as they were.
-  const might = (l, n) => (2.8 + (l - 1) / 2) * (1 + GROW * n) / 2.8, scale = s => might(foeLvl(s), stepsAt(foeLvl(s)));
+  const might = (l, n) => (2.8 + (l - 1) / 2) * (1 + GROW * n) / 2.8, scale = (s, l = foeLvl(s)) => might(l, stepsAt(l));
   // A team above the region's level brings more life points of its own.
   function backing(s, team) { const n = team.length || 1; return Math.max(scale(s), might(team.reduce((a, c) => a + c.lvl, 0) / n, team.reduce((a, c) => a + c.star + c.rare, 0) / n)); }
   // Rewards and prices grow with the regions.
@@ -583,7 +606,7 @@ const Logic = (() => {
   function newGame(r = Math.random) {
     // the seed of this world: its coats, its first team, and one founder with a head of its own
     const world = 1 + Math.floor(r() * 1e9), q = rnd(world), team = ['whistlet', ...mixed(['boulderback', 'skydaw', 'spitnewt', 'firncat'], q).slice(0, 2), 'cragbuck'];
-    const s = { v: 1, world, room: ROOM[0], fauna: KINDS.length, region: 0, score: 0, hay: 45, dust: 0, open: {}, book: {}, furs: {}, combos: {}, trophies: [], snares: 3, eggs: [], roster: team.map(p => dress(make(p, r), world, r)), wins: 0, seen: {}, tut: 1 };
+    const s = { v: 1, war: 1, world, room: ROOM[0], fauna: KINDS.length, region: 0, score: 0, hay: 45, dust: 0, open: {}, book: {}, furs: {}, combos: {}, trophies: [], snares: 3, eggs: [], roster: team.map(p => dress(make(p, r), world, r)), wins: 0, seen: {}, tut: 1 };
     s.roster[1].look.h = pick(KINDS.filter(h => !team.includes(h)), q);
     s.roster.forEach(c => note(s, c, false)); sync(s); nextRegion(s, r); return s;
   }
@@ -591,7 +614,7 @@ const Logic = (() => {
     s.region++; const size = sizeAt(s.region); s.size = SIZES[size]; frame(s); s.known = null; s.turn = 1; s.steps = stepsOf(s); s.pos = HOME; s.biome = biomeAt(s.world, s.region); s.boss = s.region % GIANT ? null : giantAt(s.world, s.region);
     Object.assign(s, genMap(s.region, r, size)); if (size > 1) { s.known = Array(COLS * ROWS).fill(0); reveal(s, HOME); reveal(s, RIVAL, 1); }
     const kinds = mixed(Object.keys(EVENTS).filter(k => EVENTS[k] <= s.region && k !== s.lastEv), r); s.sites.filter(k => k.type === 'event').forEach((k, n) => { k.ev = kinds[n % kinds.length]; prepare(s, k, r); s.lastEv = k.ev; });
-    s.sites.forEach(k => { if (k.type === 'nest') stockNest(s, k, r); if (k.owner === 1) stockFort(s, k, r); });
+    s.sites.forEach(k => { if (k.type === 'nest') stockNest(s, k, r); if (k.owner === 1) stockFort(s, k, r); }); delete s.goals; if (isOpen(s, 'alpha') && s.region >= ALPHA.from) crown(s, r); if (isOpen(s, 'goals') && s.region > GOALFROM) setGoals(s, r);
     s.rival = { pos: near(RIVAL).find(i => !siteAt(s, i)) ?? RIVAL, rest: 2, foes: null }; s.rival.foes = champion(s, r);
     s.rival2 = s.region > 11 ? { pos: near(RIVAL).filter(i => !siteAt(s, i) && i !== s.rival.pos)[0] ?? RIVAL, rest: 5, foes: champion(s, r) } : null;
     const m = mate(s); if (m) { m.pos = HOME; m.steps = stepsOf(s, m); } (s.caps || []).forEach(c => { s.snares += 2 * rank(c, 'net'); });
@@ -654,11 +677,11 @@ const Logic = (() => {
     return null;
   }
   function battleFor(s, what) {
-    const foes = what.fight === 'champion' || what.fight === 'siege' ? packOf(s, what).foes : what.site.foes, q = chief(s);
+    const foes = foesOf(s, what), q = chief(s), alpha = foes.some(c => c.alpha), walls = what.fight === 'castle' ? towers(s).length : 0;
     foes.forEach(c => { c.hp = Math.ceil(c.max * ((what.site && what.site.lone) || 1)); c.ko = false; });
-    const kind = what.fight, k = scale(s), boss = kind === 'castle' ? s.boss : null, lp = LP[boss ? 'giant' : kind].slice(); lp[1] += Math.min(6, s.region - 1);
+    const kind = what.fight, k = kind === 'nest' && !alpha ? scale(s) : scale(s, warLvl(s)), boss = kind === 'castle' ? s.boss : null, lp = LP[boss ? 'giant' : kind].slice(); lp[1] = (lp[1] + Math.min(6, s.region - 1)) * (1 + WALL * walls);
     const mine = squad(s), own = backing(s, mine);
-    return newBattle({ kind, mine, foes, lp: [Math.round(lp[0] * own), Math.round(lp[1] * k)], night: Math.round(2 * k), power: Math.round(3 * k), biome: s.biome, boss, cap: kind === 'nest' ? 5 : 8, plus: rank(q, 'start') + (gifted(q, 'gion') ? 1 : 0), net: [.5 + .1 * rank(q, 'net') + (gifted(q, 'mena') ? .1 : 0), gifted(q, 'mena') ? 1 : 2] });
+    return newBattle({ kind, mine, foes, lp: [Math.round(lp[0] * own), Math.round(lp[1] * k)], night: Math.round(2 * k), power: Math.round(3 * k), biome: s.biome, boss, cap: kind === 'nest' ? alpha ? 8 : 5 : 8, plus: rank(q, 'start') + (gifted(q, 'gion') ? 1 : 0), net: [.5 + .1 * rank(q, 'net') + (gifted(q, 'mena') ? .1 : 0), gifted(q, 'mena') ? 1 : 2] });
   }
   /* The battle horn: a thing to be won. Blown before a fight, both sides fight on their own and the result is there at once. */
   // One horn is used up by it. Nothing is caught, because nobody throws a net.
@@ -684,15 +707,15 @@ const Logic = (() => {
       if (what.fight === 'champion' || what.fight === 'siege') { const v = packOf(s, what); v.rest = 4; v.pos = RIVAL; v.foes = champion(s, r); }
       if (q) { res.xp = (what.site && what.site.type === 'event' ? 3 : XP[what.fight]) + (what.fight === 'castle' && s.boss ? 4 : 0); res.rose = learn(s, q, res.xp); if (gifted(q, 'curdin')) deck(s).forEach(c => { if (!c.ko) c.hp = Math.min(c.max, c.hp + Math.ceil(c.max * .25)); }); }
       if (what.fight === 'castle') {
-        s.score += 100 * s.region; res.region = true; if (isOpen(s, 'horn')) { res.horns = s.boss ? 2 : 1; s.horns = (s.horns || 0) + res.horns; }
+        s.score += 100 * s.region; res.region = true; if (s.goals) res.goals = cashGoals(s, r); if (isOpen(s, 'horn')) { res.horns = s.boss ? 2 : 1; s.horns = (s.horns || 0) + res.horns; }
         if (s.boss) { const g = s.boss.c, e = giantEgg(s, r); s.score += 200 * s.region; s.trophies.push({ n: s.region, sp: g.sp, t: g.traits[1], hue: g.hue, look: g.look }); s.eggs.push({ c: e, left: 1, giant: true }); res.giant = true; }
       }
     } else {
-      if (what.fight === 'siege') res.lost = true;
+      if (s.goals && b.over === 'loss') s.goals.lost++; if (what.fight === 'siege') res.lost = true;
       if (b.over === 'loss') { s.pos = HOME; res.nests = s.sites.filter(k => k.type === 'nest' && k.rest).length; s.sites.forEach(k => { if (k.type === 'nest' && k.rest) k.rest = 1; }); }
       s.steps = 0;
     }
-    if (what.site && what.site.foes) what.site.foes = what.site.foes.filter(c => !b.caught.includes(c));
+    if (what.site && what.site.foes) what.site.foes = what.site.foes.filter(c => !b.caught.includes(c)); if (s.goals && b.caught.some(c => c.alpha)) { s.goals.alpha = 1; res.alpha = 1; } if (what.site && what.site.alpha && !what.site.foes.some(c => c.alpha)) delete what.site.alpha;
     for (const c of b.caught) if (hasRoom(s)) {   // a catch is kept even if the fight is lost
       const l = c.lvl; s.roster.push(tame(c)); if (c.lvl < l) res.tamed = true; const q = note(s, c); if (q) res.notes.push(q); res.caught.push(c); s.score += 5;
     } else if (ask) { (s.guests ||= []).push(tame(c)); res.waits = (res.waits || 0) + 1; } else { const v = freeValue(c); s.hay += v.hay; s.dust += v.dust; res.sold = (res.sold || 0) + 1; }
@@ -704,6 +727,21 @@ const Logic = (() => {
     s.hay -= breedCost(s); a.cool = b.cool = 3; const e = { c: offspring(a, b, r), left: hatchTime(s) }; s.eggs.push(e); tally(s, 'egg'); return e;
   }
 
+  /* Three stars can be won in every region. The alpha is always one of them, the other two change. What was not reached when the castle falls is lost. */
+  const GOALS = ['swift', 'proud', 'towers', 'alps'], SWIFT = [10, 12, 15], GOALFROM = 5;
+  function setGoals(s, r) { const o = mixed(GOALS, r).filter(k => k !== s.lastGoal); s.lastGoal = o[0]; s.goals = { list: ['alpha', o[0], o[1]], by: s.turn - 1 + SWIFT[sizeAt(s.region)], lost: 0, alpha: 0 }; }
+  function goalOk(s, k) {
+    const g = s.goals, mine = t => { const l = s.sites.filter(q => q.type === t); return l.length > 0 && l.every(q => q.owner === 0); };
+    return k === 'alpha' ? !!g.alpha : k === 'swift' ? s.turn <= g.by : k === 'proud' ? !g.lost : mine(k === 'towers' ? 'fort' : 'pasture');
+  }
+  const goalGone = (s, k) => !goalOk(s, k) && (k === 'swift' || k === 'proud' || (k === 'alpha' && !s.sites.some(q => q.alpha && !q.rest)));
+  // One star brings hay, two also stardust, three also an egg.
+  const starPay = s => ({ hay: Math.round(45 * plenty(s) / 5) * 5, dust: Math.round(34 * shine(s)) });
+  function cashGoals(s, r) {
+    if (!s.goals) return null; const got = s.goals.list.map(k => goalOk(s, k)), n = got.filter(Boolean).length, p = starPay(s), res = { list: s.goals.list.slice(), by: s.goals.by, got, n, hay: n > 0 ? p.hay : 0, dust: n > 1 ? p.dust : 0 };
+    s.hay += res.hay; s.dust += res.dust; s.medals = (s.medals || 0) + n; if (n > 2) { s.triples = (s.triples || 0) + 1; res.egg = feastEgg(s, r, s.region < 15 ? 2 : r() < .3 ? 3 : 2); s.eggs.push({ c: res.egg, left: 1, giant: true }); } s.score += 20 * n * s.region; delete s.goals; return res;
+  }
+
   /* The game opens step by step: each part shows itself when it is needed, and not before. What was open once stays open, in new games too. */
   const GATES = {
     stars: s => s.roster.some(c => c.lvl >= EVO),                                            // evolution and stars, once somebody reaches their first ceiling
@@ -713,22 +751,44 @@ const Logic = (() => {
     captain: s => s.region > 2,                                                              // a captain with a gift and improvements
     horn: s => s.region > 7,                                                                 // battles that are over at once
     mate: s => s.region > 11 && !!s.caps,                                                    // a second captain
+    alpha: s => s.region >= ALPHA.from,                                                      // a leader in one nest of every map
+    tower: s => s.region > 4,                                                                // towers guard the castle, and troops get stronger
+    goals: s => s.region > GOALFROM,                                                         // three stars per region
   }, isOpen = (s, k) => !!(s.open && s.open[k]), ripe = s => Object.keys(GATES).filter(k => !isOpen(s, k) && GATES[k](s));
-  function unlock(s, k) { (s.open ||= {})[k] = 1; if (k === 'arena') openArena(s); if (k === 'horn') s.horns = (s.horns || 0) + 2; }
+  function unlock(s, k) { (s.open ||= {})[k] = 1; if (k === 'arena') openArena(s); if (k === 'horn') s.horns = (s.horns || 0) + 2; if (k === 'alpha' && !alphaNest(s)) crown(s, Math.random); if (k === 'goals' && !s.goals) setGoals(s, Math.random); }
 
   /* The arena: a season lasts 15 turns, one fight every 3 turns, so five fights against five of the seven other teams.
      These teams are made up by the game from a seed. The first three move up a league, nobody moves down. Nothing that happens here hurts the creatures on the map. */
   const LEAGUE = [3, 6, 10, 15, 21, 28, 36, 46, 58, 72], EVERY = 3, BOUTS = 5, SEASON = EVERY * BOUTS, RIVALS = 7, RISERS = 3, MEET = [2, 3, 5, 6, 7];
   const leagueLvl = a => Math.min(100, LEAGUE[a.lg] + (a.crown || 0) * 3), meanLvl = list => list.reduce((n, c) => n + c.lvl, 0) / (list.length || 1);
+  /* Every season has a rule of its own, for both sides. The first season is free.
+     small  four creatures at most           single  every ability only once in a team
+     low    common and rare ones only        light   nobody who costs more than 3 energy
+     Whoever is asked for creatures that nobody raises gets help: with `low` and `light` all of the player's fight at the level of the league. */
+  const CLUBRULES = ['small', 'low', 'single', 'light'], ruleOf = a => (a && a.rule) || null, lifts = a => ['low', 'light'].includes(ruleOf(a)), arenaMax = a => ruleOf(a) === 'small' ? 4 : SQUAD;
+  const allowed = (a, c) => ruleOf(a) === 'low' ? c.rare < 2 : ruleOf(a) === 'light' ? c.cost < 4 : true;
+  const fitsIn = (a, team, c) => team.length < arenaMax(a) && allowed(a, c) && !(ruleOf(a) === 'single' && team.some(q => q.traits.some(t => c.traits.includes(t))));
+  function raised(a, c) {      // how somebody of the player's enters the arena: rested, without a banner, and lifted if the rule says so
+    const q = { ...c, flag: undefined, ko: false, up: { ...c.up } }; if (lifts(a)) { const l = leagueLvl(a), n = c.lvl > 1 ? c.up.atk / (c.lvl - 1) : .5; q.lvl = l; q.up = { atk: Math.round((l - 1) * n), hp: l - 1 - Math.round((l - 1) * n) }; q.star = starFor(l); if (l >= EVO && !q.evo) q.evo = 'body'; } fit(q); q.hp = q.max; return q;
+  }
+  function arenaBest(s) { const a = s.arena, team = []; s.roster.map(c => [c, power(raised(a, c))]).sort((p, q) => q[1] - p[1]).forEach(([c]) => { if (fitsIn(a, team, c)) team.push(c); }); return team; }
+  // The team for the arena. Without a rule it is the team in use, otherwise a list of its own.
+  function arenaTeam(s) {
+    const a = s.arena; if (!ruleOf(a)) return (deck(s).length ? deck(s) : s.roster).slice(0, SQUAD); const team = []; (a.team || []).forEach(id => { const c = s.roster.find(q => q.id === id); if (c && fitsIn(a, team, c)) team.push(c); }); return team.length || a.team ? team : arenaBest(s);
+  }
   // the i-th of the other teams, weaker ones first: its level, and who fights for it
-  const rivalLvl = (a, i) => Math.max(1, Math.min(100, Math.round(leagueLvl(a) * (1 + (i - 4) * .055))));
+  const SKILL = [0, 1, 1, 2, 2, 3, 3, 4, 4, 5], rivalLvl = (a, i) => Math.max(1, Math.min(100, Math.round(leagueLvl(a) * (1 + (i - (ruleOf(a) === 'low' ? 6 : lifts(a) ? 4.5 : 3)) * .05))));
   function ghosts(a, i) {
-    const r = rnd(a.seed + i * 7907), l = rivalLvl(a, i), out = []; let sum = 0;
-    for (const sp of mixed(KINDS, r)) { if (out.length === SQUAD) break; if (sum + SPECIES[sp].cost > 14 + out.length + 1) continue; sum += SPECIES[sp].cost; out.push(make(sp, r, Math.max(1, l + ri(-1, 1, r)))); }
-    if (a.lg > 1) out.forEach((c, n) => { if (r() < .35 && n) { c.traits.push(pick(TRAITS.filter(t => t !== c.traits[0] && !comboFor(t, c.traits[0])), r)); c.cost = costOf(c); } }); for (let n = 0; n < (a.lg > 6 ? 2 : a.lg > 2 ? 1 : 0); n++) lead(out[n], r);
+    const r = rnd(a.seed + i * 7907), l = rivalLvl(a, i), out = [], n0 = ruleOf(a) ? arenaMax(a) : SQUAD, g = Math.max(0, SKILL[a.lg] + (i > 5 ? 1 : 0) - (i < 3 ? 1 : 0)); let sum = 0;
+    for (const sp of mixed(KINDS, r)) { if (out.length === n0 - (ruleOf(a) === 'low' ? 1 : 0)) break; if (sum + SPECIES[sp].cost > 14 + out.length + 1 || (ruleOf(a) === 'light' && SPECIES[sp].cost > 3)) continue; sum += SPECIES[sp].cost; out.push(make(sp, r, Math.max(1, l + ri(-1, 1, r)))); }
+    out.forEach(c => { const n = ruleOf(a) === 'low' ? +(i > 4 && r() < .6) : Math.max(c.rare, g - (r() < .35 ? 1 : 0)); if (n !== c.rare) setTier(c, n); });
+    // Pairs that are awake need epic ones, so with `low` there are only second abilities.
+    const free = c => TRAITS.filter(t => t !== c.traits[0] && !comboFor(t, c.traits[0]) && !(ruleOf(a) === 'single' && out.some(q => q.traits.includes(t))) && costOf({ ...c, traits: [c.traits[0], t] }) <= (ruleOf(a) === 'light' ? 3 : 6));
+    if (a.lg > 0) out.forEach((c, n) => { if (r() < .35 && n && free(c).length) { c.traits.push(pick(free(c), r)); c.cost = costOf(c); } });
+    if (ruleOf(a) !== 'low') for (let n = 0, z = a.lg > 6 ? 3 : a.lg > 3 ? 2 : 1; n < Math.min(out.length, z); n++) { const c = out[n], was = [c.traits.slice(), c.rare, c.look.h]; lead(c, r); if ((ruleOf(a) === 'single' && out.some(q => q !== c && q.traits.some(t => c.traits.includes(t)))) || (ruleOf(a) === 'light' && c.cost > 3)) { c.traits = was[0]; setTier(c, was[1]); c.look.h = was[2]; } }
     return out.map(c => { dress(c, a.seed + i * 31, r); if (c.traits[1] && r() < .7) c.look.h = KINDS.find(q => SPECIES[q].trait === c.traits[1]); c.hp = c.max; return c; });
   }
-  function newSeason(s, r) { const a = s.arena; a.n = (a.n || 0) + 1; a.seed = 1 + Math.floor(r() * 1e9); a.t = 0; a.log = []; a.won = Array(RIVALS + 1).fill(0); a.lands = mixed(BIOMES, r).slice(0, BOUTS); const o = mixed([...Array(24).keys()], r); a.names = o.slice(0, RIVALS); }
+  function newSeason(s, r) { const a = s.arena; a.n = (a.n || 0) + 1; a.seed = 1 + Math.floor(r() * 1e9); a.t = 0; a.log = []; a.won = Array(RIVALS + 1).fill(0); a.lands = mixed(BIOMES, r).slice(0, BOUTS); const o = mixed([...Array(24).keys()], r); a.names = o.slice(0, RIVALS); a.rule = a.n > 1 ? pick(CLUBRULES.filter(k => k !== a.was), r) : null; if (a.rule) a.was = a.rule; delete a.team; }
   // The first league fits the team, so that strong players need not climb from the bottom.
   function openArena(s, r = Math.random) { if (s.arena) return s.arena; const l = meanLvl(s.roster.slice().sort((a, b) => power(b) - power(a)).slice(0, SQUAD)); s.arena = { lg: Math.max(0, LEAGUE.filter(q => q <= l).length - 1), crown: 0, cups: 0 }; newSeason(s, r); return s.arena; }
   const bout = a => Math.min(BOUTS - 1, Math.floor(a.t / EVERY)), arenaReady = s => !!s.arena && s.arena.log.length <= Math.floor(s.arena.t / EVERY), arenaWait = s => EVERY - s.arena.t % EVERY, foeAt = a => MEET[Math.min(BOUTS - 1, a.log.length)];
@@ -741,7 +801,7 @@ const Logic = (() => {
   const table = a => [...Array(RIVALS + 1).keys()].sort((p, q) => a.won[q] - a.won[p] || (p ? q ? q - p : 1 : -1)), rankOf = a => table(a).indexOf(0) + 1;
   const purse = (lg, n) => ({ hay: Math.round([120, 85, 60, 35, 30, 20, 20, 20][n - 1] * (1 + lg * .9) / 5) * 5, dust: Math.round([24, 17, 12, 7, 6, 4, 4, 4][n - 1] * (1 + lg * .6)) }), boutPay = lg => ({ hay: Math.round(15 * (1 + lg * .9)), dust: Math.round(3 * (1 + lg * .6)) });
   function arenaBattle(s) {
-    const a = s.arena, copy = c => { const q = fit({ ...c, flag: undefined, ko: false }); q.hp = q.max; return q; }, mine = (deck(s).length ? deck(s) : s.roster).slice(0, SQUAD).map(copy), foes = ghosts(a, foeAt(a)), lp = list => Math.round(12 * might(meanLvl(list), list.reduce((n, c) => n + c.star + c.rare, 0) / list.length)), k = Math.min(lp(mine), lp(foes)) / 12;
+    const a = s.arena, mine = arenaTeam(s).map(c => raised(a, c)), foes = ghosts(a, foeAt(a)), lp = list => Math.round(12 * might(meanLvl(list), list.reduce((n, c) => n + c.star + c.rare, 0) / list.length)), k = Math.min(lp(mine), lp(foes)) / 12;
     return newBattle({ kind: 'arena', mine, foes, lp: [lp(mine), lp(foes)], night: Math.round(2 * k), power: Math.round(3 * k), biome: a.lands[Math.min(BOUTS - 1, a.log.length)] });
   }
   function settleArena(s, b, r = Math.random) {
@@ -751,7 +811,7 @@ const Logic = (() => {
   // Another turn has passed. Whoever did not turn up has lost that fight. After fifteen turns there are prizes, and the next season begins.
   function arenaTurn(s, r = Math.random) {
     const a = s.arena; a.t++; while (a.log.length < Math.floor(a.t / EVERY)) playBout(s, -1, r); if (a.t < SEASON) return null;
-    const rank = rankOf(a), shown = a.log.some(q => q >= 0), p = shown ? purse(a.lg, rank) : { hay: 0, dust: 0 }, res = { ...p, rank, lg: a.lg, wins: a.won[0], shown, up: 0, order: table(a), won: a.won.slice(), names: a.names.slice(), seed: a.seed, crown: a.crown };
+    const rank = rankOf(a), shown = a.log.some(q => q >= 0), p = shown ? purse(a.lg, rank) : { hay: 0, dust: 0 }, res = { ...p, rank, lg: a.lg, wins: a.won[0], shown, up: 0, order: table(a), won: a.won.slice(), names: a.names.slice(), seed: a.seed, crown: a.crown, rule: a.rule || null };
     s.hay += p.hay; s.dust += p.dust; if (rank === 1 && shown) { a.cups++; s.score += 100 * (a.lg + 1); const n = a.lg < 3 ? 1 : a.lg < 7 ? 2 : r() < .3 ? 3 : 2; res.egg = feastEgg(s, r, n); s.eggs.push({ c: res.egg, left: 1, giant: true }); }
     if (rank <= RISERS && shown) { if (a.lg < LEAGUE.length - 1) { a.lg++; res.up = 1; const l = meanLvl(deck(s)); if (a.won[0] === BOUTS && a.lg < LEAGUE.length - 1 && LEAGUE[a.lg + 1] <= l) { a.lg++; res.up = 2; } } else if (rank === 1) a.crown++; }
     if (shown && rank <= RISERS && isOpen(s, 'horn')) { res.horns = rank === 1 ? 2 : 1; s.horns = (s.horns || 0) + res.horns; }
@@ -817,7 +877,7 @@ const Logic = (() => {
     if (id === 'parade') { res.c = prettiest(s); hay(d.hay * (1 + res.c.rare)); }
     if (id === 'rest') { s.roster.forEach(q => { q.hp = q.max; q.ko = false; q.cool = 0; }); s.eggs.forEach(q => { q.left = Math.max(1, q.left - 1); }); }
     if (id === 'look') dust(d.sure);
-    if (id === 'deep') { if (d.wake) { k.foes = squadFor(8 + Math.min(6, s.region), POOLS[1], foeLvl(s), r, true).map(q => { setRare(q, rollRare(2, r)); q.hp = q.max; return dress(q, wildSeed(s, r), r); }); d.win = d.dust; res.fight = true; return res; } dust(d.dust); }
+    if (id === 'deep') { if (d.wake) { k.foes = squadFor(8 + Math.min(6, s.region), POOLS[1], foeLvl(s), r, true).map(q => { setRare(q, rollRare(2, r, s.region)); q.hp = q.max; return dress(q, wildSeed(s, r), r); }); d.win = d.dust; res.fight = true; return res; } dust(d.dust); }
     if (id === 'track' || id === 'bait') { if (id === 'bait') d.c.hp = Math.ceil(d.c.max * .55); k.foes = [d.c]; d.win = d.dust; k.lone = id === 'bait' ? .55 : 1; res.fight = true; return res; }
     if (id === 'learn') { if (!who || !pupils(s, k).includes(who)) { s.dust += d.cost; return null; } who.traits = [who.traits[0], d.t]; who.cost = costOf(who); fit(who); res.c = who; res.note = note(s, who); }
     if (id === 'map') { if (s.known) s.known = s.known.map(() => 1); dust(d.dust); }
@@ -869,7 +929,7 @@ const Logic = (() => {
   }
   /* A battle outlives the app being closed: at the start of every round it is written down.
      Creatures that belong to the map are only named, with the life they have right now; the others are kept whole. */
-  const known = (s, site) => [...s.roster, ...((site && site.foes) || []), ...packs(s).flatMap(v => v.foes || []), ...(s.boss ? [s.boss.c] : [])];
+  const known = (s, site) => [...s.roster, ...((site && site.foes) || []), ...s.sites.map(k => k.guard).filter(Boolean), ...packs(s).flatMap(v => v.foes || []), ...(s.boss ? [s.boss.c] : [])];
   function freeze(s, b, what, order) {
     const own = new Set(known(s, what.site)), all = new Map(), ref = c => { all.set(c.id, c); return c.id; };
     const z = { what: { fight: what.fight, at: what.site ? what.site.i : null, club: what.club, rv: what.rv || 0 }, order: order.map(ref), b: { ...b, units: b.units.map(u => ({ ...u, c: ref(u.c), under: null })), bench: b.bench.map(l => l.map(ref)), caught: b.caught.map(ref), fought: [...b.fought], boss: b.boss ? 1 : 0 }, life: {}, more: [] };
@@ -907,16 +967,18 @@ const Logic = (() => {
     s.book ??= {}; const old = !!s.combos; s.combos ??= {}; s.roster.forEach(c => { const q = note(s, c, false); if (!old && q && q.combo) { (s.stir ||= []).push(c.id); s.dust += FIND; } }); s.trophies ??= []; if (!s.biome) { s.biome = biomeAt(s.world, s.region); s.boss = s.region % GIANT ? null : giantAt(s.world, s.region); }
     sync(s); if (!s.size || s.tiles.length !== COLS * ROWS) { s.region--; nextRegion(s, r); }
     s.sites.forEach(k => { if (k.type === 'nest' && k.rest > REST) k.rest = REST; });
+    // From before the rival's troops grew: they are called up anew, unless a battle is going on.
+    if (!s.war) { if (s.region > 3 && !s.fight) { s.sites.forEach(k => { if (k.owner === 1 && k.foes) stockFort(s, k, r); }); packs(s).forEach(v => { v.foes = champion(s, r); }); } s.war = 1; }
     // species that did not exist yet when this game began wait in the nearest nests
-    if ((s.fauna || 12) < KINDS.length) { const N = s.sites.filter(k => k.type === 'nest').sort((a, b) => a.tier - b.tier); KINDS.slice(s.fauna || 12).forEach((sp, i) => { const k = N[i % N.length]; if (!k) return; if (k.rest) stockNest(s, k, r); const c = dress(make(sp, r, foeLvl(s), true), wildSeed(s, r), r); setRare(c, rollRare(1, r)); c.hp = c.max; k.foes[0] = c; }); s.fauna = KINDS.length; }
+    if ((s.fauna || 12) < KINDS.length) { const N = s.sites.filter(k => k.type === 'nest').sort((a, b) => a.tier - b.tier); KINDS.slice(s.fauna || 12).forEach((sp, i) => { const k = N[i % N.length]; if (!k) return; if (k.rest) stockNest(s, k, r); const c = dress(make(sp, r, foeLvl(s), true), wildSeed(s, r), r); setRare(c, rollRare(1, r, s.region)); c.hp = c.max; k.foes[0] = c; }); s.fauna = KINDS.length; }
     return s;
   }
   // The book is the largest part of a save, so it is written down in short form.
   const pack = s => ({ ...s, book: Object.fromEntries(Object.entries(s.book).map(([sp, p]) => [sp, Object.fromEntries(Object.entries(p).map(([k, e]) => [k, e.look ? [e.r, e.hue, e.look.h, e.look.p, e.look.m.map(Math.round), e.look.w, e.look.z].join('|') : e]))])) });
   function unpack(s) { for (const p of Object.values(s.book || {})) for (const k in p) if (typeof p[k] === 'string') { const [r, hue, h, q, m, w, z] = p[k].split('|'), n = t => t.split(',').map(Number); p[k] = { r: +r, hue: n(hue), look: { h, p: q, m: n(m), w: +w, z: +z } }; } return s; }
-  function bump(s) { nextId = 1 + Math.max(0, ...(s.guests || []).map(c => c.id), ...((s.fight && s.fight.more) || []).map(c => c.id), ...s.roster.map(c => c.id), ...s.eggs.map(e => e.c.id), ...s.sites.flatMap(k => [...(k.foes || []), ...(k.d && k.d.c ? [k.d.c] : [])].map(c => c.id)), ...packs(s).flatMap(v => v.foes || []).map(c => c.id)); }
+  function bump(s) { nextId = 1 + Math.max(0, ...(s.guests || []).map(c => c.id), ...((s.fight && s.fight.more) || []).map(c => c.id), ...s.roster.map(c => c.id), ...s.eggs.map(e => e.c.id), ...s.sites.flatMap(k => [...(k.foes || []), ...(k.guard ? [k.guard] : []), ...(k.d && k.d.c ? [k.d.c] : [])].map(c => c.id)), ...packs(s).flatMap(v => v.foes || []).map(c => c.id)); }
 
-  return { get COLS() { return COLS; }, get ROWS() { return ROWS; }, get HOME() { return HOME; }, get RIVAL() { return RIVAL; }, LANES, CELLS, SQUAD, MAXEGGS, STEPS, CAPTAINS, UPS, TOPS, FLAG, chief, mate, rank, gifted, needXp, turnTo, hire, learn, picks, improve, leads, withMate, teamMax, posts, alive, stepsOf, packs, packAt, packOf, ropes, blow, outlook, SIZES, sizeAt, frame, sees, reveal, siegeAt, EVENTS, prepare, choices, choose, pupils, prettiest, visit, GIFTS, ROOM, rooms, extendCost, canExtend, extend, pack, unpack, MAXSTAR, BIOMES, NATIVE, GIANT, biomeAt, giantAt, giantEgg, pace, struck, SPECIES, TRAITS, FIND, COMBOS, WAKE, comboFor, comboOf, awake, has, make, forecast, offspring,
+  return { get COLS() { return COLS; }, get ROWS() { return ROWS; }, get HOME() { return HOME; }, get RIVAL() { return RIVAL; }, LANES, CELLS, SQUAD, MAXEGGS, STEPS, CAPTAINS, UPS, TOPS, FLAG, chief, mate, rank, gifted, needXp, turnTo, hire, learn, picks, improve, leads, withMate, teamMax, posts, alive, stepsOf, packs, packAt, packOf, ropes, blow, outlook, SIZES, sizeAt, frame, sees, reveal, siegeAt, EVENTS, prepare, choices, choose, pupils, prettiest, visit, GIFTS, ROOM, rooms, extendCost, canExtend, extend, pack, unpack, MAXSTAR, BIOMES, NATIVE, GIANT, biomeAt, giantAt, giantEgg, pace, struck, CLUBRULES, ruleOf, lifts, arenaMax, allowed, fitsIn, raised, arenaBest, arenaTeam, towers, foesOf, WALL, warLvl, WAR, ALPHA, alphaNest, crown, oddsAt, GOALS, goalOk, goalGone, setGoals, starPay, SPECIES, TRAITS, FIND, COMBOS, WAKE, comboFor, comboOf, awake, has, make, forecast, offspring,
     newBattle, spur, REST, ENTRIES, EVERY, BOUTS, SEASON, RISERS, RIVALS, LEAGUE, leagueLvl, rivalLvl, ghosts, bout, foeAt, openArena, arenaReady, arenaWait, table, rankOf, purse, boutPay, arenaBattle, settleArena, arenaTurn, startRound, canPlace, place, takeBack, canSnare, snare, march, think, zone, isAir, at, target,
     col, row, near, dist, reach, pathTo, siteAt, guarded, newGame, nextRegion, income, squad, DECKS, deck, sync, join, useDeck, best, put, power, force, enter, battleFor, settle, hasRoom, admit, freeze, thaw, canBreed, breed, endTurn, bump, energyFor, feedCost, canFeed, feedMax, feed, GAIN, TASKS, BELLS, GATES, isOpen, ripe, unlock, daily, dayDone, dayReward, takeDay, setRare, setTier, setStar, freeValue, release, EVO, BULK, canEvolve, cap, CAPS, RISE, starFor, rareFor, needStar, canStar, addStar, needRise, canRise, rise, kinOf, FURS, WOOL, rnd, folk, dress, mutate, worth, offer, tame, PAGE, BOND, ALL, PRIZES, slots, slotOf, paged, found, bonus, bondOf, fit, prize, eggSlots, hatchTime, isNew, note, matchFor, homeOf, rooted, breedCost, snareCost, pasture, foeLvl, evolve, mighty, firstFight, firstRound, migrate };
 })();
