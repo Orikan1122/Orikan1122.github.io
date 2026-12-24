@@ -392,6 +392,15 @@ const Draw = (() => {
     if (o.mover) hero(g, o.mover.x, o.mover.y, r, o.mover.team, o.mover.team ? o.mover.foes : Logic.squad(s), t, z, 1, o.mover.team ? null : me && me.k);
     if (gone) lifting(g, t, show); if (t && bio !== 'night') shadows(g, W, H, t); if (t && bio !== 'storm') birds(g, W, H, t);
   }
+  // Roots around the feet of whoever is held, and the vine that brought them.
+  const roots = (g, x, y, size, k) => { g.save(); g.translate(x, y); g.scale(1, k); prop('roots', size * .3, sharp(px(g)), 130, 74, 65, 56, b => {
+    const G = [104, 42, 38], arc = (P, w, C) => Beasts.vine(b, P, w, C), lf = (a, c, r, s, dk) => Beasts.leaf(b, a, c, r, s, dk);
+    arc([[-44, 10], [-36, -8], [-20, -19], [2, -17], [16, -7], [18, 7]], 8, [110, 40, 30]); arc([[44, 11], [38, -10], [22, -25], [2, -28], [-10, -20], [-9, -11]], 8.500, G); lf(-34, -9, -.8, .36, true); lf(32, -17, .7, .42); arc([[-30, 14], [-18, -2], [0, -6], [20, -3], [34, 9]], 8, G); arc([[-46, 14], [-50, 0], [-42, -9], [-36, -4]], 6, G); arc([[46, 14], [53, 2], [47, -7], [40, -3]], 6, [110, 40, 30]); lf(-8, -6, -.3, .4); lf(14, -5, .5, .36); lf(-22, 2, -1.200, .32, true);
+  }, .4)(g, 0, 0); g.restore(); };
+  function vine(g, x0, y0, x1, y1, size) {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2 - Math.abs(x1 - x0) * .16, go = (w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, x1, y1); g.stroke(); }; g.save(); g.lineCap = 'round'; go(size * .13, INK); go(size * .085, '#4c8a37'); go(size * .025, '#8cc46a');
+    for (const [q, s] of [[.3, 1], [.62, -1], [1, 0]]) { const u = 1 - q, a = u * u * x0 + 2 * u * q * mx + q * q * x1, c = u * u * y0 + 2 * u * q * my + q * q * y1, r = size * (s ? .1 : .14); g.fillStyle = '#5f9e42'; g.strokeStyle = INK; g.lineWidth = 1.500; g.beginPath(); g.ellipse(a, c + s * r * .9, r, r * .55, s * .7, 0, TAU); g.fill(); g.stroke(); } g.restore();
+  }
   // The leader of a nest wears a crown, on the map and in battle.
   function crown(g, x, y, R) {
     g.save(); g.lineJoin = 'round'; g.beginPath(); for (const [a, b] of [[-1, .55], [-1.15, -.55], [-.5, -.05], [0, -.95], [.5, -.05], [1.15, -.55], [1, .55]]) g.lineTo(x + a * R, y + b * R); g.closePath(); g.fillStyle = '#ffd257'; g.strokeStyle = INK; g.lineWidth = Math.max(1.4, R * .2); g.stroke(); g.fill();
@@ -470,5 +479,5 @@ const Draw = (() => {
   function tag(g, x, y, txt, bg, h, side = 0) {
     const w = tagW(g, txt, h), light = bg === PAPER || bg === SPUR, R = [h * .5, h * .38, h * .52, h * .36]; x += side * w / 2; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, R); g.fillStyle = bg; g.fill(); g.strokeStyle = INK; g.lineWidth = Math.max(1.2, h * .085); g.stroke(); g.fillStyle = light ? INK : '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + h * .06);
   }
-  return { captain, bust, horn, hurry, idle, portrait, glow, crowned, INK, PAPER, SPUR, TEAM, RANK, creature, egg, stars, title, map, layout, field, tag, tagW, work, warm, weather, scene, closeup, rock };
+  return { captain, bust, horn, hurry, idle, portrait, glow, crowned, roots, vine, INK, PAPER, SPUR, TEAM, RANK, creature, egg, stars, title, map, layout, field, tag, tagW, work, warm, weather, scene, closeup, rock };
 })();

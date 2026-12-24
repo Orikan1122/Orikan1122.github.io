@@ -335,6 +335,45 @@ const Beasts = (() => {
         eye(b, 32, -80, 6, BODY.kangaroo.iris, m);
       },
     },
+    // A mandrake: a root that has grown legs, with a tuft of leaves for hair and two vines for arms.
+    mandrake: {
+      iris: [46, 92, 52], a: { crown: [15, -86], back: [-14, -40, 18, -.5], tail: [-20, -9], throat: [22, -44], neck: [13, -47, 14, .2], paw: [27, -22], spine: [[-21, -30], [-5, -54]] },
+      arm(b, C, k) { vine(b, [[-3, 0], [8, 1 + k], [16, -6], [23, -14], [32, -13], [35, -6], [30, -1], [26, -5]], 7.500, C); leaf(b, 17, -9, .5, .4); leaf(b, 30, -14, 1.2, .34); },
+      body(b, H, w) {
+        const G = [104, 40, 40]; b.tf(17, -36, -.2 + w * .3, .92, .92, () => BODY.mandrake.arm(b, far(G), 2));
+        for (const [x, k, C] of [[11, -w, far(H)], [-7, w, H]]) b.tf(x, -15, k * .42, 1, 1, () => { b.wash('M-8 -6 Q-9 6 -5 9 Q-12 11 -16 15.500 Q-8 14 -3 14 Q0 18 6 15.500 Q12 14 19 16 Q14 10 6 8 Q9 1 8 -7 Z', C).strokes('M-5 -2 q5 3 10 0 M-5 4 q5 2 9 -1 M-9 13 l4 -2 M8 12 l5 2', hsl(C, -24), 1.1, .6); });
+        b.wash('M-3 -57 Q-13 -52 -16 -42 Q-27 -32 -23 -18 Q-19 -7 -4 -6 Q6 -2 17 -8 Q29 -16 26 -31 Q25 -41 19 -47 Q19 -55 14 -58 Z', H).shade('M-24 -26 Q-10 -6 27 -22 L22 -2 L-24 -2 Z', .3);
+        b.glaze('M10 -54 Q22 -44 23 -30 Q22 -15 10 -11 Q0 -15 2 -32 Q3 -46 10 -54 Z', hsl(up(H, 13)), .6).strokes('M-12 -44 Q-2 -40 8 -44 M-19 -33 Q-8 -28 6 -32 M-21 -23 Q-9 -17 5 -21 M-15 -13 Q-4 -9 8 -12 M14 -40 q5 2 8 0 M15 -26 q5 2 9 -1 M-8 -52 q4 2 8 0', hsl(H, -26), 1.300, .6);
+        for (const [x, y, a] of [[-23, -28, 2.7], [-24, -16, 2.4], [26, -36, .1]]) b.tf(x, y, a, 1, 1, () => b.wash('M-2 -3 Q8 -4 15 2 Q7 2 -1 4 Z', H, { line: 1.100 }));
+        b.tf(-5, -37, .5 + w * .3, 1, 1, () => BODY.mandrake.arm(b, G, 5));
+      },
+      head(b, H, m) {
+        for (const [x, a, k, d] of [[17, .95, .8, 1], [6, -1.15, .86, 1], [20, .42, 1, 0], [6, -.62, 1.04, 0], [13, -.1, 1.18, 0]]) leaf(b, x, -80, a, k, d);
+        b.wash('M-7 -58 Q-13 -74 1 -83 Q14 -92 30 -83 Q43 -74 41 -60 Q38 -47 22 -44 Q14 -40 6 -44 Q-5 -48 -7 -58 Z', H).shade('M-8 -62 Q12 -46 41 -58 L34 -40 L0 -40 Z', .28).glaze('M22 -64 Q36 -70 41 -60 Q38 -48 25 -46 Q14 -48 16 -57 Z', hsl(up(H, 13)), .6);
+        b.strokes('M-2 -76 q4 3 9 1 M-5 -69 q4 3 8 1 M8 -83 q5 2 9 0 M-6 -60 q4 2 7 0 M28 -82 q3 2 6 3', hsl(H, -26), 1.300, .6).wash('M34 -69 Q43 -75 48 -68 Q50 -61 43 -59 Q36 -59 33 -63 Z', up(H, 5), { line: 1.300 }).strokes('M38 -67 q4 2 7 0', hsl(H, -24), 1, .6).glaze('M11 -56 a5 3.400 0 1 0 .1 0 Z', hsl(ROSE), .5);
+        b.ln('M39 -55 Q32 -48 22 -52', 1.500); eye(b, 23, -68, 6.400, BODY.mandrake.iris, m);
+        b.tf(8, -85, -.2, 1, 1, () => { for (let i = 0; i < 5; i++) { const a = i * 1.2566 - .5; b.dot(Math.cos(a) * 5.200, Math.sin(a) * 4.800, 3.700, [274, 46, 64], { line: 1 }); } b.dot(0, 0, 2.700, [46, 90, 60], { line: .9 }); });
+      },
+    },
+    // A badger, low and broad, nose first
+    badger: {
+      iris: [26, 62, 28], a: { crown: [31, -58], back: [-8, -44, 25, -.05], tail: [-43, -22], throat: [35, -23], neck: [25, -34, 15, .45], paw: [27, -8], spine: [[-32, -38], [10, -48]] },
+      leg(b, C, x, r, front) { b.tf(x, -16, r, 1, 1, () => { b.wash(`M-8 -9 Q-10 4 -7 10 L-8 15 Q-8 17 -5 17 H8 Q14 16 12 12 Q8 9 6 9 Q9 0 8 -9 Z`, C).strokes('M-4 -4 l0 6 M2 -5 l0 6', hsl(C, 14), 1.100, .5); claws(b, front ? [[5, 14.500], [9, 14.500], [12.500, 14]] : [[7, 15], [11, 14.500]], front ? 1.150 : .8); }); },
+      body(b, H, w) {
+        const D = [H[0], Math.min(34, H[1]), Math.max(17, Math.min(30, H[2] - 24))]; b.wash('M-34 -34 Q-50 -42 -58 -29 L-62 -24 L-56 -23 L-59 -15 L-51 -17 L-48 -10 Q-38 -12 -32 -20 Z', up(H, 4)).strokes('M-40 -30 l-12 4 M-40 -25 l-12 6 M-38 -20 l-9 6', hsl(H, -22), 1.200, .55);
+        BODY.badger.leg(b, [D[0], D[1], D[2] - 6], 20, -w * .5, true); BODY.badger.leg(b, [D[0], D[1], D[2] - 6], -20, w * .5, false);
+        b.wash('M-41 -22 Q-45 -46 -18 -53 Q12 -58 32 -46 Q42 -34 34 -18 L27 -9 L22 -14 L15 -6 L8 -13 L0 -5 L-7 -13 L-15 -5 L-21 -13 L-29 -7 L-33 -15 Z', H).shade('M-44 -26 Q-6 -10 40 -28 L30 -4 L-34 -4 Z', .3);
+        b.glaze('M-30 -48 Q-8 -58 16 -52 Q30 -47 34 -38 Q10 -47 -12 -45 Q-26 -44 -34 -36 Z', hsl(up(H, 16)), .55).strokes('M-30 -42 l-6 7 M-20 -47 l-6 8 M-9 -50 l-5 8 M3 -51 l-5 8 M14 -49 l-4 8 M-32 -30 l-5 7 M-21 -34 l-5 8 M-9 -37 l-5 8 M3 -37 l-4 8 M14 -35 l-3 8 M-24 -21 l-4 6 M-12 -23 l-4 7 M1 -23 l-3 7 M13 -21 l-3 6', hsl(H, -26), 1.300, .5);
+        BODY.badger.leg(b, D, -28, -w * .5, false); BODY.badger.leg(b, D, 25, w * .5, true);
+      },
+      head(b, H, m) {
+        const W = [44, 30, 93], D = [H[0], Math.min(30, H[1]), 20]; for (const [x, y, k, C] of [[36, -58, .8, D], [18, -56, 1, D]]) b.tf(x, y, -.25, k, k, () => b.wash('M-7 5 Q-10 -9 0 -10 Q10 -9 7 5 Z', C).glaze('M-6 -4 Q0 -11 6 -4 Q4 -9 0 -9 Q-4 -9 -6 -4 Z', '#fffdf4', .95).glaze('M-3 3 Q-4 -5 0 -5 Q4 -5 3 3 Z', hsl(ROSE), .5));
+        b.wash('M6 -36 Q6 -56 26 -60 Q42 -61 52 -48 Q66 -45 73 -36 Q74 -27 63 -25 Q46 -19 32 -20 L26 -13 L21 -19 L14 -14 L11 -22 Q6 -28 6 -36 Z', W).shade('M6 -32 Q36 -18 73 -30 L60 -16 L12 -10 Z', .24);
+        b.glaze('M6 -36 Q6 -54 21 -59 Q14 -44 17 -30 Q19 -22 25 -17 L21 -18 L14 -13 L11 -21 Q6 -28 6 -36 Z', hsl(H), .92).wash('M15 -47 Q28 -56 42 -48 Q55 -41 66 -38 Q56 -31 44 -33 Q28 -34 17 -36 Q13 -41 15 -47 Z', D, { line: 1.100 }).glaze('M33 -26 a5 3.400 0 1 0 .1 0 Z', hsl(ROSE), .4);
+        b.wash('M63 -42 Q71 -44 75 -38 Q76 -31 69 -30 Q63 -31 62 -36 Z', [340, 12, 20], { line: 1.200 }).lift('M66 -40 q4 -1 5 2 q-3 1 -5 -2', .6).ln('M69 -30 Q67 -25 58 -24 Q50 -23 45 -26', 1.500).wash('M54 -24.500 L56 -19 L59 -24.500 Z', '#fffdf6', { line: 1 }).ln('M58 -32 l15 5 M56 -30 l13 9', .8, .5).strokes('M20 -24 l-3 5 M28 -22 l-2 5', hsl(W, -26), 1.100, .5);
+        eye(b, 36, -42, 5.600, BODY.badger.iris, m); 
+      },
+    },
     weaver: {
       iris: [276, 56, 38], a: { crown: [31, -53], back: [-19, -46, 24, -.1], tail: [-44, -30], throat: [36, -17], neck: [13, -28, 14, .5], paw: [33, -5], spine: [[-36, -46], [-2, -52]] },
       // a leg goes up to its knee and down again: r root, k knee, f foot
@@ -402,6 +441,14 @@ const Beasts = (() => {
   function antler(b, [x, y], C, rot, k) {
     b.tf(x, y, rot, k, k, () => b.wash('M-4 6 Q-11 -13 -2 -28 Q7 -41 25 -44 Q16 -36 12 -27 L24 -31 Q20 -19 7 -16 L16 -13 Q11 -6 5 -6 Q4 0 5 6 Q0 9 -4 6 Z', C, { dl: 8 }).shade('M2 8 Q0 -14 10 -28 L28 -44 L30 -8 L6 8 Z', .26).lift('M-3 -6 Q-5 -18 4 -29 Q2 -18 0 -6 Z', .6).ln('M-5 -2 Q0 0 5 -2', 1, .6));
   }
+  // a vine as thick as an arm, and the leaves that grow on it
+  function vine(b, P, w, C) {
+    const n = P.length, at = (i, t) => { const q = k => P[Math.max(0, Math.min(n - 1, k))], [a, c, e, f] = [q(i - 1), q(i), q(i + 1), q(i + 2)], m = j => .5 * (2 * c[j] + (e[j] - a[j]) * t + (2 * a[j] - 5 * c[j] + 4 * e[j] - f[j]) * t * t + (3 * c[j] - a[j] - 3 * e[j] + f[j]) * t * t * t); return [m(0), m(1)]; }, S = [];
+    for (let i = 0; i < n - 1; i++) for (let k = 0; k < 6; k++) S.push(at(i, k / 6)); S.push(P[n - 1]); const L = [], R = [], M = [];
+    S.forEach(([x, y], i) => { const [p, q] = [S[Math.max(0, i - 1)], S[Math.min(S.length - 1, i + 1)]], h = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, u = w / 2 * (1 - .62 * i / S.length), dx = -(q[1] - p[1]) / h * u, dy = (q[0] - p[0]) / h * u; L.push(`${(x + dx).toFixed(1)} ${(y + dy).toFixed(1)}`); R.unshift(`${(x - dx).toFixed(1)} ${(y - dy).toFixed(1)}`); M.push(`${(x + dx * .35).toFixed(1)} ${(y + dy * .35).toFixed(1)}`); });
+    b.wash('M' + [...L, ...R].join(' L') + ' Z', C, { line: 1.300, rim: .5 }).strokes('M' + M.join(' L'), hsl(C, 17), w * .24, .7);
+  }
+  function leaf(b, x, y, a, k, dark) { const C = dark ? [112, 40, 30] : [102, 46, 42]; b.tf(x, y, a, k, k, () => b.wash('M-2 3 Q-14 -10 -9 -24 Q-5 -33 1 -38 Q9 -30 11 -20 Q13 -8 3 3 Z', C, { line: 1.300 }).glaze('M0 0 Q-10 -12 -6 -24 Q-2 -32 1 -36 L1 0 Z', hsl(C, 13), .5).ln('M1 1 Q1 -16 1 -32 M1 -9 L-6 -16 M1 -14 L8 -20 M1 -20 L-4 -26', .9, .6)); }
   const cape = b => { const t = b.tint; return t ? [t[0], Math.max(52, t[1]), Math.max(38, Math.min(58, t[2]))] : [352, 66, 46]; };
   // a boxing glove, round and laced
   function glove(b, [x, y], k, dark) {
@@ -413,6 +460,7 @@ const Beasts = (() => {
   const chitin = b => { const t = b.tint; return t ? [t[0], Math.max(24, Math.min(64, t[1])), Math.max(26, Math.min(62, t[2]))] : [14, 58, 30]; };
   const PART = {
     behind: {
+      root(b, A, H, f) { const [x, y] = A.back; vine(b, [[-4, 10], [-19, 0], [-24, -18], [-26, -32], [-34, -39], [-41, -35], [-38, -29]].map(([p, q], i) => [x + p, y + q - (i > 1 ? f * 5 : 0)]), 7, [112, 38, 32]); leaf(b, x - 25, y - 20 - f * 4, -1.250, .5, true); leaf(b, x - 31, y - 40 - f * 5, -.4, .46, true); },
       zigzag: (b, A, H) => ear(b, [A.crown[0] + 5, A.crown[1] + 3], H, .2, true),
       leap: (b, A, H, f) => glove(b, [A.paw[0] + 15, A.paw[1] - 13 - f * 4], .86, true),
       // the far side of the collar
@@ -431,6 +479,12 @@ const Beasts = (() => {
       },
     },
     mid: {
+      // vines that grow out of the back and reach forward
+      root(b, A, H, f) {
+        const [x, y, r] = A.back, G = [104, 42, 40], q = f * 6; vine(b, [[-r * .5, 5], [-11, -16], [-4, -34], [9, -46], [23, -46], [28, -37], [22, -30], [17, -35]].map(([p, u], i) => [x + p, y + u - (i > 1 ? q : 0)]), 8, G);
+        vine(b, [[r * .5, 5], [6, -8], [-7, -17], [-18, -25], [-17, -34], [-9, -35], [-9, -29]].map(([p, u], i) => [x + p, y + u - (i > 1 ? q * .6 : 0)]), 6.500, G);
+        for (const [p, u, a, k] of [[-6, -30, -.9, .5], [8, -44 - q, -.2, .56], [24, -44 - q, .8, .46], [-14, -22, -1.500, .42]]) leaf(b, x + p, y + u, a, k); for (let i = 0; i < 5; i++) { const a = i * 1.2566; b.dot(x + 1 + Math.cos(a) * 5, y - 8 + Math.sin(a) * 4.600, 3.600, [274, 46, 64], { line: 1 }); } b.dot(x + 1, y - 8, 2.600, [46, 90, 60], { line: .9 }); for (const p of [-r * .6, r * .55]) leaf(b, x + p, y + 5, p < 0 ? -1.300 : 1.300, .44, p < 0);
+      },
       // a short cape, dark outside and glowing inside
       drain(b, A, H, f) {
         const [nx, ny, r] = A.neck, [bx, by] = A.back, C = cape(b), D = [C[0] + 200, 30, 31], q = f * 4, ex = Math.min(bx - 14, nx - 32), ey = by + 22;
@@ -493,6 +547,13 @@ const Beasts = (() => {
       },
     },
     front: {
+      // the hat of a hunter, with the brush that is worn on it
+      scent(b, A) {
+        const [x, y] = A.crown, t = b.tint, C = t ? [t[0], Math.max(26, Math.min(52, t[1])), Math.max(26, Math.min(44, t[2] - 12))] : [128, 26, 32], N = [44, 34, 84]; b.tf(x - 1, y + 1, -.12, 1.080, 1.080, () => {
+          b.wash('M-9 -6 L-29 -23 L-22 -23 L-26 -32 L-18 -28 L-17 -37 L-11 -29 L-7 -35 L-5 -26 L-2 -8 Z', N, { line: 1.300 }).strokes('M-9 -8 L-24 -25 M-8 -8 L-20 -30 M-7 -8 L-14 -33 M-5 -8 L-8 -30', hsl([30, 40, 34]), 1.500, .7).strokes('M-26 -23 l-3 -2 M-23 -29 l-3 -3 M-16 -33 l-1 -4 M-8 -32 l1 -3', '#fffdf4', 2.200, .95);
+          b.wash('M-14 2 Q-15 -15 -4 -18 Q3 -14 8 -18 Q17 -14 14 2 Q0 6 -14 2 Z', C).shade('M3 -18 H18 V6 H6 Q8 -6 3 -18 Z', .28).wash('M-14.500 -4 Q0 1 14.500 -4 L14.500 1 Q0 6 -14.500 1 Z', [36, 42, 34], { line: 1.100 }).wash('M-23 3 Q0 -5 23 2 Q26 7 15 8 Q0 5 -14 9 Q-26 9 -23 3 Z', C, { line: 1.400 }).lift('M-17 4 Q0 -1 16 3 Q0 2 -17 6 Z', .35); b.dot(-10, -2, 2.600, [46, 86, 58], { line: 1 });
+        });
+      },
       zigzag: (b, A, H) => ear(b, [A.crown[0] - 6, A.crown[1] + 4], H, -.28, false),
       leap: (b, A, H, f) => glove(b, [A.paw[0] + 4, A.paw[1] - 1 + f * 4], 1, false),
       // a clasp holds the cape
@@ -519,7 +580,7 @@ const Beasts = (() => {
     for (let i = 0; i < n; i++) { const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n, m = (p + q) / 2 - .1, k = r + len * (.86 + (i * 7 % 5) * .07); d += `L${at(p, r)} L${at(m, k)} L${at(q, r)} `; tips += `M${at(m, k)} L${at(m + .02, k - len * .42)} `; lines += `M${at(m, k - len * .3)} L${at(m + .04, r * .8)} `; }
     b.wash(d + `L${at(a1, r * .5)} Z`, Q, { rim: .3, line: 1.25 }).strokes(tips, hsl(CREAM, 4), 3.200, .9).strokes(lines, hsl(Q, -20), 1.2, .5);
   }
-  const SPOT = { drain: 'neck', leap: 'paw', zigzag: 'crown', venom: 'back', thorns: 'back', fling: 'crown', fly: 'back', sweep: 'tail', shell: 'back', heal: 'back', chill: 'back', spit: 'throat', charge: 'crown', burrow: 'paw', rally: 'back', brood: 'back', reach: 'crown' };
+  const SPOT = { root: 'back', scent: 'crown', drain: 'neck', leap: 'paw', zigzag: 'crown', venom: 'back', thorns: 'back', fling: 'crown', fly: 'back', sweep: 'tail', shell: 'back', heal: 'back', chill: 'back', spit: 'throat', charge: 'crown', burrow: 'paw', rally: 'back', brood: 'back', reach: 'crown' };
 
   function scarf(b, A, team) {
     const [x, y, r, q] = A.neck, T = TEAM[team]; b.tf(x, y, q, 1, 1, () => {
@@ -574,8 +635,8 @@ const Beasts = (() => {
     H.coat = g => { g.setTransform(F); g.globalAlpha = k.p === 'stars' ? .95 : .84; g.fillStyle = css(1); COAT[k.p](g, A, css); g.globalAlpha = 1; }; return H;
   }
   /* Heads can sit on any body. SEAT: where a foreign neck goes on this body. PIN: the middle of a head's own neck, and its scale. */
-  const SEAT = { cavebat: [14, -56, .94], kangaroo: [18, -66, .96], whistlet: [7, -56, 1], boulderback: [31, -24, .84], skydaw: [13, -57, .95], mossling: [6, -60, .9], cragbuck: [25, -66, 1], spitnewt: [24, -27, .86], firncat: [23, -56, 1], tatzel: [22, -68, 1], zaghare: [22, -56, .98], bogtoad: [22, -36, .92], thornhog: [22, -31, .88], pincer: [33, -42, .84], bellcow: [29, -60, 1], weaver: [22, -30, .86], giraffe: [30, -80, .9] };
-  const PIN = { cavebat: [15, -56, 1], kangaroo: [20, -64, .96], whistlet: [6, -56, 1], boulderback: [28, -20, 1.25], skydaw: [15, -60, 1], mossling: [12, -22, .98], cragbuck: [27, -68, 1.14], spitnewt: [20, -27, 1.02], firncat: [20, -56, .98], tatzel: [20, -66, .94], zaghare: [22, -56, .96], bogtoad: [20, -28, .92], thornhog: [20, -26, 1.18], pincer: [36, -36, 1.12], bellcow: [30, -62, .96], weaver: [24, -26, 1.08], giraffe: [31, -82, .96] };
+  const SEAT = { mandrake: [12, -50, .92], badger: [27, -36, .88], cavebat: [14, -56, .94], kangaroo: [18, -66, .96], whistlet: [7, -56, 1], boulderback: [31, -24, .84], skydaw: [13, -57, .95], mossling: [6, -60, .9], cragbuck: [25, -66, 1], spitnewt: [24, -27, .86], firncat: [23, -56, 1], tatzel: [22, -68, 1], zaghare: [22, -56, .98], bogtoad: [22, -36, .92], thornhog: [22, -31, .88], pincer: [33, -42, .84], bellcow: [29, -60, 1], weaver: [22, -30, .86], giraffe: [30, -80, .9] };
+  const PIN = { mandrake: [14, -48, .96], badger: [20, -34, 1.02], cavebat: [15, -56, 1], kangaroo: [20, -64, .96], whistlet: [6, -56, 1], boulderback: [28, -20, 1.25], skydaw: [15, -60, 1], mossling: [12, -22, .98], cragbuck: [27, -68, 1.14], spitnewt: [20, -27, 1.02], firncat: [20, -56, .98], tatzel: [20, -66, .94], zaghare: [22, -56, .96], bogtoad: [20, -28, .92], thornhog: [20, -26, 1.18], pincer: [36, -36, 1.12], bellcow: [30, -62, .96], weaver: [24, -26, 1.08], giraffe: [31, -82, .96] };
   function draw(b, c, p = {}) {
     const B = BODY[c.sp], hd = (c.look && c.look.h) || c.sp, own = hd === c.sp, T = BODY[hd], st = SEAT[c.sp], pn = PIN[hd], q = st[2] * pn[2], at = ([x, y]) => [st[0] + (x - pn[0]) * q, st[1] + (y - pn[1]) * q], A = own ? B.a : { ...B.a, crown: at(T.a.crown) };
     const wide = (c.look && c.look.w) || 1, tall = (c.look && c.look.z) || 1; b.tf(0, 0, 0, wide * tall, tall, () => paintAll(b, c, p, B, A, own, T, st, pn, q));
@@ -590,5 +651,5 @@ const Beasts = (() => {
     const all = () => { go('behind'); B.body(b, H, (p.walk || 0) * .8); go('mid'); if (!own) ruff(b, H, st, c.sp === 'spitnewt' || c.sp === 'boulderback' ? 12 : 16); if (big) fangs(b, A); if (p.team === 0 || p.team === 1) scarf(b, A, p.team); if (c.rare === 1) ribbon(b, A.throat); else if (c.rare > 1) bell(b, A.throat, c.rare - 1); if (own) B.head(b, H, p.mood); else b.tf(st[0], st[1], 0, q, q, () => b.tf(-pn[0], -pn[1], 0, 1, 1, () => { if (T === BODY.mossling) skull(b, H); T.head(b, H, p.mood); })); if (c.rare > 3) wreath(b, c.sp === 'boulderback' ? [A.crown[0], A.crown[1] - 4] : A.crown, c.rare - 1); go('front'); }, big = c.evo === 'body' || c.evo === 'both';
     if (big) { const k = c.evo === 'both' ? 1.1 : 1.18; b.tf(0, 0, 0, k, k, all); } else all();
   }
-  return { draw, BODY, TEAM, COATS: ['plain', ...Object.keys(COAT)] };
+  return { draw, vine, leaf, BODY, TEAM, COATS: ['plain', ...Object.keys(COAT)] };
 })();
