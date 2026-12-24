@@ -3,47 +3,49 @@
 <head>
 <meta charset="utf-8">
 <title>Fadenheld</title>
-<meta name="description" content="Fadenheld: Schiess die Nadel, zieh am Faden. Ein Physik-Knobelspiel um das tapfere Schneiderlein mit 49 Levels in sieben Kapiteln.">
+<meta name="description" content="Fadenheld (Thread Hero): Schiess die Nadel, zieh am Faden. Ein Physik-Knobelspiel um das tapfere Schneiderlein mit 49 Levels in sieben Kapiteln, auf Deutsch und Englisch. A physics puzzle game about the brave little tailor.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css?v=059713ab">
+<link rel="stylesheet" href="css/style.css?v=128633b0">
 </head>
 <body data-screen="title">
-<canvas id="stage" aria-label="Fadenheld"></canvas>
+<canvas id="stage" data-al="title" aria-label="Fadenheld"></canvas>
 
 <main id="title">
-  <h1>Fadenheld</h1>
-  <p>Schiess die Nadel. Zieh am Faden. Sieben auf einen Streich!</p>
+  <h1 data-t="title">Fadenheld</h1>
+  <p data-t="tagline">Schiess die Nadel. Zieh am Faden. Sieben auf einen Streich!</p>
   <span class="gap"></span>
-  <div id="book"><div id="chapters"><button id="prev" aria-label="Voriges Kapitel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><p id="chap" aria-live="polite"></p><button id="next" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="levels" role="group" aria-label="Levels"></div></div>
+  <div id="book"><div id="chapters"><button id="prev" data-al="prev" aria-label="Voriges Kapitel"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><p id="chap" aria-live="polite"></p><button id="next" data-al="next" aria-label="Nächstes Kapitel"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div id="levels" role="group" data-al="levels" aria-label="Levels"></div></div>
   <button id="play" class="main">Los geht’s</button>
+  <button id="lang" class="quiet" data-t="other" data-al="otherLong">EN</button>
 </main>
 
 <section id="game">
   <header class="hud">
-    <button id="home" class="quiet icon" aria-label="Zur Übersicht"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="home" class="quiet icon" data-al="home" aria-label="Zur Übersicht"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div id="name"><h2></h2><span id="needles" role="img"></span></div>
-    <button id="snd" class="quiet icon" aria-label="Ton"></button>
-    <button id="again" class="quiet icon" aria-label="Level neu starten"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.100M19 3v5h-5"/></svg></button>
+    <button id="snd" class="quiet icon" data-al="sound" aria-label="Ton"></button>
+    <button id="again" class="quiet icon" data-al="restart" aria-label="Level neu starten"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.100M19 3v5h-5"/></svg></button>
   </header>
   <div id="field" class="hole"><p id="hint" role="status" hidden></p></div>
   <footer class="dock">
-    <button id="snip" disabled><svg viewBox="0 0 32 32"><circle cx="8" cy="24" r="4"/><circle cx="24" cy="24" r="4"/><path d="M10.500 20.500L23 4M21.500 20.500L9 4"/></svg><span>Schnipp</span></button>
-    <button id="pull" class="main" disabled><b>Ziehen</b><small>gedrückt halten</small></button>
+    <button id="snip" disabled><svg viewBox="0 0 32 32"><circle cx="8" cy="24" r="4"/><circle cx="24" cy="24" r="4"/><path d="M10.500 20.500L23 4M21.500 20.500L9 4"/></svg><span data-t="snip">Schnipp</span></button>
+    <button id="pull" class="main" disabled><b data-t="pull">Ziehen</b><small data-t="hold">gedrückt halten</small></button>
   </footer>
 </section>
 
-<div id="load" role="status" hidden>Der Faden wird eingefädelt …</div>
+<div id="load" role="status" data-t="load" hidden>Der Faden wird eingefädelt …</div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script src="js/planck.min.js?v=c16edf1b"></script>
 <script src="js/levels.js?v=7668db05"></script>
+<script src="js/text.js?v=672a390c"></script>
 <script src="js/sim.js?v=7c8ef78f"></script>
 <script src="js/paint.js?v=2a0e49a8"></script>
 <script src="js/art.js?v=e30993bc"></script>
 <script src="js/scene.js?v=29436f42"></script>
 <script src="js/platform.js?v=b436f0c5"></script>
 <script src="js/sound.js?v=51e784ed"></script>
-<script src="js/game.js?v=f9e3f1c7"></script>
+<script src="js/game.js?v=c4f2fc76"></script>
 </body>
 </html>
