@@ -53,6 +53,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 #hint.now{animation:pop .3s}
 @keyframes pop{0%{transform:translateX(-50%) scale(.86)}60%{transform:translateX(-50%) scale(1.040)}}
 
+/* the finger of the first lessons; its tip is at the point it shows */
+#finger{position:fixed;left:-24px;top:-9px;width:55px;height:69px;pointer-events:none;z-index:4}#finger svg{overflow:visible;stroke:var(--ink);stroke-width:2.400}#finger path{fill:#fffaf0;filter:drop-shadow(0 2px 3px #4530264d);transform:scale(1.080);transform-origin:21px 8px}#finger.down path{transform:none}#finger circle{fill:none;stroke:var(--red);stroke-width:2.600;opacity:0;transform-origin:21px 8px}#finger.down circle{animation:tap 1s infinite}@keyframes tap{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(3)}}
+
 .dock{display:flex;gap:10px;padding:9px max(10px,calc(50% - 300px)) 10px;background:var(--paper);border-top:2px solid #d9c6ae;width:100%}
 .dock button{min-height:66px;touch-action:none}
 #snip{flex:0 0 31%;display:flex;align-items:center;justify-content:center;gap:7px;font:400 clamp(18px,5.200vw,22px)/1 "Caveat Brush",cursive;padding:4px 6px}#snip svg{width:28px;height:28px;flex:none}

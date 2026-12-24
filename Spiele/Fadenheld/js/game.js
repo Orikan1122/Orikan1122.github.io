@@ -19,27 +19,45 @@
   const maxStars = i => (save.stars[i] || []).filter(Boolean).length;
   const stars = c => { let n = 0; for (let i = c.from; i < c.to; i++) n += maxStars(i); return n; };
   function title() {
-    sim = null; id = -1; document.body.dataset.screen = 'title'; $('veil').hidden = true; bits = []; words = []; talk = []; Sound.mood('calm');
-    const next = LEVELS.findIndex((l, i) => !maxStars(i)); if (chapter < 0) chapter = Math.max(0, CHAPTERS.findIndex(c => next >= c.from && next < c.to)); const C = CHAPTERS[chapter], mine = next >= C.from && next < C.to;
-    $('chap').innerHTML = `${chapter + 1}. ${Text.part(chapter)}<small>${STAR(true)}${stars(C)}/${(C.to - C.from) * 3}</small>`; $('prev').disabled = chapter < 1; $('next').disabled = chapter > CHAPTERS.length - 2;
-    $('levels').innerHTML = LEVELS.map((l, i) => i < C.from || i >= C.to ? '' : `<button data-i="${i}" class="${maxStars(i) ? 'won' : ''}${l.giants || l.unicorn || l.boss ? ' boss' : ''}${i === next ? ' next' : ''}" aria-label="${t_('levelLabel', i + 1, Text.level(i), maxStars(i))}"><i>${i + 1}</i><span>${[0, 1, 2].map(k => STAR((save.stars[i] || [])[k])).join('')}</span></button>`).join('');
-    $('play').dataset.i = mine ? next : C.from; $('play').textContent = t_(mine && next > C.from ? 'on' : 'go'); layout();
+    sim = null; id = -1; C = null; $('finger').hidden = true; document.body.dataset.screen = 'title'; $('veil').hidden = true; bits = []; words = []; talk = []; Sound.mood('calm');
+    const next = LEVELS.findIndex((l, i) => !maxStars(i)); if (chapter < 0) chapter = Math.max(0, CHAPTERS.findIndex(c => next >= c.from && next < c.to)); const part = CHAPTERS[chapter], mine = next >= part.from && next < part.to;
+    $('chap').innerHTML = `${chapter + 1}. ${Text.part(chapter)}<small>${STAR(true)}${stars(part)}/${(part.to - part.from) * 3}</small>`; $('prev').disabled = chapter < 1; $('next').disabled = chapter > CHAPTERS.length - 2;
+    $('levels').innerHTML = LEVELS.map((l, i) => i < part.from || i >= part.to ? '' : `<button data-i="${i}" class="${maxStars(i) ? 'won' : ''}${l.giants || l.unicorn || l.boss ? ' boss' : ''}${i === next ? ' next' : ''}" aria-label="${t_('levelLabel', i + 1, Text.level(i), maxStars(i))}"><i>${i + 1}</i><span>${[0, 1, 2].map(k => STAR((save.stars[i] || [])[k])).join('')}</span></button>`).join('');
+    $('play').dataset.i = mine ? next : part.from; $('play').textContent = t_(mine && next > part.from ? 'on' : 'go'); layout();
   }
   function start(i) {
     later(() => {
       if (i !== id) tries = 0; id = i; chapter = CHAPTERS.findIndex(c => i >= c.from && i < c.to); document.body.dataset.screen = 'game'; $('veil').hidden = true; sim = Sim.make(LEVELS[i]); layout(); warm();
-      const h = $('name').firstElementChild; h.style.fontSize = ''; h.textContent = `${i + 1}. ${Text.level(i)}`; if (h.scrollWidth > h.clientWidth) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) * h.clientWidth / h.scrollWidth * 10) / 10 - .3}px`; bits = []; words = []; talk = []; aim = null; endT = 0; shown = false; slow = freeze = shake = 0; face = 'ok'; bang = null; hintKey = ''; didPull = false; if (tries === 0) trail = null; $('hint').hidden = true; const L = sim.level, goal = L.unicorn ? 'einhorn' : L.boss && L.boss.k; if (tipsOn()) tip('start'); else if (goal) hint('goal', t_('goal')[goal]); hud(); Sound.mood('fight'); acc = 0; lastT = performance.now();
+      const h = $('name').firstElementChild; h.style.fontSize = ''; h.textContent = `${i + 1}. ${Text.level(i)}`; if (h.scrollWidth > h.clientWidth) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) * h.clientWidth / h.scrollWidth * 10) / 10 - .3}px`; bits = []; words = []; talk = []; aim = null; endT = 0; shown = false; slow = freeze = shake = 0; face = 'ok'; bang = null; hintKey = ''; didPull = false; if (tries === 0) trail = null; $('hint').hidden = true; const L = sim.level, goal = L.unicorn ? 'einhorn' : L.boss && L.boss.k; if (tipsOn()) tip('start'); else if (goal) hint('goal', t_('goal')[goal]); C = null; miss = ''; wrongT = pulledT = cool = idle = demoT = 0; $('finger').hidden = true; hud(); Sound.mood('fight'); acc = 0; lastT = performance.now();
     });
   }
   // paint everything once before the level starts
   function warm() { const L = sim.level; Scene.back(L.place, W, H, G, S, dpr); sim.things.forEach((o, n) => { if (o.k === 'dose') o.n = n; if (o.k === 'fluegel') { Art.sails(o, Z); Art.mill(-o.y, Z); } else if (o.k === 'ballon') Art.balloon(o.c, o.r, Z); else Art.thing(o, Z); }); if (L.karussell) Art.pole(-L.karussell[1], Z); for (const f of sim.flies) { if (f.air) for (const e of ['ok', 'oh']) for (const u of [0, 1]) Art.luft(e, u, Z); for (const e of ['ok', 'oh', 'platt']) Art.fly(f.i, e, Z); } for (const f of sim.flies) if (f.bal) Art.balloon(f.i, .42, Z); if (L.boss) bossParts(); if (L.unicorn) { Art.uBody(Z); Art.uLeg(0, Z); Art.uLeg(1, Z); for (const e of ['ok', 'wut', 'ko', 'zahm']) Art.uHead(e, Z); Art.heart(Z); } for (const e of ['ok', 'ziel', 'froh', 'oh']) Art.head(e, Z); Art.body(Z); Art.arm(Z); Art.hand(Z); Art.needle(Z); Art.hat(Z); for (let i = 0; i < 3; i++) Art.puff(i, Z); if (L.giants) for (const i of [0, 1]) { Art.gBody(i, Z); for (const e of ['schlaf', 'wach', 'ko']) Art.gHead(i, e, Z); } }
-  function hud() { const n = sim.level.needles; $('needles').innerHTML = Array.from({ length: n }, (_, i) => NADEL(i < sim.left)).join(''); $('needles').setAttribute('aria-label', t_('needlesLabel', sim.left, n)); const t = sim.active(), ok = !!t && !sim.over; if ($('pull').disabled === ok) $('pull').disabled = !ok; if ($('snip').disabled === ok) $('snip').disabled = !ok; }
+  function hud() { const n = sim.level.needles; $('needles').innerHTML = Array.from({ length: n }, (_, i) => NADEL(i < sim.left)).join(''); $('needles').setAttribute('aria-label', t_('needlesLabel', sim.left, n)); const t = sim.active(), ok = !!t && !sim.over, lock = !!(C && C.lock), may = ok && !lock, small = $('pull').lastElementChild, word = t_(lock ? 'lock' : 'hold'); if ($('pull').disabled === may) $('pull').disabled = !may; if (small.textContent !== word) small.textContent = word; if ($('snip').disabled === ok) $('snip').disabled = !ok; }
   /* A tip gives away a good part of the solution. The first chapter shows them at once, because it teaches the game; after that a level keeps its tips to itself until one attempt has failed. */
   const tipsOn = () => id < CHAPTERS[0].to || !!(save.fail && save.fail[id]);
-  const tip = (k, other) => { if (tipsOn()) hint(k, Text.hint(id, k) || other); };
+  const tip = (k, other) => { if (tipsOn() && !sim.level.coach) hint(k, Text.hint(id, k) || other); };
   function failed() { if (tipsOn()) return false; save.fail = { ...save.fail, [id]: 1 }; Platform.save(save); return true; }
   const leave = () => { if (sim && sim.over !== 'win' && sim.used > 0) failed(); };
-  function hint(k, s) { if (!s || hintKey === k + s) return; hintKey = k + s; const e = $('hint'); e.textContent = s; e.hidden = false; e.classList.remove('now'); void e.offsetWidth; e.classList.add('now'); }
+  function hint(k, s, calm) { if (!s || hintKey === k + s) return; hintKey = k + s; const e = $('hint'); e.textContent = s; e.hidden = false; e.classList.remove('now'); if (calm) return; void e.offsetWidth; e.classList.add('now'); }
+
+  // ---- the lessons of the first levels (coach.js): words, circles to aim at, and a finger that shows how
+  let C = null, miss = '', wrongT = 0, pulledT = 0, cool = 0, idle = 0, demoT = 0, grounds = 0; const DEMO = { press: .45, drag: 1.5, hold: 2.1, end: 4.1 };
+  function lesson(dt) {
+    const L = sim.level; if (!L.coach) return; const flying = sim.needles.some(n => n.fly); if (sim.pulling) pulledT += dt; idle = aim || flying ? 0 : idle + dt; cool = flying ? 0 : Math.max(0, cool - dt);
+    if (flying) { if (C) C = { marks: C.marks }; } else { C = Coach.look(sim, miss, pulledT); if (C && C.wrong) { miss = C.wrong; if ((wrongT += dt) > .35) { wrongT = 0; sim.undo(); } hint('c', t_(miss)); C.say = miss; } else wrongT = 0; if (cool > 0 && !sim.active()) C = null; }
+    if (!flying) { if (!C || !C.say || sim.over || cool > 0 && !sim.active()) { if (hintKey[0] === 'c') { $('hint').hidden = true; hintKey = ''; } } else { const on = aim && vec(aim).d > 16, lit = on && lesson.lit; hint('c', t_(lit ? 'cLet' : on && C.first ? 'cAim' : C.say), !!aim); } }
+    demoT = C && C.demo && !aim && idle > C.wait && sim.canShoot() && cool <= 0 ? demoT + dt : 0; finger();
+  }
+  // the shot that the finger shows at this moment, in the shape that vec() gives
+  function demo() { if (!demoT || !C || !C.demo) return null; const [a, v] = C.demo, t = demoT % DEMO.end, q = Math.max(0, Math.min(1, (t - DEMO.press) / (DEMO.drag - DEMO.press))), e = q * q * (3 - 2 * q), K = (v - 5) / (Sim.VMAX - 5), k = K * e, w = 5 + (Sim.VMAX - 5) * k; return { t, d: t < DEMO.press || t > DEMO.hold ? 0 : 99, k, a: -a, vx: Math.cos(a) * w, vy: -Math.sin(a) * w, r: k * Math.min(170, Math.min(W, H) * .36), full: [Math.cos(a) * v, -Math.sin(a) * v] }; }
+  const demoAt = () => { const r = $('field').getBoundingClientRect(); return [Math.min(W - 60, OX + 6.6 * S), r.top + r.height * .36]; };
+  function finger() {
+    const e = $('finger'), d = demo(), b = C && !sim.over && C.press && !aim && !(C.press === 'pull' && sim.pulling); let x, y, a = 0, down = false;
+    if (d && d.t < DEMO.hold + .35) { const [x0, y0] = demoAt(); x = x0 - Math.cos(d.a) * d.r; y = y0 - Math.sin(d.a) * d.r; a = d.t < DEMO.press ? d.t / DEMO.press : d.t > DEMO.hold ? 1 - (d.t - DEMO.hold) / .35 : 1; down = d.t > DEMO.press * .8 && d.t < DEMO.hold; }
+    else if (b) { const r = $(C.press).getBoundingClientRect(), q = still ? .5 : T % 1.6 / 1.6; x = r.left + r.width * (C.press === 'pull' ? .84 : .17); y = r.top + r.height * (C.press === 'pull' ? .42 : .55); a = 1; down = C.press === 'pull' ? q > .25 : q > .4 && q < .6; if (!down) y += 7; }
+    e.hidden = !a; if (a) { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.opacity = a.toFixed(2); e.classList.toggle('down', down); }
+  }
 
   const bossParts = () => ({ eber: () => { Art.bBody(Z); Art.bLeg(0, Z); Art.bLeg(1, Z); for (const e of ['ok', 'ko']) Art.bHead(e, Z); }, wanderer: () => { Art.gBody(0, Z); for (const e of ['wach', 'ko']) Art.gHead(0, e, Z); }, drache: () => { for (const u of [0, 1]) for (const e of ['ok', 'ko']) Art.dragon(u, e, Z); }, korb: () => { Art.basket(Z); for (const i of [0, 1]) for (const e of ['wach', 'ko']) Art.gHead(i, e, Z); for (let i = 0; i < 7; i++) Art.balloon(i, .5, Z); }, koenigin: () => { for (const u of [0, 1]) for (const e of ['ok', 'fest', 'ko']) Art.queen(u, e, Z); } })[sim.level.boss.k]();
 
@@ -62,11 +80,12 @@
   function event(e) {
     const L = sim.level;
     if (e.t === 'shoot') { Sound.play('bow'); hud(); }
-    if (e.t === 'stick') { Sound.play('stick'); hud(); if (e.two) tip('two', t_('two')); else tip('stick'); }
+    if (e.t === 'stick') { Sound.play('stick'); hud(); miss = ''; pulledT = 0; if (e.two) tip('two', t_('two')); else if (e.k === 'boden' && !L.coach && grounds < 3) { grounds++; hint('ground', t_('ground')); } else tip('stick'); }
     if (e.t === 'ring') { Sound.play('ring'); say(t_('sRing'), e.x, e.y - .8, 0, '#b07a14'); }
+    if (e.t === 'klonk' || e.t === 'miss') miss = 'cMiss'; if (e.t === 'loose') bits.push({ k: 'strand', p: e.path, t: .8, T: .8, vy: 0, y: 0 });
     if (e.t === 'klonk') { Sound.play('klonk'); hud(); } if (e.t === 'hat') say(t_('sKlonk'), e.x, e.y - .6, 0, '#3d66ad'); if (e.t === 'miss') hud();
     if (e.t === 'pull') { Sound.play('taut'); shake = Math.max(shake, .05); }
-    if (e.t === 'snip') { Sound.play('snip'); bits.push({ k: 'strand', p: e.path, t: .8, T: .8, vy: 0, y: 0 }); say(t_('sSnip'), sim.hand.x + .6, sim.hand.y - 1.500, 0, '#3d66ad'); hud(); }
+    if (e.t === 'snip') { Sound.play('snip'); cool = 3; miss = ''; bits.push({ k: 'strand', p: e.path, t: .8, T: .8, vy: 0, y: 0 }); say(t_('sSnip'), sim.hand.x + .6, sim.hand.y - 1.500, 0, '#3d66ad'); hud(); }
     if (e.t === 'thud' && e.n > 2.200) { if (T - (event.last || 0) > .07) { event.last = T; Sound.play('thud'); } shake = Math.max(shake, Math.min(.16, e.n * .012)); if (e.n > 3.500) puffs(e.x, e.y, 2, .7); }
     if (e.t === 'bonk' && faceT < T) { face = 'oh'; faceT = T + .9; Sound.play('boing'); }
     if (e.t === 'ko') {
@@ -94,7 +113,7 @@
   cv.addEventListener('pointermove', e => { if (aim && e.pointerId === aim.p) { aim.x = e.clientX; aim.y = e.clientY; } });
   const loose = (e, fire) => { if (!aim || e.pointerId !== aim.p) return; aim.x = e.clientX || aim.x; aim.y = e.clientY || aim.y; const v = vec(aim); aim = null; if (fire && v.d > 16 && sim && sim.shoot(v.vx, v.vy)) { face = 'ziel'; faceT = T + .5; didPull = false; $('pull').classList.remove('call'); } };
   cv.addEventListener('pointerup', e => loose(e, true)); cv.addEventListener('pointercancel', e => loose(e, false)); cv.addEventListener('contextmenu', e => e.preventDefault());
-  function pull(on) { if (!sim || sim.over) on = false; if (on && !sim.active()) return; if (sim) { if (on) { sim.pull(true); didPull = true; } else if (sim.pulling) { sim.pull(false); tip('pulled'); } } $('pull').classList.toggle('held', !!on); }
+  function pull(on) { if (!sim || sim.over) on = false; if (on && (!sim.active() || C && C.lock)) return; if (sim) { if (on) { sim.pull(true); didPull = true; } else if (sim.pulling) { sim.pull(false); tip('pulled'); } } $('pull').classList.toggle('held', !!on); }
   $('pull').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); try { $('pull').setPointerCapture(e.pointerId); } catch (_) { /* fine without */ } pull(true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pull').addEventListener(t, () => pull(false)); $('pull').addEventListener('contextmenu', e => e.preventDefault());
   const snip = () => { if (sim && !sim.over && sim.snip()) { pull(false); hud(); } }; $('snip').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); snip(); });
   const again = () => { if (sim) { leave(); tries++; start(id); } }; $('again').onclick = () => { Sound.wake(); Sound.play('tap'); again(); }; $('home').onclick = () => { Sound.play('tap'); leave(); later(title); };
@@ -191,12 +210,35 @@
     for (const t of sim.threads) { if (t === live && flying && !t.b) continue; const p = [eye(t.a.n), ...t.way, t.b ? eye(t.b.n) : vis], L2 = sim.len(sim.pathOf(t)); thread(p, t.pull > 1 ? 0 : Math.max(0, t.len - L2) + (t === live && !sim.pulling && !t.tight ? .12 : 0), t.pull > 12 && t === live && sim.pulling); }
     if (flying) thread(live && !live.b ? [eye(live.a.n), ...live.way, ...flying.way, eye(flying)] : [vis, ...flying.way, eye(flying)], .3);
     // aim
-    const v = aim && vec(aim), on = v && v.d > 16, st = sim.pulling ? Math.atan2((live ? (live.way[0] && !live.b ? live.way[live.way.length - 1] : pose(live.a.n)).y : 0) - sim.hand.y, (live ? (live.way[0] && !live.b ? live.way[live.way.length - 1] : pose(live.a.n)).x : 1) - sim.hand.x) : null; world.a = on ? v.a : st !== null ? st : (world.a || 0) * .93 + -.2 * .07;
+    const dm = demo(), v = aim ? vec(aim) : dm, on = v && v.d > 16, st = sim.pulling ? Math.atan2((live ? (live.way[0] && !live.b ? live.way[live.way.length - 1] : pose(live.a.n)).y : 0) - sim.hand.y, (live ? (live.way[0] && !live.b ? live.way[live.way.length - 1] : pose(live.a.n)).x : 1) - sim.hand.x) : null; world.a = on ? v.a : st !== null ? st : (world.a || 0) * .93 + -.2 * .07;
     if (!aim && trail && trail.trail.length > 1 && !flying && !live) { g.strokeStyle = 'rgba(255,253,246,.8)'; g.lineWidth = 3; g.setLineDash([7, 7]); g.beginPath(); trail.trail.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); g.setLineDash([]); }
-    if (on) { const p = sim.trace(v.vx, v.vy, sim.level.sight); for (const r of sim.rings) if (p.some(q2 => Math.hypot(q2.x - r.x, q2.y - r.y) < .6)) r.lit = .6; p.forEach((q2, i) => { if (q2.hit) { g.lineWidth = 3.500; g.strokeStyle = '#fffdf6'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), 9, 0, TAU); g.stroke(); g.strokeStyle = q2.stick ? '#c0392f' : '#3d66ad'; g.lineWidth = 2.600; g.stroke(); return; } const r = Math.max(1.900, 3.800 - i * .075); g.fillStyle = '#fffdf6'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), r + 1.500, 0, TAU); g.fill(); g.fillStyle = '#3d66ad'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), r, 0, TAU); g.fill(); }); }
+    if (C) guide(on ? v : null, dm);
+    if (on) { const p = sim.trace(v.vx, v.vy, sim.level.sight); if (live && !live.b && !live.pulled && !L.solo) join(live, p[p.length - 1], .9); for (const r of sim.rings) if (p.some(q2 => Math.hypot(q2.x - r.x, q2.y - r.y) < .6)) r.lit = .6; p.forEach((q2, i) => { if (q2.hit) { g.lineWidth = 3.500; g.strokeStyle = '#fffdf6'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), 9, 0, TAU); g.stroke(); g.strokeStyle = q2.stick ? '#c0392f' : '#3d66ad'; g.lineWidth = 2.600; g.stroke(); return; } const r = Math.max(1.900, 3.800 - i * .075); g.fillStyle = '#fffdf6'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), r + 1.500, 0, TAU); g.fill(); g.fillStyle = '#3d66ad'; g.beginPath(); g.arc(X(q2.x), Y(q2.y), r, 0, TAU); g.fill(); }); }
     const ex = sim.over === 'win' ? 'froh' : faceT > T ? face : on || sim.pulling ? 'ziel' : 'ok', hop = sim.hop > 0 ? Math.sin((1 - sim.hop / .9) * Math.PI) * 2.6 : 0, jump = hop || sim.over === 'win' && !still ? hop || Math.abs(Math.sin(T * 7)) * .28 : 0, tip = hero(sim.hero.x, sim.hero.y - jump, 1, world.a, on ? .25 + v.k * .75 : 0, ex, T * 2.300); hero.tip = { x: (tip[0] - OX) / S, y: (tip[1] - G) / S };
     drawBits();
   }
+  // the second needle takes the same thread: show it before the shot
+  function join(t, to, a) { g.save(); g.globalAlpha = a; g.setLineDash([10, 9]); g.lineDashOffset = -T * 40; g.lineCap = 'round'; const p = [eye(t.a.n), ...t.way, to], w = Math.max(2.4, S * .075); for (const [c, q] of [['#fffdf6', w + 3], ['#c0392f', w]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); p.forEach((o, i) => i ? g.lineTo(X(o.x), Y(o.y)) : g.moveTo(X(o.x), Y(o.y))); g.stroke(); } g.restore(); }
+  const RED = '#c0392f', GREEN = '#2f7a4c';
+  function guide(v, dm) {
+    const beat = still ? 0 : Math.sin(T * 5), live = sim.active(), thin = Math.max(2, Math.min(5, S * .13)), out = thin + Math.max(2.5, Math.min(4, S * .11)); g.save(); g.lineCap = g.lineJoin = 'round';
+    if (C.zone) { const [a, b, ok] = C.zone, c = ok ? GREEN : RED, h = 1.35; g.fillStyle = c; g.globalAlpha = .2 + (ok ? .1 * beat : 0); g.beginPath(); g.roundRect(X(a), Y(-h), (b - a) * S, h * S, S * .25); g.fill(); g.globalAlpha = 1; for (const [q, w] of [['#fffdf6', out * .7], [c, thin * .7]]) { g.strokeStyle = q; g.lineWidth = w; g.setLineDash([9, 9]); g.stroke(); } g.setLineDash([]); arrow((a + b) / 2, -h - .35 + beat * .1, c); }
+    if (C.ghost) { const o = C.ghost, c = o.ok ? GREEN : RED; g.beginPath(); g.roundRect(X(o.x - o.w / 2), Y(o.y - o.h / 2), o.w * S, o.h * S, S * .35); g.setLineDash([9, 9]); for (const [q, w] of [['#fffdf6', out * .7], [c, thin * .7]]) { g.strokeStyle = q; g.lineWidth = w; g.stroke(); } g.setLineDash([]); }
+    if (C.link && live && !v) join(live, C.link, .55 + .3 * beat);
+    if (C.flow && live && live.b) { const s = (live.a.b.getUserData() || {}).k === 'spule' ? [live.a.n, live.b.n] : [live.b.n, live.a.n], p = pose(s[0]), q = pose(s[1]), a = Math.atan2(q.y - p.y, q.x - p.x); for (let i = 0; i < 4; i++) { const f = ((still ? 0 : T * .35) + i / 4) % 1, x = X(p.x + (q.x - p.x) * f), y = Y(p.y + (q.y - p.y) * f), r = S * .2; g.globalAlpha = Math.sin(f * Math.PI); for (const [c, w] of [['#fffdf6', out], [RED, thin]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x - Math.cos(a - .8) * r, y - Math.sin(a - .8) * r); g.lineTo(x, y); g.lineTo(x - Math.cos(a + .8) * r, y - Math.sin(a + .8) * r); g.stroke(); } } g.globalAlpha = 1; }
+    // a circle turns green while the shot would hit it
+    const M = C.marks || []; let all = M.length > 0; if (v) { const p = sim.trace(v.vx, v.vy, 120), end = p[p.length - 1]; for (const m of M) { m.lit = m.ring ? p.some(q => Math.hypot(q.x - m.x, q.y - m.y) < m.r) : Math.hypot(end.x - m.x, end.y - m.y) < (m.r || .8); if (!m.done && !m.dim && !m.lit) all = false; } } lesson.lit = !!v && !!aim && all;
+    for (const m of M) { const c = m.done || m.lit ? GREEN : RED, r = (.46 + (m.done || m.dim ? 0 : .06 * beat)) * S; g.globalAlpha = m.dim ? .55 : 1; g.beginPath(); g.arc(X(m.x), Y(m.y), r, 0, TAU); g.fillStyle = 'rgba(255,253,246,.28)'; g.fill(); for (const [q, w] of [['#fffdf6', out], [c, thin]]) { g.strokeStyle = q; g.lineWidth = w; g.stroke(); }
+      if (m.n) { const x = X(m.x) - r * .95, y = Y(m.y) - r * .95, q = Math.max(9, S * .36); g.beginPath(); g.arc(x, y, q, 0, TAU); g.fillStyle = c; g.fill(); g.strokeStyle = '#fffdf6'; g.lineWidth = thin * .6; g.stroke(); if (m.done) { g.beginPath(); g.moveTo(x - q * .4, y); g.lineTo(x - q * .08, y + q * .34); g.lineTo(x + q * .45, y - q * .34); g.lineWidth = thin * .7; g.stroke(); } else { g.fillStyle = '#fff'; g.font = `${q * 1.5}px "Caveat Brush",cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(m.n, x, y + 1); } } else if (!m.lit) arrow(m.x, m.y - .82 + beat * .1, c); }
+    g.globalAlpha = 1;
+    // the line under the finger: from where it touched to where it is now
+    const pt = aim ? [aim.x0, aim.y0, aim.x, aim.y] : dm && dm.d ? (() => { const [x, y] = demoAt(); return [x, y, x - Math.cos(dm.a) * dm.r, y - Math.sin(dm.a) * dm.r]; })() : null;
+    if (pt) { for (const [c, w] of [['rgba(255,253,246,.85)', 7], ['rgba(61,102,173,.75)', 3]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(pt[0], pt[1]); g.lineTo(pt[2], pt[3]); g.stroke(); g.beginPath(); g.arc(pt[0], pt[1], 8, 0, TAU); g.stroke(); } }
+    // after the finger lets go, a pale needle flies the way
+    if (dm && dm.t > DEMO.hold) { const p = sim.trace(...dm.full, 120), f = (dm.t - DEMO.hold) / .05, i = Math.floor(f), a = p[Math.min(i, p.length - 1)], b = p[Math.min(i + 1, p.length - 1)], q = f - i, z = p[Math.max(0, Math.min(i, p.length - 2))], y = p[Math.max(1, Math.min(i + 1, p.length - 1))]; g.globalAlpha = Math.max(0, Math.min(.85, (DEMO.end - dm.t) * 2)); put(Art.needle(Z), i < p.length ? a.x + (b.x - a.x) * q : b.x, i < p.length ? a.y + (b.y - a.y) * q : b.y, Math.atan2(y.y - z.y, y.x - z.x)); }
+    g.restore();
+  }
+  function arrow(x, y, c) { const r = S * .3, px = X(x), py = Y(y); g.beginPath(); g.moveTo(px, py); g.lineTo(px - r, py - r); g.lineTo(px - r * .4, py - r); g.lineTo(px - r * .4, py - r * 2); g.lineTo(px + r * .4, py - r * 2); g.lineTo(px + r * .4, py - r); g.lineTo(px + r, py - r); g.closePath(); g.strokeStyle = '#fffdf6'; g.lineWidth = Math.max(3, Math.min(6, S * .16)); g.stroke(); g.fillStyle = c; g.fill(); }
   function drawBits() {
     for (const b of bits) {
       const f = Math.min(1, b.t * 2.500);
@@ -220,8 +262,8 @@
     T += dt; shake *= Math.exp(-dt * 9); for (const b of bits) { b.t -= dt; if (b.k === 'strand') { b.vy += 9 * dt; b.y += b.vy * dt; continue; } b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === 'platt') { b.vy = Math.min(.9, b.vy + 9 * dt); b.vx *= 1 - dt * 2; } else if (b.k !== 'puff') b.vy += 12 * dt; if (b.va) b.a += b.va * dt; if (b.y > -.04 && b.vy > 0 && b.k !== 'puff') { b.y = -.04; b.vx *= .6; b.vy *= -.2; b.va *= .5; } } bits = bits.filter(b => b.t > 0); for (const w of words) w.t += dt; words = words.filter(w => w.t < 2);
     if (!sim) return; if (freeze > 0) { freeze -= dt; return; } if (slow > 0) { slow -= dt; dt *= still ? 1 : .35; }
     acc = Math.min(.1, acc + dt); while (acc >= DT) { acc -= DT; sim.step(); } if (sim.events.length) { for (const e of sim.events.splice(0)) event(e); }
-    if (sim.last) trail = sim.last; if (sim.pulling && (reelT -= dt) < 0) { reelT = .055; Sound.play('reel'); } const t = sim.active(); $('pull').classList.toggle('call', !!t && !didPull && !sim.over && (t.b || !sim.level.hints.two)); hud();
-    if (sim.over) { if (sim.pulling) pull(false); endT += dt; if (endT > (sim.over === 'win' ? 1.500 : .4)) finish(); }
+    if (sim.last) trail = sim.last; if (sim.pulling && (reelT -= dt) < 0) { reelT = .055; Sound.play('reel'); } const t = sim.active(); lesson(dt); const call = sim.level.coach ? C && !sim.over && C.press : t && !didPull && !sim.over && (t.b || !sim.level.hints.two) && 'pull'; for (const k of ['pull', 'snip']) $(k).classList.toggle('call', call === k); hud();
+    if (sim.over) { $('finger').hidden = true; if (sim.pulling) pull(false); endT += dt; if (endT > (sim.over === 'win' ? 1.500 : .4)) finish(); }
   }
   function frame(now) { requestAnimationFrame(frame); if (Platform.paused) { lastT = now; return; } const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)) || 0; lastT = now; tick(dt); draw(); }
   const draw = () => sim ? world() : front();
@@ -231,6 +273,6 @@
     await Promise.all([document.fonts.load('30px "Caveat Brush"'), document.fonts.load('18px "Patrick Hand"')]).catch(() => {}); Platform.firstFrame(); Sound.allow(Platform.audio()); const d = await Platform.load(); if (d && d.stars) save = d; const l = await Platform.language(); $('lang').hidden = !!l; Text.set(l || Text.asked() || save.lang || Text.lang); title(); draw(); lastT = performance.now(); requestAnimationFrame(frame); Platform.ready();
     const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ id })); if (hot && hot.data && hot.data.id >= 0) start(hot.data.id);
   }
-  window.Fadenheld = { get sim() { return sim; }, start, tick, draw, X, Y, view: () => ({ S, G, OX, Z }) };
+  window.Fadenheld = { get sim() { return sim; }, get coach() { return C; }, start, tick, draw, X, Y, view: () => ({ S, G, OX, Z }) };
   boot();
 }

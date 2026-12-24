@@ -92,14 +92,16 @@ const Sim = (() => {
     S.pathOf = pathOf; S.active = active; S.len = len;
     S.canShoot = () => !S.over && S.left > 0 && !S.needles.some(n => n.fly);
     S.shoot = (vx, vy) => {
-      if (!S.canShoot()) return false; const t = active(); if (t && t.b) t.live = false; else if (t && t.pulled) S.snip(); S.left--; S.used++; S.streak = 0; S.pulling = false;
+      if (!S.canShoot()) return false; const t = active(); if (t && t.b) t.live = false; else if (t && (t.pulled || level.solo)) S.snip(); S.left--; S.used++; S.streak = 0; S.pulling = false;
       const n = { x: hand.x, y: hand.y, vx, vy, a: Math.atan2(vy, vx), fly: true, way: [], trail: [[hand.x, hand.y]], age: 0 }; S.needles.push(n); S.last = n; say('shoot'); return true;
     };
     S.pull = on => { const t = active(); if (on && !t) return false; if (on && !S.pulling) { S.jerk = .14; say('pull', { two: !!t.b }); t.pulled = true; } S.pulling = !!(on && t); return true; };
     S.snip = () => { const t = active(); if (!t) return false; S.pulling = false; const p = pathOf(t); S.threads.splice(S.threads.indexOf(t), 1); say('snip', { path: p.map(q => ({ x: q.x, y: q.y })) }); if (t.a.b) t.a.b.setAwake(true); if (t.b && t.b.b) t.b.b.setAwake(true); return true; };
+    // takes back the last needle of the thread: the second one, or the thread itself
+    S.undo = () => { const t = active(); if (!t) return; S.pulling = false; if (t.b) { t.b = null; t.way.length = t.first; t.len = len(pathOf(t)) + .02; return; } say('loose', { path: pathOf(t).map(q => ({ x: q.x, y: q.y })) }); S.threads.splice(S.threads.indexOf(t), 1); };
     function land(n, body, x, y) {
       n.fly = false; const u = body.getUserData(), l = body.getLocalPoint(V(x, y)); n.b = body; n.l = l; n.la = n.a - body.getAngle(); n.stuck = true; const end = { b: body, l, n }, t = active();
-      if (t && !t.b) { t.b = end; t.way.push(...n.way); t.len = len(pathOf(t)) + .02; }
+      if (t && !t.b) { t.b = end; t.first = t.way.length; t.way.push(...n.way); t.len = len(pathOf(t)) + .02; }
       else S.threads.push({ a: end, way: n.way.slice().reverse(), b: null, live: true, len: 0 });
       const c = active(); c.len = len(pathOf(c)) + .02; say('stick', { x, y, k: u ? u.k : 'boden', two: !!c.b });
       if (body.isDynamic()) body.applyLinearImpulse(V(n.vx * .02, n.vy * .02), V(x, y), true);
@@ -128,7 +130,7 @@ const Sim = (() => {
     // the thread only ever pulls. It is solved once per step, before the bodies.
     function solve(t) {
       const p = pathOf(t), L = len(p); let target = t.len, max = 400;
-      if (t.live && S.pulling) { const min = t.b ? .7 : 1.5; if (L > min) { t.len = Math.max(min, Math.max(t.len - reel * DT, L - .5)); target = t.len; } max = TENSION * (S.jerk > 0 ? 1.9 : 1); }
+      if (t.live && S.pulling) { const min = t.b ? .7 : level.min || 1.5; if (L > min) { t.len = Math.max(min, Math.max(t.len - reel * DT, L - .5)); target = t.len; } max = TENSION * (S.jerk > 0 ? 1.9 : 1); }
       if (t.live && S.pulling && L > target - .01) t.tight = true;
       if (L <= target) { t.pull = 0; return; }
       const ends = [[t.a, p[1]]]; if (t.b) ends.push([t.b, p[p.length - 2]]); let K = 0, rate = 0; const E = [];
@@ -177,6 +179,7 @@ const Sim = (() => {
     }
 
     S.step = () => {
+      if (level.hang) { const t = active(); for (const o of S.things) if (!o.still && o.k === 'sack') o.b.setLinearDamping(t && t.a.b === o.b ? level.hang : 0); }      // a lesson: the sack on the thread hangs still instead of swinging about
       S.t += DT; S.hop = Math.max(0, (S.hop || 0) - DT); S.jerk = Math.max(0, (S.jerk || 0) - DT);
       for (const n of S.needles) { if (n.fly) fly(n); else if (n.lost) { n.vy += GRAV * DT; n.x += n.vx * DT; n.y += n.vy * DT; n.a += n.spin * DT; if (n.y > -.05) { n.y = -.05; n.vx = n.vy = n.spin = 0; } } }
       for (const t of S.threads) solve(t);

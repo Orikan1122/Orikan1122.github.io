@@ -13,6 +13,12 @@ const Text = (() => {
     allDone: (n, s, m) => `Alle ${n} Levels gespielt! Du hast ${s} von ${m} Sternen.`, chapterDone: (n, name) => `Kapitel ${n} geschafft. Weiter geht es: ${name}!`, nextLevel: 'Nächstes Level', again: 'Nochmal', replay: 'Nochmal', overview: 'Übersicht',
     lost: 'Faden verloren', lBoss: 'Keine Nadeln mehr. Gleich nochmal?', lUni: 'Das Einhorn schnaubt zufrieden.', lGiants: 'Die Riesen schnarchen weiter.', lFlies: 'Keine Nadeln mehr, und die Fliegen kichern.', tipNext: 'Beim nächsten Versuch bekommst du einen Tipp.',
     sRing: 'Durch die Öse!', sKlonk: 'Klonk!', sSnip: 'Schnipp!', sTangle: 'Verheddert!', sStreak: n => `${n} auf einen Streich!`, sOf: (a, n) => `${a} von ${n}`, sBrawl: 'Riesenkrach!', sPaws: 'Es scharrt!',
+    c1: 'Zieh irgendwo auf dem Bild nach hinten und lass los. Triff den roten Kreis!', cAim: 'Die Punkte zeigen den Flug. Ziel in den Kreis …', cLet: 'Genau so. Loslassen!', cPull: 'Getroffen! Halte jetzt «Ziehen» gedrückt.', cHold: 'Gut so, weiter halten …', cMiss: 'Daneben! Nochmal, ziel auf den roten Kreis.', cMore: 'Noch nicht alle erwischt. Schiess nochmal!',
+    c2: 'An Fingerhüten prallt die Nadel ab. Triff die Kiste oben!', c2wait: 'Noch nicht ziehen! Warte, bis alle Fliegen zur roten Fläche laufen …', c2now: 'Jetzt! Halte «Ziehen» gedrückt!',
+    c3a: 'Neu: Zwei Nadeln teilen sich einen Faden. Nadel 1 kommt in die Spule.', c3b: 'Noch nicht ziehen! Schiess Nadel 2 in den Baum.', c3c: 'Noch nicht ziehen! Schiess Nadel 2 in die Spule.', c3d: 'Der Faden verbindet jetzt beide. Halte «Ziehen», dann rollt die Spule zum Baum!', c3high: 'Zu hoch am Baum. Ziel tiefer, in den Kreis!', lock: 'zuerst Nadel 2',
+    c4miss: 'Daneben! Erst durch Kreis 1, dann in Kreis 2.', c4: 'Neu: die Öse. Schiess steil nach oben, durch die Öse in den Mehlsack!', c4ring: 'Der Faden muss zuerst durch die Öse. Nochmal!', c4pull: 'Halte «Ziehen», bis der Sack oben hängt.', c4snip: 'Jetzt «Schnipp» tippen, dann fällt er!',
+    c5: 'Dosen sind aus Blech, da hält keine Nadel. Triff den Baumstamm!', c5pull: 'Halte «Ziehen» und hol ihn weit zu dir herüber.', c5snip: 'Jetzt «Schnipp» tippen, dann schwingt er zurück!',
+    ground: 'Im Boden! «Schnipp» löst den Faden. Sonst hängt die nächste Nadel mit daran.',
     ouch: ['Aua! Warst du das?', 'Schon wieder du!'], huh: ['Hä? Ich schlafe doch!', 'Ich war das nicht!'],
   };
   const en = {
@@ -27,15 +33,21 @@ const Text = (() => {
     allDone: (n, s, m) => `You have played all ${n} levels! You have ${s} of ${m} stars.`, chapterDone: (n, name) => `Chapter ${n} complete. Next up: ${name}!`, nextLevel: 'Next level', again: 'Try again', replay: 'Play again', overview: 'Overview',
     lost: 'Lost the thread', lBoss: 'No needles left. Another go?', lUni: 'The unicorn snorts happily.', lGiants: 'The giants snore on.', lFlies: 'No needles left, and the flies are giggling.', tipNext: 'You get a tip on your next try.',
     sRing: 'Through the eyelet!', sKlonk: 'Clonk!', sSnip: 'Snip!', sTangle: 'Tangled!', sStreak: n => `${n} at one blow!`, sOf: (a, n) => `${a} of ${n}`, sBrawl: 'Giant brawl!', sPaws: 'It paws the ground!',
+    c1: 'Drag back anywhere on the screen, then let go. Hit the red circle!', cAim: 'The dots show the flight. Aim into the circle …', cLet: 'Just like that. Let go!', cPull: 'It sticks! Now press and hold “Pull”.', cHold: 'Good, keep holding …', cMiss: 'Missed! Try again, aim for the red circle.', cMore: 'Not all of them yet. Shoot again!',
+    c2: 'Needles bounce off thimbles. Hit the crate up there!', c2wait: 'Don’t pull yet! Wait until all the flies walk to the red area …', c2now: 'Now! Press and hold “Pull”!',
+    c3a: 'New: two needles share one thread. Needle 1 goes into the spool.', c3b: 'Don’t pull yet! Shoot needle 2 into the tree.', c3c: 'Don’t pull yet! Shoot needle 2 into the spool.', c3d: 'The thread now joins the two. Hold “Pull”, and the spool rolls to the tree!', c3high: 'Too high on the tree. Aim lower, into the circle!', lock: 'needle 2 first',
+    c4miss: 'Missed! First through circle 1, then into circle 2.', c4: 'New: the eyelet. Shoot steeply upwards, through the eyelet into the flour sack!', c4ring: 'The thread has to go through the eyelet first. Try again!', c4pull: 'Hold “Pull” until the sack hangs up high.', c4snip: 'Now tap “Snip” and it drops!',
+    c5: 'Cans are made of tin, so no needle sticks. Hit the log!', c5pull: 'Hold “Pull” and bring it all the way over to you.', c5snip: 'Now tap “Snip” and it swings back!',
+    ground: 'In the ground! “Snip” frees the thread. If not, the next needle joins it.',
     ouch: ['Ouch! Was that you?', 'You again!'], huh: ['Huh? I was asleep!', 'It wasn’t me!'],
   };
   const PARTS = ['In the Kingdom', 'In the Forest', 'At the Castle', 'At the Mill', 'In Winter', 'At the Fair', 'In the Castle of Flies'];
   const LEVEL = [
-    ['Bread and Jam', { start: 'Pull back, aim, let go. Hit the front post!', stick: 'It sticks! Now press and hold “Pull”.' }],
-    ['At the Right Moment', { start: 'Thimbles! Needles bounce right off. But there is a crate up there …', stick: 'Wait until the flies are underneath. Then pull!' }],
-    ['Two Needles, One Thread', { start: 'The spool should roll to the right. First, a needle into the spool …', stick: '… and the second one into the tree behind it.', two: 'The heavy one stays put, the light one comes. Pull!' }],
-    ['The Crane', { start: 'Shoot through the eyelet into the flour sack. The thread then runs over it.', stick: 'Hoist the sack until it hangs above the flies …', pulled: '… and then: snip!' }],
-    ['Tin Can Alley', { start: 'The cans are tin, no needle sticks to them. But the log is made of wood!', stick: 'Pull it a long way towards you …', pulled: '… and snip! It swings back.' }],
+    ['Bread and Jam', {}],
+    ['At the Right Moment', {}],
+    ['Two Needles, One Thread', {}],
+    ['The Crane', {}],
+    ['Tin Can Alley', {}],
     ['Seven at One Blow', { start: 'Only a piece of cheese is holding back the big spool …', stick: 'Pull the cheese away!' }],
     ['The Sleeping Giants', { start: 'Shh. Drop sacks on their heads. Each one thinks it was the other!', stick: 'Pull the sack off the branch.' }],
 

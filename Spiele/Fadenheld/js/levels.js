@@ -1,29 +1,30 @@
 'use strict';
 /* Fadenheld: all levels, seven to a chapter. Metres, y points down, the ground is y = 0. x and y of a thing are its middle.
    walk: a fly patrols between two x. hat: it wears a thimble, a needle cannot hurt it.
-   air: a hovering fly, only a tight thread or a falling thing catches it. iron: no needle holds. */
+   air: a hovering fly, only a tight thread or a falling thing catches it. iron: no needle holds.
+   coach: the lesson of the level (coach.js), it has no hints of its own. solo: every shot starts a new thread. min: the thread gets no shorter. hang: how much a hanging sack is calmed. */
 const LEVELS = [
-  { name: 'Das Marmeladenbrot', place: 'hof', needles: 3, par: 1, hero: [1.1, 0],
+  { name: 'Das Marmeladenbrot', place: 'hof', coach: 'ziehen', solo: 1, needles: 5, par: 1, hero: [1.1, 0],
     things: [{ k: 'pfosten', x: 5, y: -1.5, w: .6, h: 3 }, { k: 'pfosten', x: 8.6, y: -1.5, w: .6, h: 3 }, { k: 'brett', x: 6.8, y: -3.16, w: 4.6, h: .3 }, { k: 'topf', x: 6.8, y: -4.07, w: 1.7, h: 1.5 }],
     flies: [{ x: 6, y: 0 }, { x: 6.8, y: 0 }, { x: 7.6, y: 0 }],
-    hints: { start: 'Zurückziehen, zielen, loslassen. Triff den vorderen Pfosten!', stick: 'Sitzt! Jetzt «Ziehen» gedrückt halten.' } },
-  { name: 'Im richtigen Moment', place: 'dorf', needles: 4, par: 1, hero: [1.1, 0],
+    hints: {} },
+  { name: 'Im richtigen Moment', place: 'dorf', coach: 'warten', solo: 1, needles: 5, par: 1, hero: [1.1, 0],
     things: [{ k: 'sims', x: 8.1, y: -5, w: 3.6, h: .4 }, { k: 'kiste', x: 7.2, y: -6.11, w: 1.8, h: 1.8 }, { k: 'kiste', x: 9.05, y: -5.96, w: 1.5, h: 1.5 }],
     flies: [{ x: 3.6, y: 0, hat: 1, walk: [2.6, 5.6], v: .9 }, { x: 4.3, y: 0, hat: 1, walk: [3.3, 6.3], v: .9 }, { x: 5, y: 0, hat: 1, walk: [4, 7], v: .9 }],
-    hints: { start: 'Fingerhüte! Da prallt die Nadel ab. Aber oben steht eine Kiste …', stick: 'Warte, bis die Fliegen darunter sind. Dann zieh!' } },
-  { name: 'Zwei Nadeln, ein Faden', place: 'mill', needles: 4, par: 2, hero: [1.1, 0],
+    hints: {} },
+  { name: 'Zwei Nadeln, ein Faden', place: 'mill', coach: 'zwei', needles: 6, par: 2, hero: [1.1, 0],
     things: [{ k: 'spule', x: 4.1, y: -1, r: 1 }, { k: 'baum', x: 9.3, y: -3, w: .9, h: 6 }],
     flies: [{ x: 5.8, y: 0, hat: 1 }, { x: 6.5, y: 0, hat: 1 }, { x: 7.2, y: 0, hat: 1 }, { x: 7.9, y: 0, hat: 1 }],
-    hints: { start: 'Die Spule soll nach rechts rollen. Zuerst eine Nadel in die Spule …', stick: '… und die zweite in den Baum dahinter.', two: 'Das Schwere bleibt stehen, das Leichte kommt. Zieh!' } },
-  { name: 'Der Kran', place: 'dorf', sight: 54, needles: 5, par: 1, hero: [1.1, 0], rings: [[5.2, -8]], arm: [9.5, 5.2, -8.9],
+    hints: {} },
+  { name: 'Der Kran', place: 'dorf', coach: 'kran', solo: 1, min: 8.9, hang: 2.5, sight: 54, needles: 6, par: 1, hero: [1.1, 0], rings: [[5.2, -8]], arm: [9.5, 5.2, -8.9],
     things: [{ k: 'stein', x: 5.1, y: -.9, w: 2.8, h: 1.8 }, { k: 'sack', x: 7.6, y: -.8, w: 1.7, h: 1.6 }],
     flies: [{ x: 4.3, y: -1.8, hat: 1, walk: [4.1, 5.1], v: .5 }, { x: 5, y: -1.8, hat: 1, walk: [4.75, 5.75], v: .5 }, { x: 5.6, y: -1.8, hat: 1, walk: [5.3, 6.3], v: .5 }],
-    hints: { start: 'Schiess durch die Öse in den Mehlsack. Der Faden läuft dann über sie.', stick: 'Zieh den Sack hoch, bis er über den Fliegen hängt …', pulled: '… und dann: Schnipp!' } },
-  { name: 'Dosenwerfen', place: 'wood', needles: 4, par: 1, hero: [1.1, 0],
+    hints: {} },
+  { name: 'Dosenwerfen', place: 'wood', coach: 'schwung', solo: 1, needles: 5, par: 1, hero: [1.1, 0],
     things: [{ k: 'stamm', x: 5.25, y: -2.76, w: 2.4, h: .8, hang: [[4.45, -8.8, -.8, -.3], [6.05, -8.8, .8, -.3]] }, { k: 'stein', x: 8.4, y: -.6, w: 3.1, h: 1.2 },
       { k: 'dose', x: 7.42, y: -1.71, w: .94, h: 1 }, { k: 'dose', x: 8.4, y: -1.71, w: .94, h: 1 }, { k: 'dose', x: 9.38, y: -1.71, w: .94, h: 1 }, { k: 'dose', x: 8.4, y: -2.72, w: .94, h: 1 }],
     flies: [{ x: 7.42, y: -2.22, hat: 1 }, { x: 9.38, y: -2.22, hat: 1 }, { x: 8.4, y: -3.23, hat: 1 }],
-    hints: { start: 'Dosen sind aus Blech, da hält keine Nadel. Aber der Stamm ist aus Holz!', stick: 'Zieh ihn weit zu dir herüber …', pulled: '… und Schnipp! Er schwingt zurück.' } },
+    hints: {} },
   { name: 'Sieben auf einen Streich', place: 'koenig', top: 11.7, needles: 3, par: 1, hero: [1, -7],
     things: [{ k: 'turm', x: 1, y: -3.5, w: 1.6, h: 7 }, { k: 'rampe', x: 6.8, y: -7.8, w: 6.1, h: .28, a: -.23 }, { k: 'rampe', x: 4.95, y: -5, w: 5.9, h: .28, a: .2 }, { k: 'baum', x: 10.05, y: -3.2, w: .7, h: 6.4 }, { k: 'rampe', x: 6.9, y: -2.05, w: 6.1, h: .28, a: -.21 },
       { k: 'spule', x: 8.95, y: -9.25, r: .75 }, { k: 'keil', x: 7.75, y: -8.5, w: .9, h: .62, a: -.23 }],
