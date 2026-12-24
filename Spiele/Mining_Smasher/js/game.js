@@ -34,10 +34,11 @@
   function guide() {
     if (phase !== 'dig') return; const full = L.full(S), opt = L.options(S).length, armed = S.men.some(m => m.w), once = (k, s) => { if (S.seen[k]) return false; S.seen[k] = 1; hint(s, 7); return true; };
     if (S.tut === 1) return hint(opt ? tx('t2') : full ? tx(armed ? 't4' : 'hGo') : S.ore[0] ? tx('t1b', 3 - S.ore[0]) : tx('t1'), 99);
+    if (S.lesson && !S.lesson.every(i => S.field[i])) S.lesson = null; if (S.lesson && !full) return hint(tx('hVein'), 99);
     if (S.tut === 2) { if (S.men.length > 1 || dug > 3 || !L.buyable(S, 'men')) S.tut = 3; else return hint(tx('t6'), 99); } if (S.tut === 3) { S.tut = 0; again($('noise'), 'show'); return hint(tx('t7'), 9); }
     if (!S.wins) { if (opt && !S.made) return hint(tx('hForge'), 99); if (full) return hint(tx(armed || !opt ? 'hGo' : 'hSword'), 99); if (!dug) return hint(tx('hDig'), 99); if (dug === 6) return hint(tx('hOre'), 6); if (S.noise > 13 && once('noise', tx('t7'))) return; return; }
-    if (full && once('full' + (S.depth < 4 ? S.depth : 9), tx('hFull'))) return; if (S.depth === 2 && dug > 7) once('fass', tx('hBarrel')); if (dug) return;
-    if (L.boss(S.depth)) hint(tx(S.depth === 5 ? 'hKing' : 'hKing2'), 7); else if (S.depth === 3) once('ruest', tx('hArmour')); else if (S.depth === 4) once('stein', tx('hShell'));
+    if (full && once('full' + (S.depth < 4 ? S.depth : 9), tx('hFull'))) return; if (S.depth === 2 && dug > 7) once('fass', tx('hBarrel')); if (S.seen.vein && !full && S.depth >= L.VEIN && dug > 1 && once('end', tx('hEnd'))) return; if (hintKey === tx('hVein')) hint('', 0); if (dug) return;
+    if (S.lesson) return hint(tx('hVein'), 99); if (L.boss(S.depth)) hint(tx(S.depth === 5 ? 'hKing' : 'hKing2'), 7); else if (S.depth === 3) once('ruest', tx('hArmour')); 
   }
 
   // ---- flow
@@ -57,6 +58,25 @@
     const crit = Math.hypot(px - bx - (c + b.x) * cell, py - Y.c - (r + b.y) * cell) < Math.max(15, cell * .27), ev = L.smash(S, i, crit); dug++; blows.push({ x: px, y: py, t: 0, crit }); if (blows.length > 6) blows.shift();
     chain = crit ? T - chainT < 1.6 ? chain + 1 : 1 : 0; chainT = T; if (crit) { shake = Math.max(shake, 5); freeze = still ? 0 : .045; Sound.play('crack'); if (chain > 1) { words = words.filter(w => !w.combo); say(tx('chain', chain), px, py - cell * .7, 22 + Math.min(12, chain * 2), '#ffe27a', .8); words[words.length - 1].combo = true; Sound.gap(chain - 1); } } else { shake = Math.max(shake, 1.6); Sound.play('dig'); }
     ev.forEach((e, n) => setTimeout(() => seen(e), still ? 0 : e.t === 'boom' ? 0 : Math.max(0, n - 1) * 45)); const was = S.noise - 1 < S.loud; if (was && L.full(S)) wake(); hud(); guide(); save(L.full(S));
+  }
+  // ---- pulling out a vein: one stroke of the finger from neighbour to neighbour
+  let V = null;
+  const cellAt = (x, y) => { const c = Math.floor((x - bx) / cell), r = Math.floor((y - Y.c) / cell); return c < 0 || c >= L.COLS || r < 0 || r >= L.ROWS ? -1 : r * L.COLS + c; };
+  function grab(x, y, id) { const i = cellAt(x, y), b = S.field[i]; if (S.depth < L.VEIN || L.full(S) || !b || b.k !== 'erz' || !L.open(S, i)) return false; V = { path: [i], x, y, x0: x, y0: y, id, all: L.lode(S, i) }; try { cv.setPointerCapture(id); } catch (e) { /* fine without */ } return true; }
+  const link = i => { V.path.push(i); Sound.play('tick'); Sound.gap(V.path.length - 1); shake = Math.max(shake, 1.500); S.field[i].hitT = T; const [x, y] = mid(i); dust(x, y, 3, MC[S.field[i].t], .5); };
+  function drag(x, y) {
+    if (!V) return; const n = Math.max(1, Math.ceil(Math.hypot(x - V.x, y - V.y) / (cell / 5)));
+    for (let k = 1; k <= n; k++) {
+      const i = cellAt(V.x + (x - V.x) * k / n, V.y + (y - V.y) * k / n), P = V.path, last = P[P.length - 1]; if (i < 0 || i === last) continue; if (i === P[P.length - 2]) { P.pop(); Sound.play('tick'); continue; } if (!V.all.includes(i) || P.includes(i)) continue;
+      if (L.near(last).includes(i)) { link(i); continue; } const via = L.near(last).find(j => L.near(i).includes(j) && V.all.includes(j) && !P.includes(j)); if (via !== undefined) { link(via); link(i); }
+    }
+    V.x = x; V.y = y;
+  }
+  function release() {
+    const v = V; V = null; if (!v || phase !== 'dig') return; if (v.path.length < 2) return tapField(v.x0, v.y0); const last = v.path[v.path.length - 1], first = !S.seen.vein, r = L.haul(S, v.path); if (!r) return; dug++; chain = 0; const [x, y] = mid(last), [mx, my] = mid(v.path[v.path.length >> 1]);
+    r.ev.forEach((e, n) => setTimeout(() => { seen(e); shake = Math.max(shake, 4 + n); Sound.play('crack'); Sound.gap(n + 1); }, still ? 0 : n * 65)); const end = still ? 0 : r.n * 65;
+    setTimeout(() => { if (phase !== 'dig') return; say(r.whole ? tx('whole', tx('tier')[r.t]) : tx('haul', r.n), mx, my - cell * .3, r.whole ? 34 : 28, '#ffe27a', 1.300); shake = Math.max(shake, 5 + r.n * 1.500); if (r.whole) { Sound.play('combo'); fly.push({ s: Art.ore(r.t, zc), x, y, to: 'ores', t: -.1, k: cell / 40 }); bits.push({ k: 'ring', x, y, t: .4, T: .4, r: cell * 1.600 }); } else Sound.play('boom'); }, end);
+    if (L.full(S)) setTimeout(wake, end); hud(); if (first && !L.full(S)) hint(tx('hVein2'), 6); else guide(); save(true);
   }
   const mid = i => [bx + (i % L.COLS + .5) * cell, Y.c + (Math.floor(i / L.COLS) + .5) * cell], COL = { erde: ['#8a5f3c', '#a97a50', '#6b4629'], stein: ['#9a9390', '#7f7a80', '#c2bab2'], gem: ['#d86aa0', '#f0a3c6', '#b14a80'], fass: ['#a5562c', '#6e6f78', '#c98a4a'] }, MC = [['#cf6a35', '#e99a6a', '#8c4a2a'], ['#77818f', '#a5afba', '#555c68'], ['#cfe0ea', '#ffffff', '#93a9b8'], ['#8f7be0', '#c3b6ff', '#5f4bb0']];
   function seen(e) {
@@ -100,11 +120,11 @@
   }
 
   // ---- the fight
-  function start() { if (phase !== 'dig') return; phase = 'fight'; F = L.fight(S); F.men.forEach(u => { u.th = 0; }); F.queue.forEach(u => { u.th = L.theme(S.depth); }); Sound.mood('fight'); Sound.play('horn'); hud(); hintKey = ''; say(tx(L.boss(S.depth) ? 'king' : 'come'), W / 2, Y.b + 60 * kt, 38, '#ff8a6a', 1.500); if (S.wins < 2) hint(tx(S.tut === 1 ? 't5' : S.wins ? 'hBats' : 'hFight'), 9); else $('hint').hidden = true; F.queue.forEach(u => { for (const e of ['ok', 'oh', 'ko']) Art.beast({ ...u, p: 0 }, e, 0, zt); }); }
+  function start() { if (phase !== 'dig') return; V = null; phase = 'fight'; F = L.fight(S); F.men.forEach(u => { u.th = 0; }); F.queue.forEach(u => { u.th = L.theme(S.depth); }); Sound.mood('fight'); Sound.play('horn'); hud(); hintKey = ''; say(tx(L.boss(S.depth) ? 'king' : 'come'), W / 2, Y.b + 60 * kt, 38, '#ff8a6a', 1.500); if (S.wins < 2) hint(tx(S.tut === 1 ? 't5' : S.wins ? 'hBats' : 'hFight'), 9); else if (S.depth >= 4 && !S.seen.stein) { S.seen.stein = 1; hint(tx('hShell'), 8); } else $('hint').hidden = true; F.queue.forEach(u => { for (const e of ['ok', 'oh', 'ko']) Art.beast({ ...u, p: 0 }, e, 0, zt); }); }
   const headOf = u => floor() - (u.side > 0 ? 86 : u.B.boss ? 128 : u.k === 'steinbeisser' ? 78 : u.k === 'fledermaus' ? u.y + 26 : 40) * kt;
   function events() {
     for (const e of F.ev) { const u = e.u, x = u ? fx(u.x) : 0;
-      if (e.t === 'swing') Sound.play('whoosh'); if (e.t === 'hurt') { const big = e.why === 'drop'; say(Math.max(1, Math.round(e.q)), x + rnd(-8, 8), headOf(u) - 4, big ? 30 : 22, u.side > 0 ? '#ff8a6a' : big ? '#ffe27a' : '#fff4d6', .8); Sound.play(u.side > 0 ? 'hit' : u.shell ? 'klonk' : 'armour'); if (u.side > 0) shake = Math.max(shake, 2.500); dust(x, headOf(u) + 24 * kt, 4, u.side > 0 ? ['#d9605c', '#fff4d6'] : ['#fff4d6', '#d9c6ae'], .6); }
+      if (e.t === 'swing') Sound.play('whoosh'); if (e.t === 'hurt') { const big = e.why === 'drop'; say(Math.max(1, Math.round(e.q)), x + rnd(-8, 8), headOf(u) - 4 - (big ? rnd(0, 26) : 0), big ? 30 : 22, u.side > 0 ? '#ff8a6a' : big ? '#ffe27a' : '#fff4d6', .8); Sound.play(u.side > 0 ? 'hit' : u.shell ? 'klonk' : 'armour'); if (u.side > 0) shake = Math.max(shake, 2.500); dust(x, headOf(u) + 24 * kt, 4, u.side > 0 ? ['#d9605c', '#fff4d6'] : ['#fff4d6', '#d9c6ae'], .6); }
       if (e.t === 'die') { Sound.play('pop'); for (let i = 0; i < 6; i++) puff(x, floor() - 20 * kt, .8, '#e8dcf0', 80); for (let i = 0; i < Math.min(8, 1 + u.gold / 3); i++) fly.push({ s: Art.coin(zt), x: x + rnd(-14, 14), y: floor() - rnd(10, 40) * kt, to: 'gold', t: -.15 - i * .06, k: kt * .7, fake: true }); if (u.B.boss) { shake = 18; freeze = still ? 0 : .16; Sound.play('boom'); } }
       if (e.t === 'ko') { Sound.play('aua'); say(tx('ko', MEN[u.m.i]), x, headOf(u) - 16, 25, '#ff8a6a', 1.300); }
       if (e.t === 'pull') Sound.play('klonk'); if (e.t === 'crash') { const s = fx(e.s.x); shake = 13; Sound.play('boom'); Sound.play('splitter'); dust(s, floor(), 18, ['#b9a99a', '#8f8580', '#d8ccc0'], 1.300); for (let i = 0; i < 8; i++) puff(s, floor() - 6, rnd(.7, 1.200), '#d9cbb8', 110); }
@@ -113,15 +133,19 @@
     } F.ev.length = 0;
   }
   function tapFight(px, py) {
-    // the first stalactite: only the right one, only when they stand below it
-    if (S.tut === 1 && F.drops[1].s === 'hang') { if (F.hold && Math.abs(px - fx(F.drops[1].x)) < 60 * kt && py < Y.c) { F.hold = false; L.pull(F, F.drops[1]); hint(tx('t5c'), 6); } return; }
+    // the first fight teaches two things: tap the spike when they stand below it, then hit a monster three times
+    if (S.tut === 1 && (F.pokes || 0) < 3) {
+      if (F.drops[1].s === 'hang') { if (F.hold === 1 && T - F.holdT > .45 && Math.abs(px - fx(F.drops[1].x)) < 60 * kt && py < Y.c) { F.hold = 0; L.pull(F, F.drops[1]); hint(tx('t5c'), 9); } return; }
+      const u = L.alive(F.foes)[0]; if (!u || Math.hypot(px - fx(u.x), py - floor() + 20 * kt) > 62 * kt || !L.poke(F, u)) return; F.pick = .14; F.pokes = (F.pokes || 0) + 1; blows.push({ x: px, y: py, t: 0 }); shake = 4; Sound.play('crack');
+      if (F.pokes < 3) hint(tx('t5d')[F.pokes], 99); else { F.hold = 0; hint(tx('t5e'), 5); } return;
+    }
     let best = null, bd = 1e9; for (const s of F.drops) if (s.s === 'hang') { const q = Math.abs(px - fx(s.x)); if (q < 30 * kt && py < Y.b + 96 * kt && py > Y.a && q < bd) { bd = q; best = s; } } if (best && !F.foes.some(u => u.hp > 0 && u.B.air && Math.hypot(px - fx(u.x), py - (floor() - u.y * kt)) < 24 * kt)) { L.pull(F, best); return; }
     let m = null; bd = 1e9; for (const u of L.alive(F.foes)) { const cy = floor() - (u.B.air ? u.y : u.B.boss ? 60 : 22) * kt, q = Math.hypot((px - fx(u.x)) / (u.B.boss ? 1.500 : 1), py - cy); if (q < 46 * kt && q < bd) { bd = q; m = u; } } if (m) { if (L.poke(F, m)) { blows.push({ x: px, y: py, t: 0 }); Sound.play('dig'); } return; }
     for (const u of F.men) if (Math.hypot(px - fx(u.x), py - floor() + 40 * kt) < 30 * kt) { u.hopT = T; Sound.play('tick'); return; }
   }
   function won() { if (phase !== 'fight') return; const d = S.depth, men = F.men, old = S.field, gold = F.gold, r = L.win(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('win'); Platform.score(S.best - 1); save(true); hudGold(); hint('', 0);
     const rows = [`<span>${icon(Art.coin(2))}+${tx('gold', r.gold)}</span>`, ...r.up.map(m => `<span>${icon(Art.face(m, 2))}${tx('up', MEN[m.i], m.lvl)}</span>`), ...r.kinds.map(k => `<span>${icon(Art.item({ k, t: 0, c: 2 }, 2))}${tx('newKind')}</span>`), ...r.news.map(u => `<span>${icon({ men: Art.face({ i: 1, a: null }, 2), forge: Art.item({ k: 'schwert', t: 1, c: 3 }, 2), drop: Art.drop(0, 2), kumpel: Art.cart(5, 0, 2), pick: Art.pick(2) }[u])}${tx('newUp', tx('ups')[u])}</span>`)], ko = men.filter(u => u.hp <= 0).length;
-    if (L.theme(S.depth) !== L.theme(d)) rows.push(`<span>${icon(Art.ore(L.theme(S.depth), 2))}${tx('rock')}</span>`);
+    if (S.depth === L.VEIN && !S.seen.vein) rows.push(`<span>${icon(Art.vein(1, 0, 3))}${tx('newVein')}</span>`); if (L.theme(S.depth) !== L.theme(d)) rows.push(`<span>${icon(Art.ore(L.theme(S.depth), 2))}${tx('rock')}</span>`);
     sheet(`<h2>${S.wins === 1 ? tx('firstDone') : L.boss(d) ? tx('kingDone') : tx('done', d)}</h2><div class="gains">${rows.join('')}</div>${ko ? `<p>${tx('hurt', ko)}</p>` : ''}<button class="main" data-act="deeper">${tx('deeper')}</button>`); }
   function lost() { if (phase !== 'fight') return; const d = S.depth, old = S.field, r = L.lose(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('lose'); save(true); hudGold(); hint('', 0); sheet(`<h2>${tx('overrun')}</h2><p>${tx('took', r.gold, r.ore)}</p><p>${tx(S.men.some(m => !m.w) ? 'tipSword' : S.best > 2 && S.men.some(m => !m.a) ? 'tipArmour' : 'tipDrop')}</p><button class="main" data-act="deeper">${tx('again')}</button>`); }
   const hudGold = () => hud();
@@ -144,14 +168,23 @@
   function drawFly() { for (const f of fly) { if (f.t < 0) { put(g, f.s, f.x, f.y, 0, f.k, f.k); continue; } const r = $(f.to).getBoundingClientRect(), tx = f.to === 'ores' ? r.right - 30 : r.left + 15, ty = r.top + r.height / 2, q = ease(f.t), x = f.x + (tx - f.x) * q, y = f.y + (ty - f.y) * q - Math.sin(q * Math.PI) * 46, k = f.k * (1 - q * .4); put(g, f.s, x, y, q * 5, k, k); } }
 
   // ---- pictures
-  const shaded = new Map(); function dark(s) { let v = shaded.get(s); if (!v) { const c = Paint.canvas(s.c.width, s.c.height), q = c.getContext('2d'); q.drawImage(s.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(30,18,28,.5)'; q.fillRect(0, 0, c.width, c.height); v = { ...s, c }; if (shaded.size > 90) shaded.clear(); shaded.set(s, v); } return v; }
+  // how much a buried block is shaded. Veins stay a bit brighter, so one can plan a stroke before they are free.
+  const shaded = new Map(), faint = new Map(); function dark(s, a = .5) { const M = a < .5 ? faint : shaded; let v = M.get(s); if (!v) { const c = Paint.canvas(s.c.width, s.c.height), q = c.getContext('2d'); q.drawImage(s.c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(30,18,28,${a})`; q.fillRect(0, 0, c.width, c.height); v = { ...s, c }; if (M.size > 90) M.clear(); M.set(s, v); } return v; }
   const glows = new Map(); function hot(s) { let v = glows.get(s); if (!v) { const c = Paint.canvas(s.c.width, s.c.height), q = c.getContext('2d'); q.drawImage(s.c, 0, 0); q.globalCompositeOperation = 'source-atop'; const G = q.createLinearGradient(0, 0, 0, c.height); G.addColorStop(0, 'rgba(255,226,120,.92)'); G.addColorStop(.5, 'rgba(255,150,48,.9)'); G.addColorStop(1, 'rgba(228,78,34,.86)'); q.fillStyle = G; q.fillRect(0, 0, c.width, c.height); v = { ...s, c }; glows.set(s, v); } return v; }
   const CR = [['M-3 -2 L-12 -9 L-19 -7', 'M2 3 L9 10 L8 18', 'M3 -3 L11 -8 L14 -18', 'M-3 4 L-10 9 L-13 18'], ['M2 -3 L6 -12 L3 -19', 'M-3 2 L-12 5 L-19 3', 'M4 3 L12 4 L19 10', 'M-1 5 L-5 12 L-2 19'], ['M-2 -3 L-8 -10 L-7 -19', 'M4 1 L12 -3 L19 -2', 'M-2 4 L-3 12 L-9 19', 'M3 4 L10 11 L18 14']].map(l => l.map(d => new Path2D(d)));
   const STARC = new Path2D('M0 0 L-3 -5 L-1.500 -11 M0 0 L6 -3 L10 -8 M0 0 L4 5 L10 6 M0 0 L-2 6 L1 11 M0 0 L-6 1 L-11 5');
+  // the metal runs through the gaps, so one sees at once what hangs together
+  function veins(f, y0, live) {
+    const k = cell / 40; for (let i = 0; i < f.length; i++) { const b = f[i]; if (!b || b.k !== 'erz') continue; const c = i % L.COLS, r = (i - c) / L.COLS; for (const [j, x, y, a] of [[c < L.COLS - 1 ? i + 1 : -1, c + 1, r + .5, 0], [r < L.ROWS - 1 ? i + L.COLS : -1, c + .5, r + 1, Math.PI / 2]]) { const e = f[j]; if (!e || e.k !== 'erz' || e.t !== b.t) continue; const s = Art.vein(b.t, (i + j) % 2, zc), lit = !live || L.open(S, i) || L.open(S, j) || (V && V.path.includes(i) && V.path.includes(j)); put(g, lit ? s : dark(s, .16), bx + x * cell, y0 + y * cell, a, k, k); } }
+    if (!live) return; const path = V ? V.path : S.lesson && !L.full(S) ? S.lesson : null; if (!path) return; const line = () => { g.beginPath(); path.forEach((i, n) => { const [x, y] = mid(i); n ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); }; g.lineCap = g.lineJoin = 'round'; g.save();
+    if (V) { g.strokeStyle = '#3a2420'; g.lineWidth = cell * .3; if (path.length > 1) line(); g.strokeStyle = '#ffd23f'; g.lineWidth = cell * .2; if (path.length > 1) line(); g.strokeStyle = '#fff8dc'; g.lineWidth = cell * .07; if (path.length > 1) line(); for (const i of path) { const [x, y] = mid(i); g.fillStyle = '#fff8dc'; g.strokeStyle = '#3a2420'; g.lineWidth = 2.500; g.beginPath(); g.arc(x, y, cell * .13, 0, TAU); g.fill(); g.stroke(); } } else { g.globalAlpha = .55 + Math.sin(T * 5) * .3; g.strokeStyle = '#ffe27a'; g.lineWidth = cell * .13; g.setLineDash([cell * .02, cell * .24]); line(); } g.restore();
+    if (V && path.length > 1) { const [x, y] = mid(path[path.length - 1]), all = path.length > 2 && path.length === V.all.length; g.textAlign = 'center'; g.lineJoin = 'round'; g.font = `${all ? 40 : 32}px "Caveat Brush",cursive`; g.lineWidth = 9; g.strokeStyle = '#3a2420'; const s = path.length + (all ? '!' : ''), yy = y - cell * .72; g.strokeText(s, x, yy); g.fillStyle = all ? '#ffe27a' : '#fff4d6'; g.fillText(s, x, yy); }
+  }
   function field(f, y0, live, d) {
-    const th = L.theme(d), k = cell / 40; for (let i = 0; i < f.length; i++) { const b = f[i]; if (!b) continue; const c = i % L.COLS, r = (i - c) / L.COLS, op = !live || (i < L.COLS || L.open(S, i)), s = Art.block(b.k, b.t, b.v, th, zc), h = b.hitT !== undefined ? clamp(1 - (T - b.hitT) / .16, 0, 1) : 0, x = bx + (c + .5) * cell + (h ? Math.sin(T * 90) * 3 * h : 0), y = y0 + (r + .5) * cell; put(g, op ? s : dark(s), x, y, 0, k * (1 - h * .06), k * (1 - h * .06));
+    const th = L.theme(d), k = cell / 40; for (let i = 0; i < f.length; i++) { const b = f[i]; if (!b) continue; const c = i % L.COLS, r = (i - c) / L.COLS, sel = live && V && V.path.includes(i), op = !live || sel || L.open(S, i), s = Art.block(b.k, b.t, b.v, th, zc), h = b.hitT !== undefined ? clamp(1 - (T - b.hitT) / .16, 0, 1) : 0, x = bx + (c + .5) * cell + (h ? Math.sin(T * 90) * 3 * h : 0), y = y0 + (r + .5) * cell; put(g, op ? s : dark(s, d >= L.VEIN && b.k === 'erz' ? .26 : .5), x, y, 0, k * (1 - h * .06), k * (1 - h * .06));
       const dmg = 1 - b.hp / b.max; if (dmg > .05) { g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = 'rgba(48,30,36,.9)'; g.lineWidth = 1.900; g.lineCap = 'round'; for (let n = 0; n < Math.ceil(dmg * 4); n++) g.stroke(CR[b.v][n]); g.restore(); }
-      if (op && live && !L.full(S) && (S.tut !== 1 || i === lode())) { const p = (S.tut === 1 ? 1.250 : 1) + Math.sin(T * 5 + i) * .1; g.save(); g.translate(bx + (c + b.x) * cell, y0 + (r + b.y) * cell); g.scale(k * p * .78, k * p * .78); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3a2420'; g.lineWidth = 5.600; g.stroke(STARC); g.strokeStyle = '#fff3b8'; g.lineWidth = 2.700; g.stroke(STARC); g.restore(); } }
+      if (op && live && !V && !(S.lesson && S.lesson.includes(i)) && !L.full(S) && (S.tut !== 1 || i === lode())) { const p = (S.tut === 1 ? 1.250 : 1) + Math.sin(T * 5 + i) * .1; g.save(); g.translate(bx + (c + b.x) * cell, y0 + (r + b.y) * cell); g.scale(k * p * .78, k * p * .78); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#3a2420'; g.lineWidth = 5.600; g.stroke(STARC); g.strokeStyle = '#fff3b8'; g.lineWidth = 2.700; g.stroke(STARC); g.restore(); } }
+    if (d >= L.VEIN) veins(f, y0, live);
   }
   function surface() {
     const P = top(), y = Y.a; g.drawImage(P.c, 0, y, W, P.c.height / P.c.width * W); const G = y + P.G, k = P.k, work = Math.sin(T * 3.200), idle = T - smithT > .5, arm = 1.200 + work * .7;
@@ -173,7 +206,7 @@
   }
   const cartOf = f => { const n = S.ore.reduce((a, b) => a + b, 0), t = S.ore.reduce((a, v, i) => v ? i : a, 0); put(g, Art.cart(Math.min(6, n), t, zt), 30 * kt, f + 1, 0, .78 * kt, .78 * kt); };
   function man(m, x, y, o = {}) { const w = m.w; Figur.draw(g, Art.man(m, zt), { x, y, k: .94 * kt, t: T + m.i * 1.300, arm: .55, tool: w ? Art.blade(w.t, w.c, zt) : null, ...o }); }
-  function drops(y0, list) { list.forEach((s, i) => { if (s.s === 'gone') return; const sw = s.s === 'hang' && phase === 'fight' ? Math.sin(T * 6 + i * 2) * .03 : 0, h = Y.c - Y.b; put(g, Art.drop(i, zt), fx(s.x), y0 + 17 * kt + s.y / 118 * (h - 90 * kt), sw, .84 * kt, .84 * kt); if (s.s === 'hang' && phase === 'fight' && F.t < 14 && S.wins < 2 && (S.tut !== 1 || F.hold && i === 1)) { const p = 1 + Math.sin(T * 7 + i) * .12; g.strokeStyle = '#ffe27a'; g.lineWidth = 3.500; g.beginPath(); g.arc(fx(s.x), y0 + 42 * kt, 25 * kt * p, 0, TAU); g.stroke(); } }); }
+  function drops(y0, list) { list.forEach((s, i) => { if (s.s === 'gone') return; const sw = s.s === 'hang' && phase === 'fight' ? Math.sin(T * 6 + i * 2) * .03 : 0, h = Y.c - Y.b; put(g, Art.drop(i, zt), fx(s.x), y0 + 17 * kt + s.y / 118 * (h - 90 * kt), sw, .84 * kt, .84 * kt); if (s.s === 'hang' && phase === 'fight' && F.t < 14 && S.wins < 2 && (S.tut !== 1 || F.hold === 1 && i === 1)) { const p = 1 + Math.sin(T * 7 + i) * .12; g.strokeStyle = '#ffe27a'; g.lineWidth = 3.500; g.beginPath(); g.arc(fx(s.x), y0 + 42 * kt, 25 * kt * p, 0, TAU); g.stroke(); } }); }
   const idleDrops = () => { const n = 3 + Math.min(2, Math.ceil(Math.min(4, S.up.drop) / 2)); return Array.from({ length: n }, (_, i) => ({ x: 176 + i * (150 / (n - 1)), s: 'hang', y: 0 })); };
   const order = () => S.men.slice().sort((a, b) => L.life(b) - L.life(a));
   function scene() {
@@ -213,29 +246,36 @@
   // ---- the finger that shows what to tap, only in the guided start
   const lode = () => S.field.findIndex((b, i) => b && b.k === 'erz' && L.open(S, i));
   function where() {
-    if (!S.tut || !$('load').hidden) return null; const on = (e, a = .74, b = .66) => { if (!e || e.disabled) return null; const r = e.getBoundingClientRect(); return [r.left + r.width * a, r.top + r.height * b]; };
+    if (!S.tut && !S.lesson || !$('load').hidden || V) return null; const on = (e, a = .74, b = .66) => { if (!e || e.disabled) return null; const r = e.getBoundingClientRect(); return [r.left + r.width * a, r.top + r.height * b]; };
     if (!$('veil').hidden) { const k = $('sheet').dataset.k; return k === 'decide' && S.tut === 1 ? on($('sheet').querySelector('.man'), .62) : k === 'shop' && S.tut === 2 ? S.men.length < 2 ? on($('sheet').querySelector('[data-u=men]'), .62) : on($('sheet').querySelector('.main')) : null; }
+    if (phase === 'dig' && S.lesson) { if (L.full(S)) return null; const P = S.lesson, q = clamp((T * .62) % 1.450 - .12, 0, 1) * (P.length - 1), n = Math.min(P.length - 2, Math.floor(q)), [x, y] = mid(P[n]), [x2, y2] = mid(P[n + 1]); return [x + (x2 - x) * (q - n), y + (y2 - y) * (q - n)]; }
     if (phase === 'dig') { if (S.tut === 2) return S.men.length < 2 ? on($('bShop')) : null; if (S.tut !== 1) return null; if (L.options(S).length) return on($('bForge')); if (L.full(S)) return on($('bGo')); const i = lode(); if (i < 0) return null; const b = S.field[i], c = i % L.COLS; return [bx + (c + b.x) * cell, Y.c + ((i - c) / L.COLS + b.y) * cell]; }
-    if (phase === 'forge' && J && J.hold) return [W / 2 + J.spot * FK(), H * .56]; if (phase === 'fight' && F && F.hold) return [fx(F.drops[1].x), Y.b + 52 * kt]; return null;
+    if (phase === 'forge' && J && J.hold) return [W / 2 + J.spot * FK(), H * .56]; if (phase === 'fight' && F && F.hold) { const u = L.alive(F.foes)[0]; return F.hold === 1 ? [fx(F.drops[1].x), Y.b + 52 * kt] : u ? [fx(u.x), floor() - 20 * kt] : null; } return null;
   }
-  let shown = null; function finger() { const p = where(), e = $('finger'); if (!p) { if (shown) { shown = null; e.hidden = true; } return; } const s = Art.hand(3), k = clamp(W / 420, .9, 1.250), b = still ? 0 : (Math.sin(T * 7) + 1) * 5; if (!shown) { e.hidden = false; e.style.width = s.w * k + 'px'; } shown = p; e.style.transform = `translate(${(p[0] + s.x * k + b * .5).toFixed(1)}px,${(p[1] + s.y * k + b).toFixed(1)}px)`; }
+  function spot() {
+    if (phase !== 'fight' || !F || !F.hold) return; const u = L.alive(F.foes)[0]; if (!u) return; const a = clamp((T - F.holdT) / .25, 0, 1), one = F.hold === 1, x = one ? fx(F.drops[1].x + 4) : fx(u.x), w = (one ? 58 : 44) * kt, y0 = one ? Y.b + 6 * kt : floor() - 62 * kt, y1 = floor() + 8 * kt;
+    g.fillStyle = `rgba(24,12,20,${.62 * a})`; g.beginPath(); g.rect(-20, -20, W + 40, H + 40); g.roundRect(x - w, y0, w * 2, y1 - y0, 26 * kt); g.fill('evenodd'); g.strokeStyle = `rgba(255,226,122,${a})`; g.lineWidth = 3.500; g.beginPath(); g.roundRect(x - w, y0, w * 2, y1 - y0, 26 * kt); g.stroke();
+  }
+  let shown = null; function finger() { const p = where(), e = $('finger'); if (!p) { if (shown) { shown = null; e.hidden = true; } return; } const s = Art.hand(3), k = clamp(W / 420, .9, 1.250), b = still || S.lesson ? 0 : (Math.sin(T * 7) + 1) * 5; if (!shown) { e.hidden = false; e.style.width = s.w * k + 'px'; } shown = p; e.style.transform = `translate(${(p[0] + s.x * k + b * .5).toFixed(1)}px,${(p[1] + s.y * k + b).toFixed(1)}px)`; }
 
   // ---- one frame
   function frame(now) {
     requestAnimationFrame(frame); let dt = Math.min(.05, (now - lastT) / 1000 || 0); lastT = now; if (Platform.paused) return; if (freeze > 0) { freeze -= dt; dt *= .06; } T += dt; effects(dt);
     if (hintT > 0 && hintT < 90) { hintT -= dt; if (hintT <= 0) $('hint').hidden = true; }
-    if (phase === 'fight' && F) { const n = Math.max(1, Math.ceil(dt / .017)); const a = S.tut === 1 && F.drops[1].s === 'hang' && L.alive(F.foes)[0]; if (a && a.x < 241 && !F.hold) { F.hold = true; hint(tx('t5b'), 99); } const q = F.hold ? .03 : 1; for (let i = 0; i < n; i++) L.step(F, dt / n * q); events(); }
+    if (phase === 'fight' && F) { const n = Math.max(1, Math.ceil(dt / .017)); const a = S.tut === 1 && !F.hold && (F.pokes || 0) < 3 && L.alive(F.foes)[0], h = !a ? 0 : F.drops[1].s === 'hang' ? a.x < 241 ? 1 : 0 : F.drops[1].s === 'gone' && a.x < 214 ? 2 : 0; if (h) { F.hold = h; F.holdT = T; hint(h === 1 ? tx('t5b') : tx('t5d')[F.pokes || 0], 99); Sound.play('ring'); } if (F.hold) F.pick = Math.max(0, F.pick - dt); const q = F.hold ? .015 : 1; for (let i = 0; i < n; i++) L.step(F, dt / n * q); events(); }
     if (phase === 'sink') { D.t += dt / 1.150; if (D.t >= 1.050) { phase = 'dig'; D = null; dug = 0; shake = 7; Sound.play('thud'); hintKey = ''; hud(); guide(); } }
     if (phase === 'forge' && J) { if (J.end) { J.end += dt; if (J.end > .5 && !J.item) forged(); if (J.end > 1.900 && !J.told) { J.told = true; decide(); } } else if (J.wait > 0) J.wait -= dt; else { J.t0 += dt; if (S.tut === 1 && !J.i && J.t0 >= J.dur) { J.t0 = J.dur; if (!J.hold) { J.hold = true; $('fhint').textContent = tx('t3b'); Sound.play('ring'); } } if (J.t0 > J.dur + .3) strike(true); } }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#4a3528'; g.fillRect(0, 0, W, H); if (shake > .3 && !still) g.translate(rnd(-shake, shake) * .5, rnd(-shake, shake) * .5); if (J && phase === 'forge') smithy(); else scene(); drawEffects(); drawFly(); drawWords(); finger();
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#4a3528'; g.fillRect(0, 0, W, H); if (shake > .3 && !still) g.translate(rnd(-shake, shake) * .5, rnd(-shake, shake) * .5); if (J && phase === 'forge') smithy(); else scene(); spot(); drawEffects(); drawFly(); drawWords(); finger();
   }
 
   // ---- input
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); Sound.wake(); if (!$('veil').hidden) return; const x = e.clientX, y = e.clientY; if (phase === 'forge') return strike(); if (phase === 'fight' && F && !F.over) return tapFight(x, y); if (phase !== 'dig') return;
-    if (y >= Y.c) return tapField(x, y); if (y < Y.b) { const P = top(); if (Math.abs(x - P.hx) < 66 * P.k) { if (L.options(S).length) openForge(); else say(tx('moreOre'), P.hx, Y.a + 60 * P.k, 23); } else if (Math.abs(x - P.R) < 56 * P.k) say(tx(S.best > 2 ? S.wish === 'schwert' ? 'wantS' : 'wantA' : 'always'), P.R - 30, Y.a + 60 * P.k, 22, '#fff4d6', 1.600); return; }
+    if (y >= Y.c) return V || grab(x, y, e.pointerId) ? undefined : tapField(x, y); if (y < Y.b) { const P = top(); if (Math.abs(x - P.hx) < 66 * P.k) { if (L.options(S).length) openForge(); else say(tx('moreOre'), P.hx, Y.a + 60 * P.k, 23); } else if (Math.abs(x - P.R) < 56 * P.k) say(tx(S.best > 2 ? S.wish === 'schwert' ? 'wantS' : 'wantA' : 'always'), P.R - 30, Y.a + 60 * P.k, 22, '#fff4d6', 1.600); return; }
     order().forEach((m, i) => { if (Math.abs(x - fx(134 - i * 33)) < 16 * kt) { m.hopT = T; Sound.play('boing'); say(tx('chat')[Math.floor(Math.random() * 4)], fx(134 - i * 33) + 20, Y.b + 46 * kt, 21); } });
   });
+  cv.addEventListener('pointermove', e => { if (V && e.pointerId === V.id) for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) drag(q.clientX, q.clientY); });
+  cv.addEventListener('pointerup', e => { if (V && e.pointerId === V.id) { drag(e.clientX, e.clientY); release(); } }); cv.addEventListener('pointercancel', () => { V = null; });
   addEventListener('keydown', e => { if (phase === 'forge' && (e.key === ' ' || e.key === 'Enter') && $('veil').hidden) { e.preventDefault(); strike(); } });
   $('play').onclick = () => { Sound.wake(); Sound.play('go'); play(); }; $('anew').onclick = () => { Sound.wake(); sheet(`<h2>${tx('resetQ')}</h2><p>${tx('resetT')}</p><div class="two"><button data-act="close">${tx('keep')}</button><button data-act="reset">${tx('reset')}</button></div>`); };
   $('lang').onclick = () => { Sound.wake(); Sound.play('tap'); S.lang = Text.lang === 'de' ? 'en' : 'de'; Text.set(S.lang); Platform.save(S); title(); };
@@ -258,5 +298,5 @@
     Text.set(S.lang || await Platform.language() || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en')); $('finger').src = Art.url(Art.hand(3)); title(); lastT = performance.now(); requestAnimationFrame(t => { Platform.firstFrame(); frame(t); Platform.ready(); });
   })();
   // for tests only
-  if (location.hash === '#test') window.Test = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get J() { return J; }, get phase() { return phase; }, L, where, hud, layout, warm, Y, get cell() { return cell; }, get bx() { return bx; }, fx, floor };
+  if (location.hash === '#test') window.Test = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get J() { return J; }, get phase() { return phase; }, L, where, mid, get V() { return V; }, hud, layout, warm, Y, get cell() { return cell; }, get bx() { return bx; }, fx, floor };
 }

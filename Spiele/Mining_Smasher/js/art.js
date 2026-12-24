@@ -22,6 +22,9 @@ const Art = (() => {
   // blocks carry no paper rim, they are the ground itself
   function flat0(z, w, h, ox, oy, seed, f, amp) { const b = sheet(w, h, z, ox, oy); f(b); const c = finish(b, { crop: true, amp, seed }); return { c, x: c.ox / z - ox, y: c.oy / z - oy, w: c.width / z, h: c.height / z }; }
 
+  // the piece of vein that joins two neighbours, lies across the gap
+  const vein = (t, v, z) => keep(['vein', t, v, z].join(), () => flat0(z, 40, 26, 20, 13, 90 + v, b => { const M = METAL[t]; b.light(-8, 8).wash(v ? 'M-15 -3 L-8 -6.500 L1 -4.500 L9 -6 L15 -1.500 L12 4 L4 5.500 L-4 3.500 L-11 5 Z' : 'M-14 -1 L-9 -5.500 L-1 -6 L6 -3.500 L14 -4 L13 3 L6 6 L-2 4.500 L-10 5.500 Z', M, { line: 1.500 }).lift(v ? 'M-10 -4 L-7 -5 L0 -3 L-1 -1 L-8 -1.500 Z' : 'M-9 -4 L-2 -4.700 L2 -2.500 L-4 -1 L-10 -1.500 Z', .55).ln(v ? 'M1 -4.500 L4 5.500 M9 -6 L8 0' : 'M-1 -6 L-2 4.500 M6 -3.500 L6 6', 1, .4); }));
+
   // ---- small things
   const ore = (t, z) => keep(['ore', t, z].join(), () => flat(z, 34, 34, 17, 17, 40 + t, b => { nugget(b, 0, 0, 11, METAL[t], .3); }));
   const gem = z => keep('gem' + z, () => flat(z, 34, 40, 17, 28, 45, b => { crystal(b, -5, 4, 15, 3.600, -.3, GEM); crystal(b, 5, 4, 14, 3.600, .35, GEM); crystal(b, 0, 5, 24, 5, 0, GEM); }));
@@ -158,5 +161,5 @@ const Art = (() => {
   }
   // for buttons and lists
   const urls = new Map(); function url(s, w = 0) { let u = urls.get(s); if (!u) { u = s.c.toDataURL(); urls.set(s, u); } return u; }
-  return { THEME, METAL, hand, block, ore, gem, coin, pick, hammer, drop, lamp, cart, blade, item, beast, assel, bat, stone, king, man, smith, dealer, face, top, awning, counter, mine, anvil, room, url, put };
+  return { THEME, METAL, hand, block, vein, ore, gem, coin, pick, hammer, drop, lamp, cart, blade, item, beast, assel, bat, stone, king, man, smith, dealer, face, top, awning, counter, mine, anvil, room, url, put };
 })();
