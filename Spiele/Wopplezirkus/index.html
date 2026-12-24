@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wopplezirkus</title>
+<meta name="description" content="Wopplezirkus: Stapel wackelnde Artisten, stups sie zurecht oder wirf den Turm absichtlich um. Ein lustiges Balancierspiel mit kleinem Zirkusmanager und fünf Städten, auf Deutsch. Prototyp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<link rel="stylesheet" href="css/style.css?v=4060f812">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Wopplezirkus"></canvas>
+
+<main id="title">
+  <h1>Wopplezirkus</h1>
+  <p>Alles wackelt. Und wenn’s umfällt, wird gelacht.</p>
+  <span class="gap"></span>
+  <div id="tour">
+    <div id="towns" role="group" aria-label="Tournee"></div>
+    <div id="info" aria-live="polite"></div>
+    <div class="row"><button id="shop"></button><button id="play" class="main">Manege frei!</button></div>
+  </div>
+</main>
+
+<section id="game">
+  <header class="hud">
+    <div class="top">
+      <button id="home" class="icon" aria-label="Zur Tournee"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div id="when"><h2><b id="tname"></b><b id="sec"></b></h2><div id="clock"><i></i></div></div>
+      <button id="snd" class="icon" aria-label="Ton"></button>
+    </div>
+    <div class="meters">
+      <div class="meter s" id="mS"><i></i><span><b>Staunen</b><b></b></span></div>
+      <div class="meter l" id="mL"><i></i><span><b>Lachen</b><b></b></span></div>
+    </div>
+  </header>
+  <div id="field" class="hole"><p id="hint" role="status" hidden></p></div>
+  <footer class="dock">
+    <div id="queue"><canvas width="186" height="156" aria-hidden="true"></canvas><span>danach</span></div>
+    <button id="hop" class="main"><b>Hopp!</b><small id="who"></small></button>
+  </footer>
+</section>
+
+<div id="load" role="status">Das Zelt wird aufgebaut …</div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script src="js/sim.js?v=0172b485"></script>
+<script src="js/paint.js?v=e09f8a1b"></script>
+<script src="js/art.js?v=25858b93"></script>
+<script src="js/platform.js?v=b38a48d8"></script>
+<script src="js/sound.js?v=37d37528"></script>
+<script src="js/game.js?v=03057bbd"></script>
+</body>
+</html>
