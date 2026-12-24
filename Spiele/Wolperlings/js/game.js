@@ -253,7 +253,8 @@
     }
   }
   // Whoever starts again keeps what was open. The arena, the captains and the horn wait for their region.
-  function begin() { S = L.newGame(); Object.assign(S.open, opt.open); for (const k of ['arena', 'captain', 'horn', 'mate', 'alpha', 'tower', 'goals']) delete S.open[k]; if (opt.done) S.tut = 0; go(); }
+  const stash = () => { if (S && (S.region > 1 || S.wins > 3)) Platform.stash(snap()); };
+  function begin() { stash(); S = L.newGame(); Object.assign(S.open, opt.open); for (const k of ['arena', 'captain', 'horn', 'mate', 'alpha', 'tower', 'goals']) delete S.open[k]; if (opt.done) S.tut = 0; go(); }
   /* ---------- captains ---------- */
   // Somebody new steps up: the player chooses who it is.
   async function recruit(second) {
@@ -543,16 +544,21 @@
 
   /* The saved game as a code, to take along or to keep. Not on YouTube, where the account keeps it. */
   async function carry() {
-    const mine = S ? await Platform.toCode(snap()) : '', s = sheet(`<h2>${T('carryH')}</h2><p>${T('carryD')}</p>${S ? `<section class="path q2"><textarea id="mine" class="code" rows="3" readonly>${mine}</textarea><button class="main" id="cp">${T('carryC')}</button><p class="note" id="cpn" hidden></p></section>` : ''}
-      <section class="path"><h3>${T('carryL')}</h3><textarea id="code" class="code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T('carryP')}" aria-label="${T('carryP')}"></textarea><button id="ld">${T('carryB')}</button><p class="note bad" id="ldn" hidden>${T('carryBad')}</p></section><div class="row foot"><button class="quiet" data-x>${T('close')}</button></div>`);
+    if (S) save(); const mine = S ? await Platform.toCode(snap()) : '', old = await Platform.stashed(); await wait(120); const K = Platform.kept, safe = (K.page || K.base) && !Platform.fragile, clock2 = new Date(K.t).toLocaleTimeString(opt.lang === 'de' ? 'de-CH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }), s = sheet(`<h2>${T('carryH')}</h2>${S ? `<p class="path wall ${safe ? 'q1' : 'q4'}">${safe ? I.ok : I.miss}<span>${safe ? T('keptOk', clock2) : T(K.page || K.base ? 'frail' : 'keptNo')}</span></p>` : ''}<p>${T('carryD')}</p>${S ? `<section class="path q2"><textarea id="mine" class="code" rows="3" readonly>${mine}</textarea><button class="main" id="cp">${T('carryC')}</button><p class="note" id="cpn" hidden></p></section>` : ''}
+      <section class="path"><h3>${T('carryL')}</h3><textarea id="code" class="code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T('carryP')}" aria-label="${T('carryP')}"></textarea><button id="ld">${T('carryB')}</button><p class="note bad" id="ldn" hidden>${T('carryBad')}</p></section>${old && old.s ? `<section class="path"><h3>${T('oldH')}</h3><div class="line"><b>${T('oldD', old.s.region, old.s.turn)}</b></div><button id="ob">${T('oldB')}</button></section>` : ''}<div class="row foot"><button class="quiet" data-x>${T('close')}</button></div>`);
     const $s = q => s.querySelector(q), field = $s('#code'), ld = $s('#ld'); let sure = false;
     if (S) $s('#cp').onclick = async () => { const m = $s('#mine'); m.focus(); m.setSelectionRange(0, mine.length); let ok = false; try { await navigator.clipboard.writeText(mine); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { /* by hand */ } } $s('#cpn').textContent = T(ok ? 'carryOk' : 'carryNo'); $s('#cpn').hidden = false; if (ok) { sfx('coin'); m.blur(); } };
     field.oninput = () => { sure = false; ld.textContent = T('carryB'); $s('#ldn').hidden = true; };
     ld.onclick = async () => {
       if (!field.value.trim()) try { field.value = await navigator.clipboard.readText(); } catch (e) { field.focus(); return; }
       let d = await Platform.fromCode(field.value), z = null; try { z = d && L.migrate(d.s); } catch (e) { z = null; } if (!z || !z.roster || !z.roster.length) { $s('#ldn').hidden = false; return; } if (S && !sure) { sure = true; ld.textContent = T('carrySure'); return; }
-      const o = d.opt || {}; opt.done = true; opt.best = Math.max(+opt.best || 0, +o.best || 0); S = z; opt.open = { ...opt.open, ...S.open }; B = null; hide(); words(); save(); sfx('win'); go(); toast(T('carryIn'), 2600);
+      take(d, z);
     };
+    const ob = $s('#ob'); if (ob) ob.onclick = () => { if (S && !sure) { sure = true; ob.textContent = T('oldSure'); return; } let z = null; try { z = L.migrate(old.s); } catch (e) { z = null; } if (z) take(old, z); };
+    function take(d, z) {
+      stash();
+      const o = d.opt || {}; opt.done = true; opt.best = Math.max(+opt.best || 0, +o.best || 0); S = z; opt.open = { ...opt.open, ...S.open }; B = null; hide(); words(); save(); sfx('win'); go(); toast(T('carryIn'), 2600);
+    }
   }
 
   /* ---------- battle ---------- */
@@ -763,6 +769,8 @@
       else if (e.key === 'Enter') { B.keys = true; tapField(...B.cur); } else if (e.key === ' ') { e.preventDefault(); march(); }
     }
   });
+  Platform.fail(() => toast(T('keptNo'), 9000));
+  document.addEventListener('visibilitychange', async () => { if (!document.hidden && await Platform.behind()) location.reload(); });
   let cold = false; { const o = new ResizeObserver(() => { if (turned() || !W) resize(); if (!raf) paint(); if (cold && !isFlat()) warmUp(); }); o.observe(document.documentElement); o.observe(stage); }
 
   /* ---------- start ---------- */

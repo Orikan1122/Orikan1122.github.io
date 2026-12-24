@@ -11,7 +11,12 @@ const Platform = (() => {
   const base = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('wolperlings', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { there = true; ok(r.result); }; r.onerror = r.onblocked = () => no(r.error); }).catch(e => { db = null; throw e; });
   const second = async (mode, f) => { const d = await base(); return new Promise((ok, no) => { const t = d.transaction('s', mode), q = f(t.objectStore('s')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
   const inTime = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]).catch(() => null), read = s => { try { const d = JSON.parse(s); return d && d.v === 1 ? d : null; } catch (e) { return null; } };
-  function copy(d) { if (writing) { newest = d; return; } writing = true; inTime(second('readwrite', s => s.put(d, KEY)), 4000).then(() => { writing = false; if (newest !== null) { const n = newest; newest = null; copy(n); } }); }
+  // What is known about the last save: kept by the page, kept by the database, and when. If neither works, the player has to know.
+  const kept = { page: null, base: null, t: 0 }; let mine = 0, told = false, onFail = () => {};
+  function copy(d) { if (writing) { newest = d; return; } writing = true; inTime(second('readwrite', s => s.put(d, KEY)), 4000).then(r => { writing = false; kept.base = r !== null; if (!kept.page && !kept.base && !told) { told = true; onFail(); } if (newest !== null) { const n = newest; newest = null; copy(n); } }); }
+  // The newer copy counts. A copy without a time comes from an older version: then the one that got further.
+  const far = d => d.s ? (d.s.region || 0) * 1e6 + (d.s.score || 0) : -1, better = (a, b) => !a ? b : !b ? a : a.t && b.t ? b.t > a.t ? b : a : far(b) > far(a) ? b : a;
+  async function newestOf() { let a = null; try { a = read(localStorage.getItem(KEY)); } catch (e) { /* the second copy is left */ } return better(a, read(await inTime(second('readonly', s => s.get(KEY)), 900))); }
   const room = () => { try { localStorage.setItem(KEY + '.t', '1'); localStorage.removeItem(KEY + '.t'); return true; } catch (e) { return false; } };
   // The small window inside another app may forget everything when it is closed.
   const ua = navigator.userAgent, inApp = /; wv\)/.test(ua) || /iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && !navigator.standalone;
@@ -32,13 +37,18 @@ const Platform = (() => {
     ready() { yt && yt.game.gameReady(); },
     async load() {
       if (yt) try { const d = await yt.game.loadData(); return d ? JSON.parse(d) : null; } catch (e) { warn(); return null; }
-      let a = null; try { a = read(localStorage.getItem(KEY)); } catch (e) { /* the second copy is left */ }
-      const b = read(await inTime(second('readonly', s => s.get(KEY)), 900)); return !a || b && (b.t || 0) > (a.t || 0) ? b : a;
+      const d = await newestOf(); mine = (d && d.t) || 0; return d;
     },
     save(o) {
       if (yt) { try { push(JSON.stringify(o)); } catch (e) { /* the game goes on without a save */ } return; }
-      const d = JSON.stringify({ ...o, t: Date.now() }); try { localStorage.setItem(KEY, d); } catch (e) { /* the second copy is left */ } copy(d);
+      mine = kept.t = Date.now(); const d = JSON.stringify({ ...o, t: mine }); try { localStorage.setItem(KEY, d); kept.page = true; } catch (e) { kept.page = false; } copy(d);
     },
+    kept, fail(f) { onFail = f; },
+    // Somebody played on in another tab: this one must not write its older game over it.
+    async behind() { if (yt || self.claude) return false; const d = await newestOf(); return !!d && (d.t || 0) > mine; },
+    // The game before this one stays, in case it was given up by mistake.
+    stash(o) { if (!yt) inTime(second('readwrite', s => s.put(JSON.stringify({ ...o, t: Date.now() }), KEY + '.old')), 4000); },
+    async stashed() { return yt ? null : read(await inTime(second('readonly', s => s.get(KEY + '.old')), 900)); },
     // Ask the browser not to clear this page away. Firefox would show a question for it, so it is left out there.
     hold() { if (!yt && !/firefox/i.test(ua)) try { navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ } },
     get fragile() { return !yt && !self.claude && (inApp || !there && !room()); },

@@ -186,3 +186,5 @@ button[hidden]{display:none}
 .king{position:relative}.king>.i{position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:46px;z-index:1}.tw{font-size:52px;line-height:1;margin:0}
 .path.law{gap:2px}.path.law p{margin:0}
 @media(max-width:340px){.g3{display:none}}
+.path.wall.q4 .i{color:#b02a43}
+.code{overflow:hidden}
