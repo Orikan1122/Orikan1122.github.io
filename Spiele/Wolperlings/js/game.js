@@ -543,6 +543,8 @@
   }
 
   /* The saved game as a code, to take along or to keep. Not on YouTube, where the account keeps it. */
+  // A short word stands for a code that lies next to the game on its own page.
+  const longer = async v => { const w = v.trim().toLowerCase(); if (Platform.real || !/^[a-z0-9]{3,20}$/.test(w)) return v; try { const r = await fetch(`stand/${w}.txt`, { cache: 'no-store' }); return r.ok ? await r.text() : v; } catch (e) { return v; } };
   async function carry() {
     if (S) save(); const mine = S ? await Platform.toCode(snap()) : '', old = await Platform.stashed(); await wait(120); const K = Platform.kept, safe = (K.page || K.base) && !Platform.fragile, clock2 = new Date(K.t).toLocaleTimeString(opt.lang === 'de' ? 'de-CH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }), s = sheet(`<h2>${T('carryH')}</h2>${S ? `<p class="path wall ${safe ? 'q1' : 'q4'}">${safe ? I.ok : I.miss}<span>${safe ? T('keptOk', clock2) : T(K.page || K.base ? 'frail' : 'keptNo')}</span></p>` : ''}<p>${T('carryD')}</p>${S ? `<section class="path q2"><textarea id="mine" class="code" rows="3" readonly>${mine}</textarea><button class="main" id="cp">${T('carryC')}</button><p class="note" id="cpn" hidden></p></section>` : ''}
       <section class="path"><h3>${T('carryL')}</h3><textarea id="code" class="code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T('carryP')}" aria-label="${T('carryP')}"></textarea><button id="ld">${T('carryB')}</button><p class="note bad" id="ldn" hidden>${T('carryBad')}</p></section>${old && old.s ? `<section class="path"><h3>${T('oldH')}</h3><div class="line"><b>${T('oldD', old.s.region, old.s.turn)}</b></div><button id="ob">${T('oldB')}</button></section>` : ''}<div class="row foot"><button class="quiet" data-x>${T('close')}</button></div>`);
@@ -551,7 +553,7 @@
     field.oninput = () => { sure = false; ld.textContent = T('carryB'); $s('#ldn').hidden = true; };
     ld.onclick = async () => {
       if (!field.value.trim()) try { field.value = await navigator.clipboard.readText(); } catch (e) { field.focus(); return; }
-      let d = await Platform.fromCode(field.value), z = null; try { z = d && L.migrate(d.s); } catch (e) { z = null; } if (!z || !z.roster || !z.roster.length) { $s('#ldn').hidden = false; return; } if (S && !sure) { sure = true; ld.textContent = T('carrySure'); return; }
+      let d = await Platform.fromCode(await longer(field.value)), z = null; try { z = d && L.migrate(d.s); } catch (e) { z = null; } if (!z || !z.roster || !z.roster.length) { $s('#ldn').hidden = false; return; } if (S && !sure) { sure = true; ld.textContent = T('carrySure'); return; }
       take(d, z);
     };
     const ob = $s('#ob'); if (ob) ob.onclick = () => { if (S && !sure) { sure = true; ob.textContent = T('oldSure'); return; } let z = null; try { z = L.migrate(old.s); } catch (e) { z = null; } if (z) take(old, z); };
