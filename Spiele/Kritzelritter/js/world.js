@@ -146,7 +146,7 @@ const World = (() => {
   };
   const GEMS = {
     rubin: { n: 'Rubin', c: '#cf3f4a', d: 'Schaden', u: '%', v: [6, 10, 16, 25, 40] }, smaragd: { n: 'Smaragd', c: '#3f9a5b', d: 'Lebenspunkte', u: '%', v: [7, 12, 19, 29, 45] }, saphir: { n: 'Saphir', c: '#3d66ad', d: 'Strichlänge', u: '', v: [6, 10, 15, 22, 32] },
-    diamant: { n: 'Diamant', c: '#bfe3ee', d: 'Schaden in Lücken', u: '%', v: [10, 17, 27, 40, 60] }, bernstein: { n: 'Bernstein', c: '#e09a2b', d: 'Sekunden mehr Zeit', u: ' s', v: [.1, .2, .3, .45, .7] }, topas: { n: 'Topas', c: '#f0cf4a', d: 'Preisgeld', u: '%', v: [8, 14, 22, 34, 50] },
+    diamant: { n: 'Diamant', c: '#bfe3ee', d: 'Schaden in Lücken', u: '%', v: [10, 17, 27, 40, 60] }, bernstein: { n: 'Bernstein', c: '#e09a2b', d: 'mehr Zeit', u: ' s', v: [.1, .2, .3, .45, .7] }, topas: { n: 'Topas', c: '#f0cf4a', d: 'Preisgeld', u: '%', v: [8, 14, 22, 34, 50] },
     granat: { n: 'Granat', c: '#8f2f4e', d: 'Haken und Blitzhieb', u: '%', v: [14, 24, 38, 58, 90], t: ['haken', 'blitz'] }, jade: { n: 'Jade', c: '#6fb58d', d: 'Bogenhieb und Schlange', u: '%', v: [14, 24, 38, 58, 90], t: ['bogen', 'schlange'] }, onyx: { n: 'Onyx', c: '#4b4658', d: 'Stich und Säge', u: '%', v: [14, 24, 38, 58, 90], t: ['stich', 'saege'] }, quarz: { n: 'Rosenquarz', c: '#e79ab4', d: 'Wirbel, Kreisel, Achter', u: '%', v: [14, 24, 38, 58, 90], t: ['wirbel', 'kreisel', 'acht'] },
     perle: { n: 'Perle', c: '#efe6ee', d: 'der LP pro Parade geheilt', u: '%', v: [1, 1.7, 2.6, 4, 6] }, opal: { n: 'Opal', c: '#9a7fd0', d: 'Applaus', u: '%', v: [12, 20, 32, 50, 75] },
   };

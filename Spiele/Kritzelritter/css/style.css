@@ -125,3 +125,6 @@ svg{display:block}
 .sets{display:flex;gap:7px;margin-bottom:2px}.sets button{flex:1;min-height:46px;font:400 20px/1 "Caveat Brush",cursive;position:relative}.sets .on{background:var(--ink);border-color:var(--ink);color:#fff}.sets i{position:absolute;right:-3px;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--red);border:2px solid var(--paper)}
 .troph em{font-style:normal;background:#cfe0c4;color:#23603a;border-radius:9px 6px 8px 5px;padding:0 7px 1px;margin-left:4px;font-size:14px}.hunt+.hunt{margin-top:10px}#sheet button.can{border-radius:var(--w2)}
 @media(max-width:380px){.troph button{grid-template-columns:38px 1fr;gap:2px 5px}.troph button>canvas{width:38px;height:38px}.troph button b{font-size:15px}}
+#title #lang{position:absolute;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));min-width:0;min-height:44px;padding:4px 14px 6px;font-size:18px}
+@media(max-width:560px) and (max-height:760px){#title{padding-top:56px}}
+@media(max-height:460px){.arms b{font-size:15px}}

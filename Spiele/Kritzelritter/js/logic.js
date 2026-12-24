@@ -2,7 +2,7 @@
 /* Kritzelritter: the rules. No drawing here, so that a script can play thousands of fights to balance them.
    Lengths are in units: a knight is about 90 units tall. */
 const Logic = (() => {
-  const W = typeof World !== 'undefined' ? World : require('./world.js');
+  const W = typeof World !== 'undefined' ? World : require('./world.js'), Say = typeof Lang !== 'undefined' ? Lang : require('./lang.js'), tr = Say.tr;
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, { TECH, LANDS, TYPES, RANKS } = W;
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const STAGES = 144, PER = 12, landOf = i => Math.floor(i / PER), rankOf = s => s.crown ? 12 : Math.min(12, landOf(s.top));
@@ -25,15 +25,17 @@ const Logic = (() => {
     beine: { n: 'Beinschutz', u: 'Rüstung', b: 4.5, c: .8, t: ['Strumpfhose', 'Lederhose', 'Kettenhose', 'Beinschienen', 'Stahlbeine', 'Goldbeine'] },
   };
   const ASCEND = [0, 4, 8, 14, 21, 30], tierL = t => t < 5 ? 10 : 999, steps = g => g.t * 10 + g.l - 1;
-  const gearVal = (k, g) => GEAR[k].b * Math.pow(1.062, steps(g)) * Math.pow(1.05, g.t), gearCost = (k, g) => nice(26 * GEAR[k].c * Math.pow(1.088, steps(g)));
+  // the first purchases are cheap and clearly felt; this head start melts away over the next twelve steps
+  const early = (l, a) => l < 1 ? 1 : 1 + a * Math.max(0, 1 - (l - 1) / 12), cheap = l => l < 4 ? .64 + l * .09 : 1;
+  const gearVal = (k, g) => GEAR[k].b * Math.pow(1.062, steps(g)) * Math.pow(1.05, g.t) * early(steps(g), .17), gearCost = (k, g) => nice(26 * GEAR[k].c * Math.pow(1.088, steps(g)) * cheap(steps(g)));
   const nice = v => v < 100 ? Math.round(v) : v < 1000 ? Math.round(v / 5) * 5 : Math.round(v / 50) * 50;
   const needsAscend = g => g.t < 5 && g.l >= tierL(g.t);
 
   // ---------- training
   const TRAIN = {
     strich: { n: 'Strichlänge', c: 22, d: 'Längere Striche, mehr Platz für Figuren', f: l => Math.round(98 + l * 2.6), u: '' },
-    kraft: { n: 'Kraft', c: 24, d: 'Jeder Treffer macht mehr Schaden', f: l => Math.round(100 * Math.pow(1.047, l)), u: '%' },
-    leben: { n: 'Ausdauer', c: 20, d: 'Mehr Lebenspunkte', f: l => Math.round(90 * Math.pow(1.047, l)), u: ' LP' },
+    kraft: { n: 'Kraft', c: 24, d: 'Jeder Treffer macht mehr Schaden', f: l => Math.round(100 * Math.pow(1.047, l) * early(l, .1)), u: '%' },
+    leben: { n: 'Ausdauer', c: 20, d: 'Mehr Lebenspunkte', f: l => Math.round(90 * Math.pow(1.047, l) * early(l, .1)), u: ' LP' },
     auge: { n: 'Adlerauge', c: 26, d: 'Goldene Lücken treffen härter', f: l => 190 + l * 4, u: '%' },
     ruhe: { n: 'Ruhige Hand', c: 40, k: 1.3, max: 20, d: 'Mehr Zeit zum Zeichnen', f: l => +(3 + l * .06).toFixed(2), u: ' s' },
     stand: { n: 'Standfestigkeit', c: 18, d: 'Du kippst weniger schnell um', f: l => 60 + l * 4, u: '' },
@@ -64,7 +66,7 @@ const Logic = (() => {
     const ty = H ? H[2] : boss ? 'huene' : !tower && i < 5 ? 'rauf' : pick(Q.types), T = TYPES[ty], tier = TIER(E), g = d => clamp(Math.floor(tier + r() * .9 - .25 + d), 0, 5), ex = H && H[5] || {};
     const funny = E < 60 ? ['gabel', 'pfanne', 'keule', 'axt'] : ['keule', 'axt', 'axt', 'pfanne'];
     const look = H ? H[4] : { coat: [Math.floor(r() * 360), 34 + Math.floor(r() * 30), 32 + Math.floor(r() * 24)], hair: [Math.floor(r() * 50), 16 + Math.floor(r() * 54), 20 + Math.floor(r() * 60)], style: female ? pick(['long', 'braid', 'long']) : pick(['short', 'wild', 'short']), beard: female ? null : pick([null, 'stache', 'full', 'long']), brow: Math.min(2, Math.floor(r() * 2 + (boss || depth > .5 ? 1 : 0))), emblem: pick(['stern', 'herz', 'blitz', 'krone']) };
-    const name = H ? H[0] : (tower && boss ? 'Turmwächter ' : '') + pick(female ? W.WOMEN : W.MEN) + ' ' + pick(Q.folk), bare = ex.bare, pan = ty === 'panzer' ? 1 : 0;
+    const name = H ? H[0] : (tower && boss ? tr('Turmwächter ') : '') + pick(female ? W.WOMEN : W.MEN) + ' ' + pick(Q.folk), bare = ex.bare, pan = ty === 'panzer' ? 1 : 0;
     const gear = { helm: ex.helm !== undefined ? ex.helm : bare ? -1 : g(pan) || (r() < .5 ? -1 : 0), brust: g(pan), arme: g(pan - .3), beine: g(pan - .3), schild: bare ? -1 : g(ty === 'waechter' ? .6 : 0), waffe: H ? H[3] : r() < .5 ? pick(funny) : g(0) };
     const n = clamp((land > 2 || crown ? 2 : 1) + (T.more || 0) + (ex.more || 0) + (land > 8 && depth > .3 ? 1 : 0) - (land > 2 && depth < .25 && !boss && !crown ? 1 : 0) - (ty === 'panzer' ? 1 : 0), 1, 3);
     const dragon = !!look.dragon || tower > 0 && tower % 50 === 0, trick = !boss ? null : dragon ? 'drache' : tower ? W.BOSS_OF[(tower / 10 * 7) % 10] : W.BOSS_OF[land]; if (dragon) look.dragon = true;
@@ -84,7 +86,7 @@ const Logic = (() => {
   function tasks(i, crown = 0) {
     const r = rng(i * 31 + crown * 7 + 11), known = ['bogen', 'stich', ...W.LEARN.slice(0, Math.floor((i + 6) / PER))], land = landOf(i), pool = k => Object.keys(W.TASKS).filter(t => W.TASKS[t][1] === k), a = pool(0), b = pool(1).filter(t => i > 4 || t === 'luecke' || t === 'tech');
     const one = id => { const o = { id }; if (id === 'schnell') o.n = land < 2 ? 7 : 8; if (id === 'sauber') o.n = 1 + Math.floor(r() * 2); if (id === 'parade') o.n = 3 + (land > 3 ? 2 : 0); if (id === 'luecke') o.n = 5 + Math.min(6, land); if (id === 'perfekt') o.n = 2; if (id === 'vielfalt') o.n = Math.min(5, 3 + Math.floor(land / 4)); if (id === 'tech') { o.n = 3; o.t = known[Math.floor(r() * known.length)]; } o.txt = W.TASKS[id][0].replace('{n}', o.n).replace('{t}', o.t ? TECH[o.t].n : ''); return o; };
-    if (i === 0) return [one('halb'), one('luecke')].map((o, k) => k ? { ...o, n: 3, txt: '3 Lücken treffen' } : o); return [one(a[Math.floor(r() * a.length)]), one(b[Math.floor(r() * b.length)])];
+    if (i === 0) return [one('halb'), one('luecke')].map((o, k) => k ? { ...o, n: 3, txt: tr('3 Lücken treffen') } : o); return [one(a[Math.floor(r() * a.length)]), one(b[Math.floor(r() * b.length)])];
   }
   function taskDone(t, S, me) { switch (t.id) { case 'heil': return S.lamed === 0; case 'halb': return me.lp >= me.max / 2; case 'schnell': return S.rounds <= t.n; case 'sauber': return S.blocked <= t.n; case 'parade': return S.parries >= t.n; case 'luecke': return S.gaps >= t.n; case 'perfekt': return S.perfect >= t.n; case 'umwerfen': return S.falls > 0; case 'vielfalt': return Object.keys(S.tech).length >= t.n; case 'tech': return (S.tech[t.t] || 0) >= t.n; } return false; }
 
@@ -107,7 +109,7 @@ const Logic = (() => {
     const worn = {}, runes = {}; for (const k of ['helm', 'brust', 'arme', 'beine']) { const q = pieceOn(s, k); if (q) worn[k] = q; } const cnt = {}; for (const k in worn) cnt[worn[k].set] = (cnt[worn[k].set] || 0) + 1; const has = (k, set) => worn[k] && worn[k].set === set ? worn[k].q : 0; let runeHeal = 0; for (const k in worn) if (worn[k].rune) { const q = worn[k].rune; runes[k] = q; if (q.id === 'herz') runeHeal += q.v / 500; else bonus[q.id] += q.v / 100; }
     const plate = {}; for (const k of ['helm', 'brust', 'arme', 'beine']) plate[k] = s.gear[k].t || s.gear[k].l > 1 ? gearVal(k, s.gear[k]) : 0; for (const k in worn) plate[k] = gearVal(k, s.gear[k]) * (1 + .12 * worn[k].q); const gear = {}; for (const k in s.gear) gear[k] = s.gear[k].t; if (arm !== 'schwert') gear.waffe = arm + gear.waffe; for (const k in worn) gear[k] = worn[k].set;
     const f = fighter({
-      name: 'Du', hero: true, k: 1, look: { coat: [212, 54, 50], hair: [24, 56, 34], style: 'short', brow: 0, emblem: 'stern', ...(Object.keys(runes).length ? { runes: { ...runes, toJSON: () => Object.entries(runes).map(([k, q]) => k + q.id + q.pts.reduce((a, p) => (a * 31 + p[0] * 7 + p[1]) % 99991, 7)).join() } } : {}) }, gear, plate, shieldV: gearVal('schild', s.gear.schild), lp: Math.round(TRAIN.leben.f(T.leben) * (1 + gem('smaragd') / 100) * (1 + burgV(s, 'kueche') / 100) * (cnt.keiler > 1 ? 1.1 : 1)), stand: TRAIN.stand.f(T.stand) * (has('beine', 'keiler') ? 1.3 + has('beine', 'keiler') * .06 : 1) * (1 + .8 * B('stand')), train: T, bonus,
+      name: tr('Du'), hero: true, k: 1, look: { coat: [212, 54, 50], hair: [24, 56, 34], style: 'short', brow: 0, emblem: 'stern', ...(Object.keys(runes).length ? { runes: { ...runes, toJSON: () => Object.entries(runes).map(([k, q]) => k + q.id + q.pts.reduce((a, p) => (a * 31 + p[0] * 7 + p[1]) % 99991, 7)).join() } } : {}) }, gear, plate, shieldV: gearVal('schild', s.gear.schild), lp: Math.round(TRAIN.leben.f(T.leben) * (1 + gem('smaragd') / 100) * (1 + burgV(s, 'kueche') / 100) * (cnt.keiler > 1 ? 1.1 : 1)), stand: TRAIN.stand.f(T.stand) * (has('beine', 'keiler') ? 1.3 + has('beine', 'keiler') * .06 : 1) * (1 + .8 * B('stand')), train: T, bonus,
       weapon: gearVal('waffe', s.gear.waffe), power: TRAIN.kraft.f(T.kraft) / 100 * (1 + gem('rubin') / 100) * (1 + burgV(s, 'waffen') / 100) * (1 + .25 * B('kraft')), gap: TRAIN.auge.f(T.auge) / 100 * (1 + gem('diamant') / 100) * (1 + .35 * B('luecke')) * (has('helm', 'greif') ? 1.04 + has('helm', 'greif') * .02 : 1), runes, runeHeal, tusk: has('helm', 'keiler') ? 8 + has('helm', 'keiler') * 3 : 0, thorn: has('brust', 'keiler') ? .08 + has('brust', 'keiler') * .03 : 0, charge: cnt.keiler > 3, wind: cnt.greif > 3, kickX: has('beine', 'greif') ? 1.1 + has('beine', 'greif') * .06 : 1, ink: TRAIN.strich.f(T.strich) + (has('arme', 'keiler') ? 5 + has('arme', 'keiler') * 2 : 0) + gem('saphir') + 22 * B('strich'), more: gem('saphir') * .6 + 13 * B('strich'),
       arm, armv: A, save: burgV(s, 'kapelle') / 100,
       time: TRAIN.ruhe.f(T.ruhe) + gem('bernstein') + .5 * B('zeit') + (has('arme', 'greif') ? .1 + has('arme', 'greif') * .05 : 0), cheer: (1 + gem('opal') / 100) * (1 + B('applaus')) * (cnt.greif > 1 ? 1.15 : 1), heal: gem('perle') / 100, goldX: (1 + gem('topas') / 100) * (1 + .5 * B('gold')), slipAll: B('slip') + (cnt.greif > 3 ? 1 : 0), moreGaps: B('mehr'), rust: Math.pow(.5, B('mark')), leech: .06 * B('saug'), mirror: B('konter'), guardX: Math.pow(.82, B('schutz')) * (has('brust', 'greif') ? .96 - has('brust', 'greif') * .02 : 1), rules: { big: 1 },
@@ -211,7 +213,7 @@ const Logic = (() => {
     for (const flip of [1, -1]) for (const rev of [0, 1]) for (let sh = 0; sh < (closed ? N : 1); sh += 4) { let B = B0.map(o => ({ x: o.x * flip, y: o.y })); if (rev) B.reverse(); if (sh) B = B.slice(sh).concat(B.slice(0, sh)); for (let a = 0; a < 24; a++) { const c = Math.cos(a * Math.PI / 12), s = Math.sin(a * Math.PI / 12), C = norm(B.map(o => ({ x: o.x * c - o.y * s, y: o.x * s + o.y * c }))); let d = 0; for (let i = 0; i < N; i++) d += Math.hypot(A[i].x - C[i].x, A[i].y - C[i].y); best = Math.min(best, d / N); } }
     return clamp(1.12 - best / .2, 0, 1);
   }
-  const runeText = q => q.id === 'herz' ? `Perfekte Runden heilen ${String((q.v / 5).toFixed(1)).replace('.', ',')}% LP` : `${TECH[q.id].n} +${q.v}%`;
+  const runeText = q => q.id === 'herz' ? `${tr('Perfekte Runden heilen {0}% LP', Say.num((q.v / 5).toFixed(1)))}` : `${TECH[q.id].n} +${q.v}%`;
   // a new piece takes one part of the creature, every further improvement as many as it has stars
   const FORGE = (s, set, slot) => pieceOf(s, set, slot) ? pieceOf(s, set, slot).q : 1, canCraft = (s, set, slot) => (!pieceOf(s, set, slot) || pieceOf(s, set, slot).q < 5) && (s.mats[W.TROPHY[set].p[slot].m] || 0) >= FORGE(s, set, slot);
   // the next creature shows itself only after the first one was hunted: one new thing at a time

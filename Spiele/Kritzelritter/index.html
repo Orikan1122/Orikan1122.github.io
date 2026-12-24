@@ -3,25 +3,26 @@
 <head>
 <meta charset="utf-8">
 <title>Kritzelritter</title>
-<meta name="description" content="Kritzelritter: Zeichne den Hieb, dein Papierritter macht den Rest. Ein Ritterspiel mit Duellen, Bossen, Jagd und Schmiede.">
+<meta name="description" content="Kritzelritter: Zeichne den Hieb, dein Papierritter macht den Rest. Ein Ritterspiel mit Duellen, Bossen, Jagd und Schmiede, auf Deutsch und Englisch.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=f19ee67d">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Kritzelritter"></canvas>
 
 <main id="title">
   <h1>Kritzelritter</h1>
-  <p>Zeichne den Hieb. Dein Ritter macht den Rest.</p>
+  <p data-txt>Zeichne den Hieb. Dein Ritter macht den Rest.</p>
   <span class="gap"></span>
+  <button id="lang" class="quiet" hidden></button>
   <button id="play" class="main">Los geht’s</button>
-  <button id="fresh" class="quiet" hidden>Neu anfangen</button>
+  <button id="fresh" class="quiet" hidden data-txt>Neu anfangen</button>
 </main>
 
 <section id="hub">
   <header class="hud"><span id="rank"></span><span id="gold"></span><button id="snd" class="quiet"></button></header>
-  <div id="yard" class="hole"><p id="yardHint">Zieh Striche durch die Strohpuppe zum Üben</p></div>
+  <div id="yard" class="hole"><p id="yardHint" data-txt>Zieh Striche durch die Strohpuppe zum Üben</p></div>
   <div id="panel" class="scroll"></div>
   <nav class="dock" id="dock"></nav>
 </section>
@@ -29,26 +30,27 @@
 <section id="fight">
   <header class="hud duel"><div id="hudA" class="who a"></div><div id="hudB" class="who b"></div></header>
   <div id="field" class="hole"><p id="hint" role="status" hidden></p></div>
-  <div id="cheer"><b>Applaus</b><span><s></s></span></div>
+  <div id="cheer"><b data-txt>Applaus</b><span><s></s></span></div>
   <footer id="inks"></footer>
 </section>
 
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/world.js"></script>
-<script src="js/logic.js"></script>
-<script src="js/strokes.js"></script>
-<script src="js/body.js"></script>
-<script src="js/paint.js"></script>
-<script src="js/art.js"></script>
-<script src="js/beasts.js"></script>
-<script src="js/greif.js"></script>
-<script src="js/scene.js"></script>
-<script src="js/platform.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/joust.js"></script>
-<script src="js/smith.js"></script>
-<script src="js/menu.js"></script>
-<script src="js/game.js"></script>
+<script src="js/lang.js?v=9f1a6b07"></script>
+<script src="js/world.js?v=adc3c283"></script>
+<script src="js/logic.js?v=13635bf2"></script>
+<script src="js/strokes.js?v=fbcd0ab7"></script>
+<script src="js/body.js?v=6cb7d2bf"></script>
+<script src="js/paint.js?v=32d86f5f"></script>
+<script src="js/art.js?v=b94b4f70"></script>
+<script src="js/beasts.js?v=c2151701"></script>
+<script src="js/greif.js?v=d777afa9"></script>
+<script src="js/scene.js?v=80f6ff19"></script>
+<script src="js/platform.js?v=d26d17f1"></script>
+<script src="js/sound.js?v=73f0d9f5"></script>
+<script src="js/joust.js?v=e1e7a777"></script>
+<script src="js/smith.js?v=d64ee93d"></script>
+<script src="js/menu.js?v=0c5b07a6"></script>
+<script src="js/game.js?v=3ab47de3"></script>
 </body>
 </html>
