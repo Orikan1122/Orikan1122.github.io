@@ -24,21 +24,28 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 [data-screen=title] #title,[data-screen=game] #game{display:flex}
 #title{align-items:center;text-align:center;padding:max(3.5vh,16px) 14px max(3vh,16px);gap:10px}
 #title h1{font-size:clamp(40px,min(17vw,17vh),124px);color:#fff;text-shadow:0 3px 0 #8f261e,0 0 14px #8f261e99}
+#title h1{white-space:nowrap}#title h1.long{font-size:clamp(38px,min(15.6vw,17vh),124px)}
+#title #lang{position:absolute;top:8px;right:8px;width:46px;min-height:44px;padding:0;font:400 20px/1 "Caveat Brush",cursive;background:#fffaf0e8;z-index:1}
+@media(max-width:560px){#title{padding-top:max(3.5vh,44px)}}
 #title>p{font-size:clamp(17px,2.4vh,21px);max-width:19em;padding:4px 16px 5px;background:#fffaf0e8;border-radius:var(--w1);text-wrap:balance;line-height:1.2}
 .gap{flex:1;pointer-events:none!important}.hole{flex:1;position:relative}
 
-/* the road through the five towns */
-#tour{width:min(100%,460px);background:#fffaf0;border-radius:var(--w2);padding:12px 12px 13px;display:grid;gap:10px}
-#towns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
-#towns::before{content:"";position:absolute;left:10%;right:10%;top:min(6.6vw,27px);border-top:4px dotted #c9b394}
-#towns button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:4px;position:relative}
-#towns i{font:400 26px/1 "Caveat Brush",cursive;width:min(13vw,54px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2.5px solid var(--ink);color:#fff;box-shadow:inset 0 0 0 4px #ffffff45,0 2px 0 #4530263d;text-shadow:0 1px 2px #453026}
-#towns button:disabled i{background:#cfc3b2!important;color:#fffaf0}
-#towns .sel i{outline:3px solid var(--red);outline-offset:3px}
-#towns button:focus-visible i{outline:3px solid var(--blue);outline-offset:3px}
-#info h2{font-size:29px}#info h2 small{font:400 17px/1 "Patrick Hand",sans-serif;color:var(--soft);margin-left:6px}
-#info p{line-height:1.2;margin-top:3px;text-wrap:balance}
-.want{display:flex;justify-content:center;gap:16px;margin-top:6px;font-size:17px}.want span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:var(--blue)}.want .l::before{background:var(--red)}
+/* the tour: one town at a time, ten shows on a dotted road */
+#tour{width:min(100%,460px);background:#fffaf0;border-radius:var(--w2);padding:8px 10px 11px;display:grid;gap:8px}
+#town{display:flex;align-items:center}#town button{width:48px;min-height:46px;padding:0;border:0;background:none;display:grid;place-items:center;flex:none}#town svg:not(.star){width:26px;height:26px}#town button:disabled{opacity:.22}
+#tn{flex:1;font-size:clamp(24px,7.2vw,30px);display:flex;justify-content:center;align-items:baseline;gap:9px;white-space:nowrap}#tn small{font:400 17px/1 "Patrick Hand",sans-serif;color:var(--soft);display:inline-flex;gap:4px}
+#levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));row-gap:6px;position:relative}
+#levels::before,#levels::after{content:"";position:absolute;left:10%;right:10%;top:min(5.6vw,22px);border-top:4px dotted #d5c2a6}#levels::after{top:calc(50% + 3px + min(5.6vw,22px))}
+#levels button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;position:relative;z-index:1}
+#levels i{font:400 23px/1 "Caveat Brush",cursive;width:min(11.2vw,44px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2.5px solid var(--ink);color:#fff;box-shadow:inset 0 0 0 3px #ffffff45,0 2px 0 #4530263d;text-shadow:0 1px 2px #453026}
+#levels .gala i{border-radius:12px;rotate:45deg;width:min(9.6vw,38px);margin:min(.8vw,3px)}#levels .gala b{rotate:-45deg}
+#levels button:disabled{cursor:default}#levels button:disabled i{background:#cfc3b2!important;color:#fffaf0}
+#levels .sel i{outline:3px solid var(--red);outline-offset:3px}
+#levels button:focus-visible i{outline:3px solid var(--blue);outline-offset:3px}
+#levels .star{width:13px;height:13px;margin:0 -1px}
+#info{text-align:center}#info h3{font-size:25px}
+#info p{margin-top:5px;display:flex;justify-content:center;align-items:center;gap:6px;line-height:1.15}#info p .star{width:17px;height:17px;flex:none}
+.want{display:flex;justify-content:center;gap:16px;margin-top:3px;font-size:17px}.want span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:var(--blue)}.want .l::before{background:var(--red)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:9px}.row button{min-height:60px}.row .main{font-size:25px}
 #shop{line-height:1.12;padding-inline:4px}#shop b{display:block;font:400 clamp(18px,5.2vw,21px)/1.05 "Caveat Brush",cursive}
 
@@ -51,6 +58,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 .meter{position:relative;height:31px;border:2px solid #8d7a68;border-radius:var(--w1);background:var(--paper2);overflow:hidden;font-size:17px;line-height:27px}
 .meter i{position:absolute;inset:0;background:#7fa9d6;transform-origin:0 50%;transform:scaleX(0);transition:transform .15s linear}.meter.l i{background:#e58d80}
 .meter.full i{background:#9cc99a}.meter span{position:relative;display:flex;justify-content:space-between;padding:0 10px;color:#33211a}.meter.bump{animation:bump .3s}@keyframes bump{40%{transform:scale(1.05)}}
+#order{display:flex;align-items:center;gap:7px;font-size:17px;line-height:1;padding:0 4px;color:var(--soft)}#order .star{width:17px;height:17px;flex:none}#order b{margin-left:auto;color:var(--ink)}#order.done{color:var(--good)}#order.lost{color:var(--red)}
 #hint{position:absolute;left:50%;top:7px;transform:translateX(-50%);background:#fffaf0f4;border:2px solid var(--red);border-radius:var(--w1);padding:6px 14px 7px;text-align:center;width:max-content;max-width:calc(100% - 20px);text-wrap:balance;line-height:1.18;font-size:19px}
 #hint.now{animation:pop .3s}@keyframes pop{0%{transform:translateX(-50%) scale(.86)}60%{transform:translateX(-50%) scale(1.04)}}
 .dock{display:flex;gap:10px;align-items:center;padding:9px max(10px,calc(50% - 300px)) 10px;background:var(--paper);border-top:2px solid #d9c6ae;width:100%}
@@ -65,12 +73,13 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 #sheet .stars{gap:8px}#sheet .stars .star{width:52px;height:52px;stroke-width:1.2}#sheet .stars .on{animation:star .5s backwards}#sheet .stars :nth-child(2){animation-delay:.16s}#sheet .stars :nth-child(3){animation-delay:.32s}
 @keyframes star{0%{transform:scale(0) rotate(-60deg)}60%{transform:scale(1.35)}}
 .press{background:var(--paper2);border-radius:var(--w1);padding:9px 14px 11px}.press b{display:block;font:400 21px/1.1 "Caveat Brush",cursive;border-bottom:1.5px solid var(--line);padding-bottom:4px;margin-bottom:6px}
-.sum{margin:0;display:grid;gap:3px;font-size:18px}.sum div{display:flex;justify-content:space-between}.sum dd{margin:0}.sum .tot{font:400 27px/1.1 "Caveat Brush",cursive;border-top:2px solid var(--line);padding-top:6px;margin-top:3px}
+.sum{margin:0;display:grid;gap:3px;font-size:18px}.sum div{display:flex;justify-content:space-between;gap:12px;line-height:1.2}.sum dt{text-align:left}.sum dd{margin:0}.sum .tot{font:400 27px/1.1 "Caveat Brush",cursive;border-top:2px solid var(--line);padding-top:6px;margin-top:3px}
 .ups{display:grid;gap:8px;text-align:left}.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--paper2);border-radius:var(--w1);padding:8px 9px 9px 14px}
-.up h3{font-size:23px}.up p{font-size:16px;color:var(--soft)}.up button{grid-column:2;grid-row:1/3;min-width:86px;font-size:20px}.pips{display:inline-flex;gap:4px;margin-left:8px;vertical-align:2px}.pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink)}.pips .on{background:var(--red)}
+.up h3{font-size:23px}.up p{font-size:16px;color:var(--soft)}.up button{grid-column:2;grid-row:1/3;min-width:86px;font-size:20px}.pips{display:flex;gap:4px;margin-top:3px}.pips i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink)}.pips .on{background:var(--red)}
 .purse{font:400 26px/1 "Caveat Brush",cursive}
+.tk{display:flex;align-items:center;justify-content:center;gap:7px}.tk .star{width:20px;height:20px;flex:none}.tk.no{color:var(--soft)}
 #sheet .main{min-height:58px;font-size:25px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-@media(max-height:700px){.hud{gap:4px;padding-block:4px 6px}.meter{height:27px;line-height:23px}.dock{padding-block:6px}#hop{min-height:56px}#hop b{font-size:27px}#title>p{display:none}#title h1{font-size:min(15vw,60px)}}
-@media(max-height:460px){#tour{padding-block:6px;gap:5px}#info p{display:none}#towns i{width:36px;font-size:20px}#towns::before{top:18px}.row button{min-height:44px}#title{gap:5px;padding-block:6px}.hud{grid-template-columns:1fr 1fr;align-items:center;gap:12px;padding-inline:10px}}
+@media(max-height:700px){.hud{gap:4px;padding-block:4px 6px}.meter{height:27px;line-height:23px}.dock{padding-block:6px}#hop{min-height:56px}#hop b{font-size:27px}#title>p{display:none}#title h1,#title h1.long{font-size:min(14.5vw,60px)}.row button{min-height:52px}#tour{gap:6px}}
+@media(max-height:460px){#title{flex-direction:row;gap:12px;padding:10px}#title h1,#title h1.long{align-self:flex-start;font-size:min(7.6vw,56px)}#title #lang{top:auto;right:auto;left:10px;top:78px}.gap{display:none}#title{justify-content:space-between}#tour{width:min(54%,430px);max-height:100%;overflow:auto;padding-block:4px 8px}#levels i{width:32px;font-size:18px}#levels .gala i{width:27px}#levels::before{top:16px}#levels::after{top:calc(50% + 19px)}#town button{min-height:40px}.row button{min-height:46px}.hud{grid-template-columns:1fr 1fr;align-items:center;gap:2px 12px;padding-inline:10px}#order{grid-column:2}.top{grid-row:1/3}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
