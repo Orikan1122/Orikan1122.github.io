@@ -30,11 +30,28 @@ const Draw = (() => {
       if (o.team !== undefined) { g.strokeStyle = TEAM[o.team]; g.globalAlpha *= .8; g.lineWidth = 2.6 * k; g.beginPath(); g.ellipse(0, 0, 36 * k, 8 * k, 0, .3, TAU + .1); g.stroke(); g.lineWidth = 1.1 * k; g.beginPath(); g.ellipse(.8 * k, .8 * k, 37.5 * k, 8.8 * k, 0, 2, TAU + 1.2); g.stroke(); g.globalAlpha /= .8; }
     }
     g.scale(o.flip ? -k : k, k); g.translate(0, -lift - (o.walk ? Math.abs(Math.sin(t * 14)) * 3.5 : 0)); const br = 1 + Math.sin(t * 2.6) * .013; g.scale(1 / br, br); if (o.lean) g.rotate(o.lean);
-    if (c.rare > 2 && !o.big) { const a = keep('glow' + c.rare, () => { const q = Paint.canvas(160, 160), h = q.getContext('2d'), f = h.createRadialGradient(80, 80, 8, 80, 80, 80), H = RANK[c.rare]; f.addColorStop(0, H + 'b0'); f.addColorStop(.55, H + '4d'); f.addColorStop(1, H + '00'); h.fillStyle = f; h.fillRect(0, 0, 160, 160); return q; }), R = 62 + Math.sin(t * 1.8) * 3 + (c.rare - 3) * 5; g.drawImage(a, -R, -44 - R, R * 2, R * 2); }
+    if (c.rare > 6 && !o.big) rays(g, t, o.noShadow ? .8 : 1); if (c.rare > 3 && !o.big) { const a = keep('glow' + c.rare, () => { const q = Paint.canvas(160, 160), h = q.getContext('2d'), f = h.createRadialGradient(80, 80, 8, 80, 80, 80), H = RANK[c.rare]; f.addColorStop(0, H + 'b0'); f.addColorStop(.55, H + '4d'); f.addColorStop(1, H + '00'); h.fillStyle = f; h.fillRect(0, 0, 160, 160); return q; }), R = 62 + Math.sin(t * 1.8) * 3 + (c.rare - 4) * 5; g.drawImage(a, -R, -44 - R, R * 2, R * 2); }
     g.drawImage(p.c, p.x, p.y, p.w, p.h);
-    if (c.rare > 1 && !o.big) for (let i = 0; i < Math.min(3, c.rare); i++) { const q = (t * .6 + i / 3) % 1; sparkle(g, [-26, 36, 2][i], [-66, -34, -98][i], Math.sin(q * Math.PI) * 8); }
+    if (c.rare > 6 && !o.big) halo(g, c, t);
+    if (c.rare > 2 && !o.big) for (let i = 0; i < Math.min(3, c.rare - 1); i++) { const q = (t * .6 + i / 3) % 1; sparkle(g, [-26, 36, 2][i], [-66, -34, -98][i], Math.sin(q * Math.PI) * 8); }
     if (o.ice) { const e = keep('ice' + z, () => { const b = sheet(130, 130, z, 62, 118), I = [196, 60, 78]; b.wash('M-48 3 L-54 -44 L-26 -92 L18 -104 L56 -58 L50 3 Q0 9 -48 3 Z', I, { line: 1.7 }).glaze('M-54 -44 L-26 -92 L-14 -46 L-20 6 L-50 6 Z', '#ffffff', .5).glaze('M18 -104 L56 -58 L30 -40 Z', hsl([212, 60, 62]), .45).ln('M-26 -92 L-14 -46 L-20 4 M-14 -46 L30 -40 L56 -58 M30 -40 L34 4 M18 -104 L30 -40', 1.2, .7).lift('M-44 -44 L-28 -74 L-24 -70 L-38 -40 Z', .8); return finish(b, {}); }); g.globalAlpha *= .7; g.drawImage(e, -62, -118, 130, 130); }
     g.restore();
+  }
+  // The divine ones: rays in all colours behind them, and a ring of light above the head.
+  const HEAVEN = ['#ffb199', '#ffe27a', '#b8e6a0', '#a5dcf7', '#d9b8f5'];
+  function rays(g, t, k) {
+    const a = keep('heaven', () => { const q = Paint.canvas(240, 240), h = q.getContext('2d'); h.translate(120, 120); for (let i = 0; i < 10; i++) { h.rotate(TAU / 10); const f = h.createLinearGradient(0, -30, 0, -116); f.addColorStop(0, HEAVEN[i % 5]); f.addColorStop(.45, HEAVEN[i % 5]); f.addColorStop(1, HEAVEN[i % 5] + '00'); h.fillStyle = f; h.beginPath(); h.moveTo(-7, -20); h.lineTo(-20, -116); h.lineTo(20, -116); h.lineTo(7, -20); h.fill(); } return q; });
+    g.save(); g.translate(0, -44); g.scale(k, k); g.globalAlpha *= .8 + Math.sin(t * 1.500) * .12; g.rotate(t * .22); g.drawImage(a, -84, -84, 168, 168); g.restore();
+  }
+  // Where the head ends: the picture is looked at once for each of them, because every kind is built differently.
+  const tops = new Map();
+  function topOf(c) {
+    const key = [c.id, c.sp, c.look && c.look.h, c.traits, c.evo].join(); let p = tops.get(key); if (p) return p;
+    const q = Paint.canvas(160, 200), h = q.getContext('2d', { willReadFrequently: true }); creature(h, Object.assign(Object.create(c), { rare: Math.min(c.rare, 6) }), 80, 180, 80, { t: 0 }); const D = h.getImageData(0, 0, 160, 200).data; let n = 0, sum = 0, top = -1;
+    for (let j = 0; j < 200 && (top < 0 || j < top + 12); j++) for (let i = 0; i < 160; i++) if (D[(j * 160 + i) * 4 + 3] > 200) { if (top < 0) top = j; n++; sum += i; } p = n ? [(sum / n - 80) / 80, (180 - top) / 80] : [0, 1]; if (n) { if (tops.size > 60) tops.clear(); tops.set(key, p); } return p;
+  }
+  function halo(g, c, t) {
+    const p = topOf(c), y = -p[1] * 96 - 5 + Math.sin(t * 2.200) * 1.800, x = p[0] * 96; g.save(); g.translate(x, y); g.lineWidth = 9.500; g.strokeStyle = '#fffdf2'; g.beginPath(); g.ellipse(0, 0, 19, 6.500, -.06, 0, TAU); g.stroke(); g.lineWidth = 6.800; g.strokeStyle = INK; g.stroke(); g.lineWidth = 4.600; g.strokeStyle = '#ffd95e'; g.stroke(); g.lineWidth = 1.500; g.strokeStyle = '#fffbe0'; g.beginPath(); g.ellipse(-1, -.8, 19, 6.500, -.06, 2.600, 4.700); g.stroke(); g.restore();
   }
   // A picture of one creature in a square of side z. Wings, horns and tails differ, so each kind is measured once and then made to fit.
   const spans = new Map(); let probe;
@@ -50,7 +67,7 @@ const Draw = (() => {
     creature(g, c, z / 2 - (q.l + q.r) / 2 * s * f, z * .93, s * f, { noShadow: true, zoom });
   }
   function sparkle(g, x, y, r) { g.fillStyle = '#fff6b8'; g.strokeStyle = 'rgba(150,104,20,.7)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? r * .28 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); if (r > 2) g.stroke(); }
-  const RANK = ['#b5a48f', '#3b957c', '#8a56b5', '#cf9220', '#c4405f', '#2f9dbd'], METAL = [['#c8834c', '#5b3416'], ['#cdd6e0', '#4d5a6b'], ['#ffc93c', '#6b4a10'], ['#a8f0ff', '#6a3fb0']];
+  const RANK = ['#b5a48f', '#4f9a45', '#3a70cc', '#8a56b5', '#cf9220', '#c4405f', '#149d98', '#ffd45e'], METAL = [['#c8834c', '#5b3416'], ['#cdd6e0', '#4d5a6b'], ['#ffc93c', '#6b4a10'], ['#a8f0ff', '#6a3fb0']];
   // n = stars earned, 1 to 12: three each of bronze, silver, gold and crystal
   function stars(g, x, y, n, r) {
     const top = Math.floor((n - 1) / 3), k0 = (n - 1) % 3, show = top ? 3 : k0 + 1;
@@ -353,7 +370,7 @@ const Draw = (() => {
     for (const k of s.sites) { if (!sees(k.i) || !near(k.i)) continue; const [x, y] = xy(k.i); if (k.type === 'mark' && t) lively(g, x, y, r, t); if (k.type === 'event' && (k.ev === 'stray' || k.foes)) creature(g, k.ev === 'stray' ? k.d.c : k.foes[0], x, y + r * .42, r * (k.ev === 'stray' ? .95 : 1.25), { t: t || .01, flip: true, mood: !!k.foes }); if ((k.type === 'event' && !k.foes) || (k.type === 'mark' && !k.been)) hint(g, x + r * .62, y - r * (k.type === 'mark' ? 1.500 : .72), r * .3, t, k.type === 'mark'); }
     for (const k of s.sites) if (k.type === 'nest' && !k.rest && k.foes && sees(k.i) && near(k.i)) {
       const [x, y] = xy(k.i); if (k.alpha) { const c = k.foes.find(q => q.alpha); if (!c) continue; shine(g, x, y + r * .05, r, t || 1); creature(g, c, x, y + r * .5, r * 1.35, { t: t || .01, flip: true, mood: true }); crowned(g, c, x, y + r * .5, r * 1.35, true); continue; }
-      const n = Math.max(...k.foes.map(c => c.rare)); if (n > 1) gem(g, x + r * .6, y - r * .5, r * .27, n, t || 0);
+      const n = Math.max(...k.foes.map(c => c.rare)); if (n > 2) gem(g, x + r * .6, y - r * .5, r * .27, n, t || 0);
     }
     const fort = s.sites.find(k => k.type === 'castle' && k.owner === 1), hold = fort ? Logic.towers(s).length : 0; if (hold && near(fort.i)) { const [x, y] = xy(fort.i); shields(g, x, y + r * .74, r, hold); }
     const lair = s.boss && s.sites.find(k => k.type === 'castle' && k.owner === 1); if (lair) { const [x, y] = xy(lair.i); creature(g, s.boss.c, x + r * (L.flip ? .2 : 1.05), y + r * .75, r * 2.3, { t: t || .01, flip: true, mood: true }); }
@@ -371,21 +388,14 @@ const Draw = (() => {
     g.save(); g.lineJoin = 'round'; g.beginPath(); for (const [a, b] of [[-1, .55], [-1.15, -.55], [-.5, -.05], [0, -.95], [.5, -.05], [1.15, -.55], [1, .55]]) g.lineTo(x + a * R, y + b * R); g.closePath(); g.fillStyle = '#ffd257'; g.strokeStyle = INK; g.lineWidth = Math.max(1.4, R * .2); g.stroke(); g.fill();
     g.fillStyle = '#c2456a'; for (const a of [-.55, 0, .55]) { g.beginPath(); g.arc(x + a * R, y + R * .22, R * .14, 0, TAU); g.fill(); } g.restore();
   }
-  // It sits on the head, wherever that is: the top of the picture is looked up once for each of them.
-  const tops = new Map();
-  function crowned(g, c, x, y, size, flip) {
-    const key = [c.id, c.sp, c.look.h].join(); let p = tops.get(key);
-    if (!p) { const q = Paint.canvas(160, 200), h = q.getContext('2d', { willReadFrequently: true }); creature(h, c, 80, 180, 80, { t: 0 }); const D = h.getImageData(0, 0, 160, 200).data; let n = 0, sum = 0, top = -1; for (let j = 0; j < 200 && (top < 0 || j < top + 12); j++) for (let i = 0; i < 160; i++) if (D[(j * 160 + i) * 4 + 3] > 120) { if (top < 0) top = j; n++; sum += i; } p = n ? [(sum / n - 80) / 80, (180 - top) / 80] : [0, 1]; if (n) { if (tops.size > 30) tops.clear(); tops.set(key, p); } }
-    crown(g, x + p[0] * size * (flip ? -1 : 1), y - p[1] * size + size * .02, size * .19);
-  }
+  const crowned = (g, c, x, y, size, flip) => { const p = topOf(c); crown(g, x + p[0] * size * (flip ? -1 : 1), y - p[1] * size + size * .02, size * .19); };
   // Its nest shines from afar.
   function shine(g, x, y, r, t) {
     g.save(); const q = g.createRadialGradient(x, y, r * .2, x, y, r * 1.25); q.addColorStop(0, 'rgba(255,214,96,.75)'); q.addColorStop(.6, 'rgba(255,206,84,.35)'); q.addColorStop(1, 'rgba(255,206,84,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r * 1.25, 0, TAU); g.fill();
     g.translate(x, y); g.rotate(t * .25); g.fillStyle = 'rgba(255,238,170,.75)'; for (let i = 0; i < 9; i++) { g.rotate(TAU / 9); const l = r * (1.02 + Math.sin(t * 1.800 + i * 2) * .1); g.beginPath(); g.moveTo(-r * .06, -r * .55); g.lineTo(0, -l); g.lineTo(r * .06, -r * .55); g.fill(); } g.restore();
   }
   // a star in the colour of the best creature that lives there, from epic on
-  const RARE = ['#b5a48f', '#3b957c', '#8a56b5', '#e0a02a', '#c4405f', '#2f9dbd'];
-  function gem(g, x, y, R, n, t) { g.save(); g.translate(x, y); const k = 1 + Math.sin(t * 2.400 + x) * .1; g.scale(k, k); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, q = i % 2 ? R * .42 : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; g.strokeStyle = PAPER; g.lineWidth = R * .55; g.stroke(); g.strokeStyle = INK; g.lineWidth = R * .2; g.stroke(); g.fillStyle = RARE[n]; g.fill(); g.restore(); }
+    function gem(g, x, y, R, n, t) { g.save(); g.translate(x, y); const k = 1 + Math.sin(t * 2.400 + x) * .1; g.scale(k, k); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, q = i % 2 ? R * .42 : R; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.lineJoin = 'round'; g.strokeStyle = PAPER; g.lineWidth = R * .55; g.stroke(); g.strokeStyle = INK; g.lineWidth = R * .2; g.stroke(); g.fillStyle = RANK[n]; g.fill(); g.restore(); }
   // One shield by the castle for every tower that still guards it.
   function shields(g, x, y, r, n) { for (let i = 0; i < n; i++) { const a = x + (i - (n - 1) / 2) * r * .5, R = r * .24; g.beginPath(); g.moveTo(a, y - R); g.quadraticCurveTo(a + R * .7, y - R * .75, a + R, y - R * .8); g.quadraticCurveTo(a + R * 1.05, y + R * .55, a, y + R * 1.15); g.quadraticCurveTo(a - R * 1.05, y + R * .55, a - R, y - R * .8); g.quadraticCurveTo(a - R * .7, y - R * .75, a, y - R); g.closePath(); g.fillStyle = '#c2456a'; g.strokeStyle = PAPER; g.lineWidth = r * .13; g.stroke(); g.strokeStyle = INK; g.lineWidth = r * .05; g.stroke(); g.fill(); g.strokeStyle = PAPER; g.lineWidth = r * .06; g.beginPath(); g.moveTo(a, y - R * .5); g.lineTo(a, y + R * .6); g.moveTo(a - R * .5, y - R * .05); g.lineTo(a + R * .5, y - R * .05); g.stroke(); } }
   // little waves on the water

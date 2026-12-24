@@ -44,7 +44,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
 .card .st{display:flex;flex-wrap:wrap;gap:0 6px;font-size:17px;white-space:nowrap}
 .card .tr{display:flex;gap:3px;font-size:17px;color:#5f4a80}
 .card .co{position:absolute;left:-3px;top:-4px;min-width:23px;height:23px;border-radius:12px;background:#f3cf62;border:2px solid #7a5a3a;display:grid;place-items:center;font-size:17px;line-height:1}
-.card{--rc:#b5a48f;box-shadow:inset 0 0 0 3px var(--rc)}.q1{--rc:#3b957c}.q2{--rc:#8a56b5}.q3{--rc:#cf9220;background:#fff4d2}.q4{--rc:#c4405f;background:#ffeaee}.q5{--rc:#2f9dbd;background:#e6f7fc}
+.card{--rc:#b5a48f;box-shadow:inset 0 0 0 3px var(--rc)}.q1{--rc:#4f9a45}.q2{--rc:#3a70cc}.q3{--rc:#8a56b5}.q4{--rc:#cf9220;background:#fff4d2}.q5{--rc:#c4405f;background:#ffeaee}.q6{--rc:#149d98;background:#e2f7f5}.q7{--rc:#d98200;--sky:linear-gradient(115deg,#f0714f,#f2b01e 22%,#58b257 44%,#3b9fe0 66%,#a268dd 84%,#ef6fa8);background:#fffbe6}
 .q0{--rc:#b5a48f}.r3{--sc:#f4b93c}.s0{--sc:#c8834c;--so:#5b3416}.s1{--sc:#cdd6e0;--so:#4d5a6b}.s2{--sc:#ffc93c;--so:#6b4a10}.s3{--sc:#a8f0ff;--so:#6a3fb0}.s9{--sc:#fff0;--so:#c4b39c}.stars i{font-style:normal}
 .pill{display:inline-block;background:var(--rc);color:#fff;border-radius:11px 9px 12px 8px;padding:1px 10px 2px;font-size:16px;line-height:1.25;white-space:nowrap}.q0.pill{background:#8b7965}.rar{display:inline-flex;gap:9px;align-items:center;flex-wrap:wrap}.rar .stars{font-size:19px}.huge .stars{font-size:38px}
 .card>.stars{position:absolute;left:5px;bottom:4px;font-size:11px}.stars{white-space:nowrap;letter-spacing:-1px}
@@ -186,5 +186,10 @@ button[hidden]{display:none}
 .king{position:relative}.king>.i{position:absolute;left:50%;top:-12px;transform:translateX(-50%);font-size:46px;z-index:1}.tw{font-size:52px;line-height:1;margin:0}
 .path.law{gap:2px}.path.law p{margin:0}
 @media(max-width:340px){.g3{display:none}}
-.path.wall.q4 .i{color:#b02a43}
+.path.wall.q5 .i{color:#b02a43}
 .code{overflow:hidden}
+/* divine: a frame in all colours of the rainbow */
+.card.q7{background:linear-gradient(#fffbe6,#fffbe6) padding-box,var(--sky) border-box;border:3px solid #fff0;padding:0 3px 0 0;box-shadow:none}.card.q7.on{background:linear-gradient(#e6eefb,#e6eefb) padding-box,var(--sky) border-box;box-shadow:0 0 0 3px var(--blue)}.pill.q7{background:var(--sky);text-shadow:0 1px 2px #5a3410,0 0 3px #5a3410}
+.path.q7,.path.rise.q7,.road li.q7,.ent.q7{background:linear-gradient(#fffbe6,#fffbe6) padding-box,var(--sky) border-box;border-color:#fff0}.burst.q7::before{background:conic-gradient(#ffb199,#ffe27a,#b8e6a0,#a5dcf7,#d9b8f5,#ffb199);-webkit-mask:radial-gradient(circle,#000 30%,#0000 68%);mask:radial-gradient(circle,#000 30%,#0000 68%);opacity:.9;animation:turn 9s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.burst.q7::before{animation:none}}
+.tile.q7{background:linear-gradient(#fffbe6,#fffbe6) padding-box,var(--sky) border-box;border:3px solid #fff0;box-shadow:none}.tile .card.q7{background:none;border:0;padding:7px 4px 4px}
+.burst{background:none!important}

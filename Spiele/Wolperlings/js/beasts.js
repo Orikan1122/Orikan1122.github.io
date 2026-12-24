@@ -464,8 +464,11 @@ const Beasts = (() => {
   const fangs = (b, A) => { const [x, y, r, q] = A.neck; b.tf(x, y, q, 1, 1, () => [-.75, -.27, .22, .7].forEach((k, i) => b.wash(`M${k * r - 4} 5 Q${k * r - 3} ${13 - Math.abs(k) * 3} ${k * r + 1} ${19 - Math.abs(k) * 5 - (i % 2) * 2} Q${k * r + 4} ${11 - Math.abs(k) * 3} ${k * r + 4} 5 Z`, [42, 40, 90], { line: 1.2 }))); };
 
   // Draw one creature onto a sheet. pose: walk -1 to 1, flap, team, mood
-  // Rarity is worn like the herds do on their way down from the alp: first a bell, then a festive one, then flowers, then a crown of them.
+  // Rarity is worn like the herds do on their way down from the alp: first a green ribbon, then a bell, then a festive one, then flowers, then a crown of them. The light above the divine ones is drawn outside of the picture.
   const GOLD = [44, 78, 58];
+  function ribbon(b, [x, y]) {
+    const S = [124, 42, 42]; b.tf(x - 1, y + 3, .06, 1, 1, () => { b.wash('M-10 -7 Q0 -1 10 -7 L10.500 -2.500 Q0 3.500 -10.500 -2.500 Z', S, { line: 1.1 }).wash('M0 0 Q-9 -4 -9 2 Q-8 7 0 2 Q8 7 9 2 Q9 -4 0 0 Z', [124, 46, 50], { line: 1.1 }).wash('M-1 2 L-5 11 L-1.500 9.500 L0 4 L1.500 9.500 L5 11 L1 2 Z', S, { line: 1 }).lift('M-7 0 q3 -2 5 1 q-3 1 -5 -1', .6); b.dot(0, 1.200, 1.900, [118, 46, 62], { line: .9 }); });
+  }
   function bell(b, [x, y], n) {
     const s = n > 1 ? 1.3 : .95, S = n > 3 ? [350, 62, 46] : [214, 52, 44]; b.tf(x - 1, y + 3, .06, s, s, () => {
       if (n > 1) b.wash('M-9 -7 Q0 -2 9 -7 L9.500 -1 Q0 4 -9.500 -1 Z', S, { line: 1.1 }).strokes('M-6 -3.500 h.1 M0 -1.500 h.1 M6 -3.500 h.1', '#fff3c4', 2.4, .95);
@@ -517,7 +520,7 @@ const Beasts = (() => {
     b.tint = c.look && c.look.m; const f = p.flap || 0, H = coated(b, c, A), go = lay => c.traits.forEach((t, i) => {
       const part = PART[lay][t]; if (!part) return; if ((i && c.rare < 4) || !c.evo || c.evo === 'body') return part(b, A, H, f); const [ax, ay] = A[SPOT[t]], z = t === 'shell' || i ? 1.24 : 1.42; b.tf(ax, ay, 0, z, z, () => b.tf(-ax, -ay, 0, 1, 1, () => part(b, A, H, f)));
     });
-    const all = () => { go('behind'); B.body(b, H, (p.walk || 0) * .8); go('mid'); if (!own) ruff(b, H, st, c.sp === 'spitnewt' || c.sp === 'boulderback' ? 12 : 16); if (big) fangs(b, A); if (p.team === 0 || p.team === 1) scarf(b, A, p.team); if (c.rare > 0) bell(b, A.throat, c.rare); if (own) B.head(b, H, p.mood); else b.tf(st[0], st[1], 0, q, q, () => b.tf(-pn[0], -pn[1], 0, 1, 1, () => { if (T === BODY.mossling) skull(b, H); T.head(b, H, p.mood); })); if (c.rare > 2) wreath(b, c.sp === 'boulderback' ? [A.crown[0], A.crown[1] - 4] : A.crown, c.rare); go('front'); }, big = c.evo === 'body' || c.evo === 'both';
+    const all = () => { go('behind'); B.body(b, H, (p.walk || 0) * .8); go('mid'); if (!own) ruff(b, H, st, c.sp === 'spitnewt' || c.sp === 'boulderback' ? 12 : 16); if (big) fangs(b, A); if (p.team === 0 || p.team === 1) scarf(b, A, p.team); if (c.rare === 1) ribbon(b, A.throat); else if (c.rare > 1) bell(b, A.throat, c.rare - 1); if (own) B.head(b, H, p.mood); else b.tf(st[0], st[1], 0, q, q, () => b.tf(-pn[0], -pn[1], 0, 1, 1, () => { if (T === BODY.mossling) skull(b, H); T.head(b, H, p.mood); })); if (c.rare > 3) wreath(b, c.sp === 'boulderback' ? [A.crown[0], A.crown[1] - 4] : A.crown, c.rare - 1); go('front'); }, big = c.evo === 'body' || c.evo === 'both';
     if (big) { const k = c.evo === 'both' ? 1.1 : 1.18; b.tf(0, 0, 0, k, k, all); } else all();
   }
   return { draw, BODY, TEAM, COATS: ['plain', ...Object.keys(COAT)] };
