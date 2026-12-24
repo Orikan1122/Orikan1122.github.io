@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wolperwurf</title>
+<meta name="description" content="Wolperwurf: Würfle dich über eine Insel mit 60 Feldern und sechs Gebieten, kämpfe gegen Kreaturen, sammle sie und besiege den Ur-Wolperting. Digitales Brettspiel mit drei Würfeln, Schlag, Schild und Konter gegen zwei Computergegner, auf Deutsch. Prototyp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<link rel="stylesheet" href="css/style.css?v=7278d051">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Wolperwurf"></canvas>
+
+<main id="title">
+  <h1>Wolperwurf</h1>
+  <p id="lead">Würfle dich über die Insel, sammle Kreaturen und besiege den Ur-Wolperting.</p>
+  <span class="gap"></span>
+  <div id="pick" hidden><h2 id="whoT"></h2><div id="caps" role="radiogroup"></div></div>
+  <button id="play" class="main" hidden></button>
+  <button id="anew" class="quiet" hidden></button>
+  <button id="guide" class="quiet" hidden></button>
+  <div id="load" role="status">Das Brett wird gemalt … <i><s></s></i></div>
+</main>
+
+<section id="game">
+  <header class="hud"><button id="home" class="quiet icon"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div id="cards"></div><button id="snd" class="quiet icon"></button><div id="goal"></div></header>
+  <div class="hole"><p id="toast" role="status" hidden></p><span id="round"></span></div>
+  <footer class="dock" id="dock"></footer>
+</section>
+
+<section id="fight">
+  <header class="duel"><div class="side a"><b></b><i><s></s></i><small></small></div><span id="fr"></span><div class="side d"><b></b><i><s></s></i><small></small></div></header>
+  <div class="hole"><p id="word" hidden></p></div>
+  <footer class="arena"><p id="fhint" role="status"></p><div id="acts" hidden></div><div id="barF" class="bar"></div><button id="retreat" class="quiet" hidden></button></footer>
+</section>
+
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+
+<script src="js/logic.js?v=ece19e2a"></script>
+<script src="js/text.js?v=515c3b00"></script>
+<script src="js/paint.js?v=8a5ea303"></script>
+<script src="js/beasts.js?v=344fd6b0"></script>
+<script src="js/captains.js?v=b4eb2183"></script>
+<script src="js/draw.js?v=a7774154"></script>
+<script src="js/art.js?v=fe14c4b0"></script>
+<script src="js/platform.js?v=486f578e"></script>
+<script src="js/sound.js?v=4dc96ccf"></script>
+<script src="js/game.js?v=39b27eb2"></script>
+</body>
+</html>
