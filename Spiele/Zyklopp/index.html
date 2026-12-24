@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Zyklopp</title>
+<meta name="description" content="Zyklopp (Cyclopop): Zieh den Ball am Gummi, beschütz die Stadt vor Banditen und Drachen und entscheide mit deinem Karma, ob der Zyklop zum Volkshelden oder zum Ungeheuer wird. Schleuderspiel mit neun Bällen, neun Karma-Stufen und Werkstatt, auf Deutsch und Englisch. Prototyp.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<link rel="stylesheet" href="css/style.css?v=43084197">
+</head>
+<body data-screen="title">
+<canvas id="stage" aria-label="Zyklopp"></canvas>
+
+<main id="title">
+  <h1 data-t="title">Zyklopp</h1>
+  <p data-t="tagline"></p>
+  <span class="gap"></span>
+  <button id="play" class="main"></button>
+  <div class="low2"><button id="anew" class="quiet" data-t="anew" hidden></button><button id="lang" class="quiet" data-t="other"></button></div>
+</main>
+
+<section id="game">
+  <header class="hud">
+    <div class="row">
+      <button id="home" class="quiet icon" data-l="home"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 id="day"></h2>
+      <button id="rank" class="quiet"></button>
+      <span id="gold" class="chip" role="img"></span>
+      <button id="snd" class="quiet icon" data-l="sound"></button>
+    </div>
+    <div class="row low">
+      <span id="wall" class="bar" role="img"><b data-t="wall"></b><i><s></s></i></span>
+      <span id="karma" class="bar" role="img"><b data-t="karma"></b><i><s></s></i></span>
+    </div>
+  </header>
+  <div class="hole"><p id="hint" role="status" hidden></p></div>
+  <footer class="corner">
+    <div class="knobs">
+      <button id="look" data-l="eye"><img alt=""><b data-t="eye"></b></button>
+      <button id="bell" data-l="bell" hidden><img alt=""><b data-t="bell"></b><i></i></button>
+    </div>
+    <div id="bag" role="group" data-l="balls"></div>
+  </footer>
+</section>
+
+<div id="load" role="status" data-t="load" hidden></div>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<img id="finger" alt="" hidden>
+
+<script src="js/text.js?v=ee66ed26"></script>
+<script src="js/paint.js?v=9c295e4f"></script>
+<script src="js/figur.js?v=0108da70"></script>
+<script src="js/logic.js?v=7ee0c45a"></script>
+<script src="js/art.js?v=5195d955"></script>
+<script src="js/platform.js?v=c85c45fe"></script>
+<script src="js/sound.js?v=1b8493a5"></script>
+<script src="js/game.js?v=03042726"></script>
+</body>
+</html>
