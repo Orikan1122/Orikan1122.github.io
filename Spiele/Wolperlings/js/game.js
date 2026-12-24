@@ -34,11 +34,11 @@
   };
 
   /* ---------- clock and tweens: everything stops with the game ---------- */
-  const tweens = new Set(); let last = 0, raf = 0;
+  const tweens = new Set(); let last = 0, raf = 0, seen = 0;
   const tween = (ms, f) => new Promise(done => tweens.add({ t: 0, ms, f, done }));
   const wait = ms => tween(ms, () => {});
   function loop(now) {
-    raf = requestAnimationFrame(loop); const dt = Math.min(50, now - (last || now)); last = now; clock += dt / 1000;
+    raf = requestAnimationFrame(loop); const dt = Math.min(50, now - (last || now)); last = now; clock += dt / 1000; if (now - seen > 150) { seen = now; if (turned()) resize(); }
     for (const w of [...tweens]) { w.t += dt * (B ? opt.speed : 1); const k = Math.min(1, w.t / w.ms); w.f(k); if (k === 1) { tweens.delete(w); w.done(); } }
     paint(); score();
   }
@@ -55,12 +55,13 @@
   }
 
   /* ---------- helpers ---------- */
-  const isFlat = () => innerWidth < 60 || innerHeight < 60;
+  // The box of the picture itself counts, not the size of the window: phones report the window late when they are turned, and the picture would be stretched.
+  const isFlat = () => stage.clientWidth < 60 || stage.clientHeight < 60, turned = () => !isFlat() && (stage.clientWidth !== W || stage.clientHeight !== H);
   function screen(n) { body.dataset.screen = n; toastT = null; $('#toast').classList.remove('on'); resize(); }
   function resize() {
     // While the page is hidden its frame can be flat: nothing could be drawn in there. It keeps the size it had, or a usual one, until there is room.
     const flat = isFlat(); if (flat && W) return;
-    const dpr = Math.min(3, devicePixelRatio || 1); W = flat ? 360 : innerWidth; H = flat ? 640 : innerHeight; stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dpr = Math.min(3, devicePixelRatio || 1); W = flat ? 360 : stage.clientWidth; H = flat ? 640 : stage.clientHeight; stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (body.dataset.screen === 'map') {
       const r = $('#land').getBoundingClientRect(), p = 10, q = $('#cup').getBoundingClientRect(), k = $('#caps').getBoundingClientRect(); let R = { x: r.x + p, y: r.y + p + 8, w: r.width - 2 * p, h: r.height - 2 * p - 14 }; const flip = R.w > R.h * 1.05, big = S && L.sizeAt(S.region) && S.size && S.size[0] > 7, least = big ? Math.min(W, H) < 420 ? 27 : 31 : 0;
       if (S) L.frame(S); lay = D.layout(R, flip, least, Math.max(q.height, k.height));
@@ -132,7 +133,7 @@
 
   /* ---------- words on buttons ---------- */
   function words() {
-    Text.lang = opt.lang; document.documentElement.lang = opt.lang; $('#lead').textContent = T('lead'); $('#play').textContent = T(S ? 'resume' : 'play'); $('#fresh').textContent = T('fresh'); $('#fresh').hidden = !S; twice($('#fresh'), T('sure'), begin);
+    Text.lang = opt.lang; document.documentElement.lang = opt.lang; $('#lead').textContent = T('lead'); $('#play').textContent = T(S ? 'resume' : 'play'); $('#fresh').textContent = T('fresh'); $('#fresh').hidden = !S; twice($('#fresh'), T('sure'), begin); $('#bring').textContent = T('bring'); $('#bring').hidden = !!S || Platform.real; $('#frail').textContent = T('frail'); $('#frail').hidden = !Platform.fragile;
     $('#here').textContent = T('here'); $('#toStall').textContent = T('stall'); $('#toHatch').textContent = T('hatch'); $('#toMore').textContent = T('more'); $('#march').textContent = T('marchB'); if (S) hud(); if (B) battleUi();
   }
   function hud() {
@@ -515,9 +516,23 @@
   }
   function options() {
     const two = (k, a, b, on) => `<div class="row" style="align-items:center"><b style="flex:1 1 100%">${T(k)}</b>${[a, b].map((t, n) => `<button data-k="${k}" data-n="${n}" class="${on === n ? 'main' : ''}" aria-pressed="${on === n}">${t}</button>`).join('')}</div>`;
-    const s = sheet(`<h2>${T('more')}</h2><p class="note">${T('points', S ? S.score : 0, Math.max(opt.best || 0, S ? S.score : 0))}</p>${two('speed', '1×', '2×', opt.speed === 2 ? 1 : 0)}${two('music', T('on'), T('off'), opt.music ? 0 : 1)}${two('sfx', T('on'), T('off'), opt.sfx ? 0 : 1)}${two('lang', 'Deutsch', 'English', opt.lang === 'en' ? 1 : 0)}<h3>${T('how')}</h3><ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">${T('howD').map(t => /^\d\|/.test(t) ? [t.slice(2), Object.keys(L.GATES)[t[0] - 1]] : [t]).filter(([, k]) => !k || !S || op(k)).map(([t]) => `<li>${t}</li>`).join('')}</ol><button id="road" ${S && !op('stars') ? 'hidden' : ''}>${T('road')}</button><div class="row foot"><button class="quiet" id="ng">${T('fresh')}</button><button data-x>${T('close')}</button></div>`);
+    const s = sheet(`<h2>${T('more')}</h2><p class="note">${T('points', S ? S.score : 0, Math.max(opt.best || 0, S ? S.score : 0))}</p>${two('speed', '1×', '2×', opt.speed === 2 ? 1 : 0)}${two('music', T('on'), T('off'), opt.music ? 0 : 1)}${two('sfx', T('on'), T('off'), opt.sfx ? 0 : 1)}${two('lang', 'Deutsch', 'English', opt.lang === 'en' ? 1 : 0)}<h3>${T('how')}</h3><ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">${T('howD').map(t => /^\d\|/.test(t) ? [t.slice(2), Object.keys(L.GATES)[t[0] - 1]] : [t]).filter(([, k]) => !k || !S || op(k)).map(([t]) => `<li>${t}</li>`).join('')}</ol><button id="road" ${S && !op('stars') ? 'hidden' : ''}>${T('road')}</button>${Platform.real ? '' : `<button id="carry">${T('carry')}</button>`}<div class="row foot"><button class="quiet" id="ng">${T('fresh')}</button><button data-x>${T('close')}</button></div>`);
     s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (b.dataset.k === 'speed') opt.speed = n + 1; if (b.dataset.k === 'sfx') opt.sfx = !n; if (b.dataset.k === 'music') opt.music = !n; Sound.set({ sfx: opt.sfx, music: opt.music }); if (b.dataset.k === 'lang') opt.lang = n ? 'en' : 'de'; words(); save(); sfx('tap'); options(); });
-    s.querySelector('#road').onclick = () => { sfx('tap'); road(); }; twice(s.querySelector('#ng'), T('sure'), () => { hide(); begin(); });
+    s.querySelector('#road').onclick = () => { sfx('tap'); road(); }; if (!Platform.real) s.querySelector('#carry').onclick = () => { sfx('tap'); carry(); }; twice(s.querySelector('#ng'), T('sure'), () => { hide(); begin(); });
+  }
+
+  /* The saved game as a code, to take along or to keep. Not on YouTube, where the account keeps it. */
+  async function carry() {
+    const mine = S ? await Platform.toCode(snap()) : '', s = sheet(`<h2>${T('carryH')}</h2><p>${T('carryD')}</p>${S ? `<section class="path q2"><textarea id="mine" class="code" rows="3" readonly>${mine}</textarea><button class="main" id="cp">${T('carryC')}</button><p class="note" id="cpn" hidden></p></section>` : ''}
+      <section class="path"><h3>${T('carryL')}</h3><textarea id="code" class="code" rows="3" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${T('carryP')}" aria-label="${T('carryP')}"></textarea><button id="ld">${T('carryB')}</button><p class="note bad" id="ldn" hidden>${T('carryBad')}</p></section><div class="row foot"><button class="quiet" data-x>${T('close')}</button></div>`);
+    const $s = q => s.querySelector(q), field = $s('#code'), ld = $s('#ld'); let sure = false;
+    if (S) $s('#cp').onclick = async () => { const m = $s('#mine'); m.focus(); m.setSelectionRange(0, mine.length); let ok = false; try { await navigator.clipboard.writeText(mine); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { /* by hand */ } } $s('#cpn').textContent = T(ok ? 'carryOk' : 'carryNo'); $s('#cpn').hidden = false; if (ok) { sfx('coin'); m.blur(); } };
+    field.oninput = () => { sure = false; ld.textContent = T('carryB'); $s('#ldn').hidden = true; };
+    ld.onclick = async () => {
+      if (!field.value.trim()) try { field.value = await navigator.clipboard.readText(); } catch (e) { field.focus(); return; }
+      let d = await Platform.fromCode(field.value), z = null; try { z = d && L.migrate(d.s); } catch (e) { z = null; } if (!z || !z.roster || !z.roster.length) { $s('#ldn').hidden = false; return; } if (S && !sure) { sure = true; ld.textContent = T('carrySure'); return; }
+      const o = d.opt || {}; opt.done = true; opt.best = Math.max(+opt.best || 0, +o.best || 0); S = z; opt.open = { ...opt.open, ...S.open }; B = null; hide(); words(); save(); sfx('win'); go(); toast(T('carryIn'), 2600);
+    };
   }
 
   /* ---------- battle ---------- */
@@ -712,7 +727,7 @@
     if (body.dataset.screen === 'map') { let best = null, bd = lay.r * 1.05; S.tiles.forEach((_, i) => { const [a, b] = lay.xy(i), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = i; } }); mapUi.key = null; tapMap(best); }
     if (body.dataset.screen === 'battle' && F) { B.keys = false; const c = Math.floor((x - F.x) / F.cw), l = Math.floor((y - F.y) / F.lh); if (c >= 0 && c < L.CELLS && l >= 0 && l < 4) tapField(l, c); }
   });
-  $('#play').onclick = () => { sfx('tap'); S ? go() : begin(); }; $('#toStall').onclick = () => { if (!busy) { sfx('tap'); stall(); } }; $('#toHatch').onclick = () => { if (!busy) { sfx('tap'); hatchery(); } }; $('#toMore').onclick = () => { if (!busy) { sfx('tap'); options(); } }; $('#turn').onclick = () => { if (!busy) { sfx('tap'); landInfo(); } }; $('#day').onclick = () => { if (!busy) { sfx('tap'); dayInfo(); } }; $('#here').onclick = () => { sfx('tap'); look(S.pos); }; $('#cup').onclick = () => { if (!busy) { sfx('tap'); arena(); } }; $('#endTurn').onclick = endTurn; $('#march').onclick = march;
+  $('#play').onclick = () => { sfx('tap'); Platform.hold(); S ? go() : begin(); }; $('#bring').onclick = () => { sfx('tap'); carry(); }; $('#toStall').onclick = () => { if (!busy) { sfx('tap'); stall(); } }; $('#toHatch').onclick = () => { if (!busy) { sfx('tap'); hatchery(); } }; $('#toMore').onclick = () => { if (!busy) { sfx('tap'); options(); } }; $('#turn').onclick = () => { if (!busy) { sfx('tap'); landInfo(); } }; $('#day').onclick = () => { if (!busy) { sfx('tap'); dayInfo(); } }; $('#here').onclick = () => { sfx('tap'); look(S.pos); }; $('#cup').onclick = () => { if (!busy) { sfx('tap'); arena(); } }; $('#endTurn').onclick = endTurn; $('#march').onclick = march;
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { if (shut) shut(); else if (B) { B.sel = B.tap = null; battleUi(); } return; }
     if (!$('#veil').hidden || e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
@@ -727,7 +742,7 @@
       else if (e.key === 'Enter') { B.keys = true; tapField(...B.cur); } else if (e.key === ' ') { e.preventDefault(); march(); }
     }
   });
-  let cold = false; new ResizeObserver(() => { resize(); if (!raf) paint(); if (cold && !isFlat()) warmUp(); }).observe(document.documentElement);
+  let cold = false; { const o = new ResizeObserver(() => { if (turned() || !W) resize(); if (!raf) paint(); if (cold && !isFlat()) warmUp(); }); o.observe(document.documentElement); o.observe(stage); }
 
   /* ---------- start ---------- */
   Platform.pause(() => { stop(); Sound.set({ paused: true }); save(); }); Platform.resume(() => { Sound.set({ paused: false }); start(); }); Sound.set({ audible: Platform.audio() }); Platform.onAudio(v => Sound.set({ audible: v }));

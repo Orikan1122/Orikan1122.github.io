@@ -21,7 +21,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
 #title{align-items:center;text-align:center;padding:max(7vh,20px) 20px 20px;gap:10px}
 #title h1{font-size:clamp(40px,min(20vw,19vh),132px);color:#fff;text-shadow:0 3px 0 #2b4a82,0 0 14px #2b4a8299}
 #title p{color:var(--ink);font-size:clamp(18px,2.5vh,22px);max-width:22em;padding:4px 16px 5px;background:#fffaf0e8;border-radius:var(--w1);text-wrap:balance}
-#title button{min-width:230px}#title .main{font-size:30px;min-height:58px;margin-top:6px}
+#title button{min-width:min(230px,100%)}#title .main{font-size:30px;min-height:58px;margin-top:6px}
 #title .quiet{background:#fffefb}
 
 .hole{flex:1}
@@ -174,3 +174,7 @@ button[hidden]{display:none}
 .teams button{white-space:nowrap}@media(max-width:360px){.teams button .bust{width:21px;height:21px;margin-right:2px}.teams button{padding-inline:3px}}
 @media(max-height:520px) and (min-width:700px){#battle:has(#hand.many){grid-template-columns:minmax(0,1fr) 236px!important}}
 @media(max-height:520px) and (min-width:560px){#hand.many{gap:4px!important;padding-inline:5px!important}#hand.many .card{gap:0;padding:2px 1px 2px 1px}#hand.many .card canvas{width:32px;height:42px;object-fit:cover}#hand.many .st{font-size:13px;gap:0 2px}#hand.many .card .tr{font-size:13px}#hand.many .co{width:20px;height:20px;min-width:20px;font-size:14px}}
+/* the saved game as a code */
+.code{width:100%;font:16px/1.25 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:#fffefb;border:2px solid var(--line);border-radius:12px;padding:8px 10px;resize:none;word-break:break-all;-webkit-user-select:text;user-select:text}.note.bad{color:var(--bad)}
+#title #frail{font-size:17px;background:#fff1d2f2;max-width:20em}#title #bring{min-height:44px}#title [hidden]{display:none}
+@media(max-height:520px){#title #frail{font-size:15px;max-width:none;padding-block:2px}#title:has(#frail:not([hidden])) #lead{display:none}}

@@ -6,6 +6,20 @@ const Platform = (() => {
   const warn = () => { try { yt.health.logWarning(); } catch (e) { /* nothing more to do */ } };
   // One save at a time; while one is on its way only the newest waits. On pause there is no time to wait.
   function push(d) { if (paused) { next = null; return yt.game.saveData(d).catch(warn); } if (busy) { next = d; return; } busy = true; yt.game.saveData(d).catch(warn).then(() => { busy = false; if (next !== null) { const n = next; next = null; push(n); } }); }
+  /* Outside YouTube the game is kept twice: in the storage of this page and in the database of the browser. If one copy is gone, the other one brings it back. */
+  let db = null, there = false, writing = false, newest = null;
+  const base = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('wolperlings', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => { there = true; ok(r.result); }; r.onerror = r.onblocked = () => no(r.error); }).catch(e => { db = null; throw e; });
+  const second = async (mode, f) => { const d = await base(); return new Promise((ok, no) => { const t = d.transaction('s', mode), q = f(t.objectStore('s')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
+  const inTime = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]).catch(() => null), read = s => { try { const d = JSON.parse(s); return d && d.v === 1 ? d : null; } catch (e) { return null; } };
+  function copy(d) { if (writing) { newest = d; return; } writing = true; inTime(second('readwrite', s => s.put(d, KEY)), 4000).then(() => { writing = false; if (newest !== null) { const n = newest; newest = null; copy(n); } }); }
+  const room = () => { try { localStorage.setItem(KEY + '.t', '1'); localStorage.removeItem(KEY + '.t'); return true; } catch (e) { return false; } };
+  // The small window inside another app may forget everything when it is closed.
+  const ua = navigator.userAgent, inApp = /; wv\)/.test(ua) || /iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && !navigator.standalone;
+  /* The saved game as a code: packed, and written in letters that every messenger leaves alone. */
+  const letters = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, bytes = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const through = async (b, T) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(T)).arrayBuffer());
+  // A code can come from anybody: it may hold numbers and plain words, nothing that a page could take for markup.
+  const plain = (v, n = 0) => n < 14 && (v === null || typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' ? v.length < 200 && !/[<>"'&`\\]/.test(v) : typeof v === 'object' && Object.entries(v).every(([k, w]) => k !== '__proto__' && !/[<>"'&`\\]/.test(k) && plain(w, n + 1))));
   if (yt) {
     yt.system.onPause(() => { paused = true; onP.forEach(f => f()); });
     yt.system.onResume(() => { paused = false; onR.forEach(f => f()); });
@@ -17,9 +31,19 @@ const Platform = (() => {
     firstFrame() { yt && yt.game.firstFrameReady(); },
     ready() { yt && yt.game.gameReady(); },
     async load() {
-      try { const d = yt ? await yt.game.loadData() : localStorage.getItem(KEY); return d ? JSON.parse(d) : null; } catch (e) { if (yt) warn(); return null; }
+      if (yt) try { const d = await yt.game.loadData(); return d ? JSON.parse(d) : null; } catch (e) { warn(); return null; }
+      let a = null; try { a = read(localStorage.getItem(KEY)); } catch (e) { /* the second copy is left */ }
+      const b = read(await inTime(second('readonly', s => s.get(KEY)), 900)); return !a || b && (b.t || 0) > (a.t || 0) ? b : a;
     },
-    save(o) { const d = JSON.stringify(o); try { if (yt) push(d); else localStorage.setItem(KEY, d); } catch (e) { /* the game goes on without a save */ } },
+    save(o) {
+      if (yt) { try { push(JSON.stringify(o)); } catch (e) { /* the game goes on without a save */ } return; }
+      const d = JSON.stringify({ ...o, t: Date.now() }); try { localStorage.setItem(KEY, d); } catch (e) { /* the second copy is left */ } copy(d);
+    },
+    // Ask the browser not to clear this page away. Firefox would show a question for it, so it is left out there.
+    hold() { if (!yt && !/firefox/i.test(ua)) try { navigator.storage.persist().catch(() => {}); } catch (e) { /* not offered here */ } },
+    get fragile() { return !yt && !self.claude && (inApp || !there && !room()); },
+    async toCode(o) { const b = new TextEncoder().encode(JSON.stringify(o)); return self.CompressionStream ? 'W1' + letters(await through(b, new CompressionStream('gzip'))) : 'W0' + letters(b); },
+    async fromCode(s) { try { const m = String(s).replace(/\s+/g, '').match(/W([01])([\w-]{40,})/); if (!m) return null; let b = bytes(m[2]); if (m[1] === '1') b = await through(b, new DecompressionStream('gzip')); if (b.length > 3e6) return null; const d = read(new TextDecoder().decode(b)); return d && d.s && plain(d) ? d : null; } catch (e) { return null; } },
     async language() { if (!yt) return null; try { return (await yt.system.getLanguage()).toLowerCase().startsWith('de') ? 'de' : 'en'; } catch (e) { return 'en'; } },
     audio: () => yt ? yt.system.isAudioEnabled() : true,
     onAudio(f) { yt && yt.system.onAudioEnabledChange(f); },
