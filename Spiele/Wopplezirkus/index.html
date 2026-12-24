@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Wopplezirkus</title>
-<meta name="description" content="Wopplezirkus (Wopple Circus): Stapel wackelnde Artisten, stups sie zurecht oder wirf den Turm absichtlich um. Balancierspiel mit kleinem Zirkusmanager, 50 Vorstellungen in fünf Städten, auf Deutsch und Englisch. Prototyp.">
+<meta name="description" content="Wopplezirkus (Wopple Circus): Stapel wackelnde Artisten, stups sie zurecht oder wirf den Turm absichtlich um. Balancierspiel mit kleinem Zirkusmanager, elf Artisten, 50 Vorstellungen in fünf Städten und ein Rekordzelt mit Endlos-Gala und Freier Manege, auf Deutsch und Englisch. Prototyp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css?v=b87fa4eb">
+<link rel="stylesheet" href="css/style.css?v=b89b5914">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Wopplezirkus"></canvas>
@@ -39,7 +39,7 @@
   </header>
   <div id="field" class="hole"><p id="hint" role="status" hidden></p></div>
   <footer class="dock">
-    <div id="queue"><canvas width="186" height="156" aria-hidden="true"></canvas><span data-t="then">danach</span></div>
+    <button id="queue" data-al="swap"><canvas width="186" height="156" aria-hidden="true"></canvas><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h13l-4-4M19 15H6l4 4"/></svg><b data-t="then">danach</b></span></button>
     <button id="hop" class="main"><b data-t="hop">Hopp!</b><small id="who"></small></button>
   </footer>
 </section>
@@ -47,13 +47,13 @@
 <div id="load" role="status" data-t="load">Das Zelt wird aufgebaut …</div>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/levels.js?v=2d09dba9"></script>
-<script src="js/text.js?v=18baab17"></script>
-<script src="js/sim.js?v=fb40f07c"></script>
+<script src="js/levels.js?v=d1a9c2ca"></script>
+<script src="js/text.js?v=f01ccbc8"></script>
+<script src="js/sim.js?v=56840aa5"></script>
 <script src="js/paint.js?v=e09f8a1b"></script>
-<script src="js/art.js?v=7ec8babc"></script>
+<script src="js/art.js?v=7aa12d0f"></script>
 <script src="js/platform.js?v=b38a48d8"></script>
 <script src="js/sound.js?v=37d37528"></script>
-<script src="js/game.js?v=50d6ec7f"></script>
+<script src="js/game.js?v=2ea1d8be"></script>
 </body>
 </html>

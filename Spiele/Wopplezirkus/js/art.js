@@ -3,7 +3,7 @@
 const Art = (() => {
   const { sheet, finish, rng, TAU } = Paint, el = (x, y, rx, ry = rx) => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
   const RED = [6, 68, 54], GOLD = [44, 82, 62], CREAM = [40, 62, 90], WOOD = [28, 42, 52], WHITE = '#fffdf6', INK = '#3a2a30';
-  const SKIN = { wopp: [208, 58, 64], brumm: [272, 36, 62], kicher: [338, 66, 72], stelz: [36, 84, 62], klebi: [138, 42, 54], schnarch: [188, 40, 60], berta: [38, 40, 90] };
+  const SKIN = { wopp: [208, 58, 64], brumm: [272, 36, 62], kicher: [338, 66, 72], stelz: [36, 84, 62], klebi: [138, 42, 54], schnarch: [188, 40, 60], berta: [38, 40, 90], flutsch: [190, 66, 72], bibber: [74, 44, 64], kuller: [12, 72, 60], zappel: [51, 88, 58] };
   const PAD = 24;
   const star = (x, y, r) => { let s = ''; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - TAU / 4, q = i % 2 ? r * .45 : r; s += `${i ? 'L' : 'M'}${x + Math.cos(a) * q} ${y + Math.sin(a) * q}`; } return s + 'z'; };
   const body = (w, h) => `M${-w * .5} ${-h * .4}C${-w * .53} ${-h * .84} ${-w * .33} ${-h} 0 ${-h}C${w * .33} ${-h} ${w * .53} ${-h * .84} ${w * .5} ${-h * .4}C${w * .47} ${-h * .08} ${w * .26} 0 0 0C${-w * .26} 0 ${-w * .47} ${-h * .08} ${-w * .5} ${-h * .4}Z`;
@@ -27,10 +27,12 @@ const Art = (() => {
     if (mood === 4) b.wash(`M${x - 7 * s} ${m - 2 * s}h${14 * s}q0 ${9 * s} ${-7 * s} ${9 * s}t${-7 * s} ${-9 * s}z`, [355, 60, 40], { line: 1.8 * s });
   }
   function wopple(kind, mood, z) {
-    const K = KINDS[kind], w = K.w, h = K.h, H = SKIN[kind], b = sheet(w + PAD * 2, h + PAD * 2, z, w / 2 + PAD, h + PAD).light(-h, 0), B = body(w, h), P = new Path2D(B);
+    const K = KINDS[kind], w = K.w, h = K.h, H = SKIN[kind], b = sheet(w + PAD * 2, h + PAD * 2, z, w / 2 + PAD, h + PAD).light(-h, 0), B = kind === 'kuller' ? el(0, -h / 2, w / 2, h / 2) : body(w, h), P = new Path2D(B);
     // hair sits behind and to the sides, because somebody has to stand on top
     if (kind === 'kicher') for (const d of [-1, 1]) for (const [x, y, r] of [[.5, .74, 8], [.62, .58, 7], [.42, .9, 6.5]]) b.dot(d * w * x, -h * y, r, [102, 48, 52], { line: 1.6 });
     if (kind === 'stelz') for (const d of [-1, 1]) b.wash(`M${d * w * .34} ${-h * .9}q${d * 14} -7 ${d * 13} 7q${d * -5} 2 ${d * -10} 3z`, [18, 66, 42], { line: 1.6 });
+    if (kind === 'zappel') for (const d of [-1, 1]) b.wash(`M${d * w * .3} ${-h * .92}l${d * 13} -11l${d * -1} 9l${d * 13} -4l${d * -5} 8l${d * 11} 3l${d * -14} 9z`, [14, 74, 50], { line: 1.700 });
+    if (kind === 'flutsch') for (const d of [-1, 1]) b.wash(`M${d * w * .44} ${-h * .62}q${d * 15} -12 ${d * 15} 1q${d * -1} 9 ${d * -15} 8z`, [190, 60, 60], { line: 1.700 });
     if (kind === 'schnarch') { b.wash(`M${w * .1} ${-h * .97}Q${w * .5} ${-h * 1.16} ${w * .62} ${-h * .62}Q${w * .42} ${-h * .72} ${w * .3} ${-h * .7}z`, [232, 44, 62], { line: 1.8 }); b.dot(w * .62, -h * .56, 5, WHITE, { line: 1.600 }); }
     if (kind === 'berta') for (const d of [-1, 1]) { b.wash(`M${d * w * .36} ${-h * .84}q${d * 17} 2 ${d * 15} -19q${d * -3} 8 ${d * -18} 8z`, [42, 34, 76], { line: 1.8 }); b.wash(`M${d * w * .42} ${-h * .7}q${d * 20} -8 ${d * 21} 4q${d * -8} 9 ${d * -20} 5z`, H, { line: 1.8 }); }
     b.wash(B, H, { line: 2.2 });
@@ -38,6 +40,10 @@ const Art = (() => {
       if (kind === 'wopp') { b.wash(`M${-w} ${-h * .4}Q0 ${-h * .26} ${w} ${-h * .4}V9H${-w}z`, WHITE, { line: 1.8, rim: .2 }); for (let i = -4; i < 5; i++) b.wash(`M${i * 13 - 3} ${-h * .42}h6.500l${i * -1.500} ${h * .5}h-6.500z`, RED, { line: 0 }); }
       if (kind === 'brumm') { b.wash(`M${-w} ${-h * .32}L${-w * .3} ${-h * .3}Q0 ${-h * .2} ${w * .28} ${-h * .62}L${w * .46} ${-h * .9}L${w} ${-h}V9H${-w}z`, [38, 72, 58], { line: 1.8 }); const r = rng(5); for (let i = 0; i < 13; i++) { const x = (r() - .5) * w * .9, y = -r() * h * .3 - 2; b.ln(el(x, y, 2.6 + r() * 1.500, 2.1), 1.8, .7); } }
       if (kind === 'kicher') { b.wash(`M${-w} ${-h * .32}Q0 ${-h * .2} ${w} ${-h * .32}V9H${-w}z`, [196, 52, 62], { line: 1.8 }); for (const x of [-15, 0, 15]) b.dot(x, -h * .12, 3.4, GOLD, { line: 1.300 }); }
+      if (kind === 'flutsch') { b.wash(`M${-w} ${-h * .34}Q0 ${-h * .22} ${w} ${-h * .34}V9H${-w}z`, [48, 84, 66], { line: 1.8 }); for (const [x, y, r] of [[-20, .1, 6], [-9, .03, 7], [4, .06, 6], [16, .02, 7], [23, .16, 5]]) b.dot(x, -h * y, r, WHITE, { line: 1.300, rim: .25 }); for (const [x, y] of [[-w * .4, .62], [w * .4, .7]]) b.dot(x, -h * y, 3.200, WHITE, { line: 1, rim: .2 }); }
+      if (kind === 'bibber') { b.wash(`M${-w} ${-h * .3}Q0 ${-h * .2} ${w} ${-h * .3}V9H${-w}z`, [26, 40, 48], { line: 1.8 }); for (let i = -2; i < 3; i++) b.ln(`M${i * 12} ${-h * .28}V6`, 1.300, .5); }
+      if (kind === 'kuller') { b.wash(`M-9 ${-h - 4}Q${w * .16} ${-h / 2} -9 9H${-w}V${-h - 4}z`, CREAM, { line: 1.700 }); b.wash(`M-20 ${-h - 4}Q${-w * .42} ${-h / 2} -20 9H${-w}V${-h - 4}z`, [208, 56, 56], { line: 1.700 }); b.wash(`M18 ${-h - 4}Q${w * .56} ${-h / 2} 18 9H${w}V${-h - 4}z`, GOLD, { line: 1.700 }); }
+      if (kind === 'zappel') { b.wash(`M${-w} ${-h * .28}l8 -7l9 9l9 -9l9 9l9 -9l9 9l9 -9l9 9l9 -9l9 9l9 -9l9 9V9H${-w}z`, [268, 34, 36], { line: 1.8 }); b.wash(`M2 ${-h * .27}l-9 11h6l-3 9l11 -12h-6l4 -8z`, GOLD, { line: 1.300 }); }
       if (kind === 'klebi') { b.wash(`M${-w} ${-h * .3}q7 -5 14 1t14 0t14 -1t14 1t14 0t14 -1t14 1t14 0V9H${-w}z`, [52, 78, 58], { line: 1.8 }); for (const [x, l] of [[-19, 9], [-6, 14], [9, 8], [20, 12]]) b.wash(`M${x - 3.500} ${-h * .5}v${l}q3.500 6 7 0v${-l}z`, [138, 52, 70], { line: 1.300 }); }
       if (kind === 'schnarch') { b.wash(`M${-w} ${-h * .36}Q0 ${-h * .24} ${w} ${-h * .36}V9H${-w}z`, [232, 44, 62], { line: 1.8 }); for (let i = 0; i < 7; i++) b.wash(star((i - 3) * 9 + 2, -h * .14 + (i % 2) * 7 - 3, 3.600), GOLD, { line: .900 }); b.wash(`M${-w * .55} ${-h * .86}Q0 ${-h * 1.02} ${w * .55} ${-h * .86}V${-h * 1.300}H${-w * .55}z`, [232, 44, 62], { line: 1.800 }); }
       if (kind === 'berta') { b.wash(`M${-w * .5} ${-h * .9}Q${-w * .1} ${-h * 1.100} ${-w * .12} ${-h * .62}Q${-w * .3} ${-h * .4} ${-w * .6} ${-h * .55}z`, [20, 36, 38], { line: 1.500 }); b.wash(`M${w * .2} ${-h * .3}Q${w * .36} ${-h * .42} ${w * .6} ${-h * .32}V9H${w * .12}z`, [20, 36, 38], { line: 1.500 }); }
@@ -47,7 +53,8 @@ const Art = (() => {
     b.ln(B, 2.3, 1);
     const fy = kind === 'stelz' ? -h * .75 : kind === 'brumm' ? -h * .66 : -h * .68, s = kind === 'kicher' ? .92 : kind === 'berta' ? 1.250 : 1;
     if (kind === 'berta') { b.dot(0, fy + 17, 22, [350, 52, 80], { ry: 12, line: 2 }); for (const d of [-1, 1]) b.ink(el(d * 12, fy + 11, 2)); }
-    face(b, 0, fy + (kind === 'berta' ? -2 : 0), s, mood);
+    face(b, 0, fy + (kind === 'berta' ? -2 : kind === 'kuller' ? 6 : 0), s, kind === 'bibber' && mood === 0 ? 1 : mood);
+    if (kind === 'bibber') { b.wash(`M${-w * .5} ${-h * .38}Q0 ${-h * .2} ${w * .5} ${-h * .38}v8Q0 ${-h * .04} ${-w * .5} ${-h * .38 + 8}z`, RED, { line: 1.700 }); b.wash(`M${w * .2} ${-h * .25}l9 2l-2 14l-9 -2z`, RED, { line: 1.500 }); b.wash(`M${w * .4} ${-h * .92}q5 7 0 9q-6 -1 0 -9z`, [200, 70, 74], { line: 1.200 }); }
     if (kind === 'berta') { b.wash(`M${-w * .4} ${-h * .3}Q0 ${-h * .1} ${w * .4} ${-h * .3}v6Q0 ${-h * .02} ${-w * .4} ${-h * .3 + 6}z`, RED, { line: 1.600 }); b.wash(`M-8 ${-h * .16}h16l3 11h-22z`, GOLD, { line: 1.800 }); }
     if (kind === 'brumm') b.wash(`M0 ${fy + 7}Q-7 ${fy + 3} -15 ${fy + 9}Q-18 ${fy + 8} -19 ${fy + 4}Q-19 ${fy + 14} -10 ${fy + 13}Q-3 ${fy + 13} 0 ${fy + 9}Q3 ${fy + 13} 10 ${fy + 13}Q19 ${fy + 14} 19 ${fy + 4}Q18 ${fy + 8} 15 ${fy + 9}Q7 ${fy + 3} 0 ${fy + 7}z`, [20, 40, 24], { line: 1.300 });
     if (kind === 'kicher') { b.dot(0, fy + 5, 5.2, RED, { line: 1.7 }); b.wash(Array.from({ length: 7 }, (_, i) => el(-19.500 + i * 6.500, -h * .3 + (3 - Math.abs(3 - i)) * .9, 4.6, 4)).join(''), WHITE, { line: 1.500, rim: .2 }); }
