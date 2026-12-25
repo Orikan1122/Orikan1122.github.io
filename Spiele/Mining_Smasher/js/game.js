@@ -23,7 +23,7 @@
   const kept = {}; const set = (id, v) => { if (kept[id] !== v) { kept[id] = v; $(id).innerHTML = v; return true; } };
   function hud() {
     set('depth', tx('level', S.depth)); if (set('gold', `${icon(Art.coin(2))}${S.gold}`)) { $('gold').setAttribute('aria-label', tx('gold', S.gold)); again($('gold'), 'pop'); }
-    const o = S.ore.map((n, t) => ({ n, t })).filter(e => e.n || e.t === (S.depth < 3 ? 0 : -1)); set('ores', o.map(e => `<span class="chip" role="img" aria-label="${e.n} ${tx('tier')[e.t]}">${icon(Art.ore(e.t, 2))}${e.n}</span>`).join(''));
+    const o = S.ore.map((n, t) => ({ n, t })).filter(e => e.n || e.t === (S.depth < 3 ? 0 : -1)).slice(-3); set('ores', o.map(e => `<span class="chip" role="img" aria-label="${e.n} ${tx('tier')[e.t]}">${icon(Art.ore(e.t, 2))}${e.n}</span>`).join(''));
     const n = $('noise'), q = S.noise / S.loud, full = L.full(S); n.querySelector('s').style.width = (full ? 100 : q * 100) + '%'; n.className = (q > .7 || full ? 'hot' : '') + (full ? ' full' : ''); n.setAttribute('aria-label', tx('noiseOf', Math.round(q * 100)));
     const opt = L.options(S), c = Object.keys(L.UPS).filter(u => L.buyable(S, u)), armed = S.men.some(m => m.w), dig = phase === 'dig', bf = $('bForge'), bs = $('bShop'), bg = $('bGo'); bf.disabled = !dig || !opt.length; bf.className = opt.length && dig ? 'ready' + (!S.made || full ? ' call' : '') : '';
     text(bf, opt.length ? tx('ready', tx('tier')[Math.max(...opt.map(o => o.t))]) : tx('from', L.KIND.schwert.cost)); bs.disabled = !dig || S.tut === 1; $('noise').hidden = S.tut === 1; $('skip').hidden = S.tut !== 1 || !dig; bs.className = c.length && dig ? 'ready' : ''; text(bs, c.length ? tx('afford', c.length) : tx('withGold'));
@@ -38,7 +38,7 @@
     if (S.tut === 2) { if (S.men.length > 1 || dug > 3 || !L.buyable(S, 'men')) S.tut = 3; else return hint(tx('t6'), 99); } if (S.tut === 3) { S.tut = 0; again($('noise'), 'show'); return hint(tx('t7'), 9); }
     if (!S.wins) { if (opt && !S.made) return hint(tx('hForge'), 99); if (full) return hint(tx(armed || !opt ? 'hGo' : 'hSword'), 99); if (!dug) return hint(tx('hDig'), 99); if (dug === 6) return hint(tx('hOre'), 6); if (S.noise > 13 && once('noise', tx('t7'))) return; return; }
     if (full && once('full' + (S.depth < 4 ? S.depth : 9), tx('hFull'))) return; if (S.depth === 2 && dug > 7) once('fass', tx('hBarrel')); if (S.seen.vein && !full && S.depth >= L.VEIN && dug > 1 && once('end', tx('hEnd'))) return; if (hintKey === tx('hVein')) hint('', 0); if (dug) return;
-    if (S.lesson) return hint(tx('hVein'), 99); if (L.boss(S.depth)) hint(tx(S.depth === 5 ? 'hKing' : 'hKing2'), 7); else if (S.depth === 3) once('ruest', tx('hArmour')); 
+    if (S.lesson) return hint(tx('hVein'), 99); if (L.boss(S.depth)) hint(tx(S.depth === 5 ? 'hKing' : 'hKing2'), 7); else if (S.depth === 3) once('ruest', tx('hArmour')); else if (S.depth > L.PURE) once('pure', tx('hPure')); 
   }
 
   // ---- flow
@@ -46,7 +46,7 @@
   function words_() { document.documentElement.lang = Text.lang; for (const e of document.querySelectorAll('[data-t]')) e.textContent = tx(e.dataset.t); for (const e of document.querySelectorAll('[data-l]')) e.setAttribute('aria-label', tx(e.dataset.l)); $('lang').lang = Text.lang === 'de' ? 'en' : 'de'; for (const k in kept) delete kept[k]; }
   function title() { phase = 'title'; F = J = D = null; document.body.dataset.screen = 'title'; $('veil').hidden = true; bits = []; words = []; fly = []; Sound.mood('calm'); words_(); $('play').textContent = tx(had && (S.wins || S.made || S.noise) ? 'resume' : 'play'); $('anew').hidden = !(had && S.wins); layout(); }
   function play() { later(() => { phase = 'dig'; document.body.dataset.screen = 'game'; hud(); layout(); warm(); dug = S.noise ? 1 : 0; hintKey = ''; $('hint').hidden = true; guide(); lastT = performance.now(); }); }
-  function warm() { const th = L.theme(S.depth); top(); mine(S.depth); S.field.forEach(b => b && dark(Art.block(b.k, b.t, b.v, th, zc))); S.men.forEach(m => Art.man(m, zt)); Art.pick(zt); for (let i = 0; i < 3; i++) Art.drop(i, zt); Art.smith(zs); Art.dealer(zs); }
+  function warm() { const th = L.theme(S.depth); Sound.deep(th); top(); mine(S.depth); S.field.forEach(b => b && dark(Art.block(b.k, b.t, b.v, th, zc))); S.men.forEach(m => Art.man(m, zt)); Art.pick(zt); for (let i = 0; i < 3; i++) Art.drop(i, zt); Art.smith(zs); Art.dealer(zs); }
   function sheet(html, k = '') { const s = $('sheet'); s.innerHTML = html; s.dataset.k = k; $('veil').hidden = false; s.scrollTop = 0; s.focus({ preventScroll: true }); }
   const close = () => { $('veil').hidden = true; };
 
@@ -89,8 +89,8 @@
 
   // ---- smithy
   function openForge() {
-    const o = L.options(S); if (phase !== 'dig' || !o.length) return; Sound.play('tap'); if (o.length === 1) return forge(o[0].k, o[0].t);
-    sheet(`<h2>${tx('make')}</h2><div class="pickk">${o.sort((a, b) => b.t - a.t || (a.k < b.k ? 1 : -1)).map(e => `<button data-act="make" data-k="${e.k}" data-t="${e.t}">${icon(Art.item({ k: e.k, t: e.t, c: 2 }, 3))}<b>${tx('kind', e.t, e.k)}</b><small>${L.KIND[e.k].cost} ${tx('tier')[e.t]}${S.wish === e.k ? ', ' + tx('wanted') : ''}</small></button>`).join('')}</div><button class="quiet" data-act="close">${tx('back')}</button>`);
+    const o = L.options(S); if (phase !== 'dig' || !o.length) return; Sound.play('tap'); if (o.length === 1 && !L.scrap(S)) return forge(o[0].k, o[0].t);
+    sheet(`<h2>${tx('make')}</h2><div class="pickk">${o.sort((a, b) => b.t - a.t || (a.k < b.k ? 1 : -1)).map(e => `<button data-act="make" data-k="${e.k}" data-t="${e.t}">${icon(Art.item({ k: e.k, t: e.t, c: 2 }, 3))}<b>${tx('kind', e.t, e.k)}</b><small>${L.KIND[e.k].cost} ${tx('tier')[e.t]}${S.wish === e.k ? ', ' + tx('wanted') : ''}</small></button>`).join('')}</div>${L.scrap(S) ? `<button class="sell" data-act="scrap">${icon(Art.coin(3))}<span><b>${tx('scrap')}</b></span><em>+${L.scrap(S)}</em></button>` : ''}<button class="quiet" data-act="close">${tx('back')}</button>`);
   }
   function forge(k, t) {
     later(() => { phase = 'forge'; close(); document.body.dataset.screen = 'forge'; const n = L.KIND[k].blows; J = { k, t, n, i: 0, t0: 0, res: [], wait: .7, spot: 0, hot: 1, skew: 0, end: 0, late: 0 }; J.im = k === 'schwert' ? Art.blade(t, 2, 4) : Art.item({ k, t, c: 2 }, 4); J.glow = hot(J.im); Art.room(W, H, H * .56, FK(), 1); Art.anvil(2); Art.smith(4); $('forge').querySelector('h2').textContent = tx('kind', t, k); pips(); $('fhint').textContent = tx(S.tut === 1 ? 't3' : 'hRing'); Sound.play('bellow'); nextBlow(); lastT = performance.now(); });
@@ -105,11 +105,11 @@
   function forged() { item = L.forge(S, J.k, J.t, J.res.map(r => r.v)); J.item = item; J.done = item.k === 'schwert' ? Art.blade(item.t, item.c, 4) : Art.item(item, 4); Sound.play('sizzle'); for (let i = 0; i < 18; i++) puff(W / 2 + rnd(-90, 90), H * .56 - 10, rnd(.8, 1.600), '#f4f0ea', 70); save(true); }
   function decide() {
     const it = item, w = it.k === 'schwert', s = L.slot(it.k), p = L.price(S, it), men = S.men.map(m => ({ m, was: m[s] ? m[s].p : 0 })), best = men.reduce((a, e) => it.p - e.was > (a ? it.p - a.was : 0) ? e : a, null), sold = S.sold[it.k] || 0, first = !S.wins && !S.men[0].w;
-    const l = S.tut === 1, who = men.map((e, i) => `<button class="man${e === best ? ' best' : ''}" data-act="equip" data-i="${i}">${icon(Art.face(e.m, 2))}<span><b>${MEN[e.m.i]}</b><small>${tx('stage', e.m.lvl)}, ${e.m[s] ? tx('has', tx('tier')[e.m[s].t]) : tx(w ? 'fist' : 'bare')}</small></span><em class="${it.p > e.was ? 'better' : ''}">${num(e.was)} → ${num(it.p)}</em></button>`).join('');
-    sheet(`<h2>${tx('result')[it.c]}</h2><div class="big">${icon(Art.item(it, 4))}<span>${tx('item', it.c, it.t, it.k)}${stars(it.c)}<strong>+${num(it.p)}</strong>${tx(w ? 'power' : 'life')}</span></div>
+    const l = S.tut === 1, who = men.map((e, i) => `<button class="man${e === best ? ' best' : ''}" data-act="equip" data-i="${i}">${icon(Art.face(e.m, 2))}<span><b>${MEN[e.m.i]}</b><small>${tx('stage', e.m.lvl)}, ${e.m[s] ? tx('has', tx('tier')[e.m[s].t] + (e.m[s].u ? ` +${e.m[s].u}` : '')) : tx(w ? 'fist' : 'bare')}</small></span><em class="${it.p > e.was ? 'better' : ''}">${num(e.was)} → ${num(it.p)}</em></button>`).join('');
+    sheet(`<h2>${tx('result')[it.c]}</h2><div class="big">${icon(Art.item(it, 4))}<span>${tx('item', it.c, it.t, it.k)}${it.u ? ` +${it.u}` : ''}${stars(it.c)}<strong>+${num(it.p)}</strong>${tx(w ? 'power' : 'life')}</span></div>
       ${l ? `<div class="or">${tx('give')}</div>` : `<button class="sell" data-act="sell">${icon(Art.coin(3))}<span><b>${tx('sell')}</b><small>${tx(first ? 'sellFirst' : S.wish === it.k ? 'sellWish' : sold ? 'sellMany' : w ? 'sellS' : 'sellA')}</small></span><em>+${p}</em></button><div class="or">${tx('or')}</div>`}<div class="list">${who}</div>`, 'decide');
   }
-  const num = v => (Math.round(v * 10) / 10).toString();
+  const num = v => (v < 100 ? Math.round(v * 10) / 10 : Math.round(v)).toString();
   function back() { phase = 'dig'; J = item = null; close(); document.body.dataset.screen = 'game'; layout(); bits = []; words = []; hud(); hintKey = ''; $('hint').hidden = true; guide(); save(true); }
 
   // ---- shop
@@ -143,11 +143,14 @@
     let m = null; bd = 1e9; for (const u of L.alive(F.foes)) { const cy = floor() - (u.B.air ? u.y : u.B.boss ? 60 : 22) * kt, q = Math.hypot((px - fx(u.x)) / (u.B.boss ? 1.500 : 1), py - cy); if (q < 46 * kt && q < bd) { bd = q; m = u; } } if (m) { if (L.poke(F, m)) { blows.push({ x: px, y: py, t: 0 }); Sound.play('dig'); } return; }
     for (const u of F.men) if (Math.hypot(px - fx(u.x), py - floor() + 40 * kt) < 30 * kt) { u.hopT = T; Sound.play('tick'); return; }
   }
-  function won() { if (phase !== 'fight') return; const d = S.depth, men = F.men, old = S.field, gold = F.gold, r = L.win(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('win'); Platform.score(S.best - 1); save(true); hudGold(); hint('', 0);
+  // A video by choice. The way on is always there without it.
+  let deal = null; const treat = (act, label, plus) => !Platform.canReward() || S.wins < 3 ? '' : `<button class="treat" data-act="${act}"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg><span>${tx(label)}</span>${plus ? `<em>+${plus}</em>` : ''}</button>`;
+  async function watch(b, id, give) { const d = deal; if (!d || d.busy) return; d.busy = true; $('sheet').querySelectorAll('button').forEach(e => { e.disabled = true; }); const ok = await Platform.reward(id); if (ok) { give(d); save(true); hud(); Sound.play('coin'); } deal = null; const p = document.createElement('p'); p.className = 'got'; p.textContent = ok ? d.thanks : tx('adNone'); if (b.isConnected) b.replaceWith(p); $('sheet').querySelectorAll('button').forEach(e => { e.disabled = false; }); }
+  function won() { if (phase !== 'fight') return; const d = S.depth, men = F.men, old = S.field, gold = F.gold, r = L.win(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('win'); save(true); Platform.score(S.best - 1); hudGold(); hint('', 0);
     const rows = [`<span>${icon(Art.coin(2))}+${tx('gold', r.gold)}</span>`, ...r.up.map(m => `<span>${icon(Art.face(m, 2))}${tx('up', MEN[m.i], m.lvl)}</span>`), ...r.kinds.map(k => `<span>${icon(Art.item({ k, t: 0, c: 2 }, 2))}${tx('newKind')}</span>`), ...r.news.map(u => `<span>${icon({ men: Art.face({ i: 1, a: null }, 2), forge: Art.item({ k: 'schwert', t: 1, c: 3 }, 2), drop: Art.drop(0, 2), kumpel: Art.cart(5, 0, 2), pick: Art.pick(2) }[u])}${tx('newUp', tx('ups')[u])}</span>`)], ko = men.filter(u => u.hp <= 0).length;
-    if (S.depth === L.VEIN && !S.seen.vein) rows.push(`<span>${icon(Art.vein(1, 0, 3))}${tx('newVein')}</span>`); if (L.theme(S.depth) !== L.theme(d)) rows.push(`<span>${icon(Art.ore(L.theme(S.depth), 2))}${tx('rock')}</span>`);
-    sheet(`<h2>${S.wins === 1 ? tx('firstDone') : L.boss(d) ? tx('kingDone') : tx('done', d)}</h2><div class="gains">${rows.join('')}</div>${ko ? `<p>${tx('hurt', ko)}</p>` : ''}<button class="main" data-act="deeper">${tx('deeper')}</button>`); }
-  function lost() { if (phase !== 'fight') return; const d = S.depth, old = S.field, r = L.lose(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('lose'); save(true); hudGold(); hint('', 0); sheet(`<h2>${tx('overrun')}</h2><p>${tx('took', r.gold, r.ore)}</p><p>${tx(S.men.some(m => !m.w) ? 'tipSword' : S.best > 2 && S.men.some(m => !m.a) ? 'tipArmour' : 'tipDrop')}</p><button class="main" data-act="deeper">${tx('again')}</button>`); }
+    if (S.depth === L.VEIN && !S.seen.vein) rows.push(`<span>${icon(Art.vein(1, 0, 3))}${tx('newVein')}</span>`); if (L.topOre(S.depth) > L.topOre(d)) rows.push(`<span>${icon(Art.ore(L.topOre(S.depth), 2))}${tx('newOre', tx('tier')[L.topOre(S.depth)])}</span>`); if (L.theme(S.depth) !== L.theme(d)) rows.push(`<span>${icon(Art.block('stein', undefined, 0, L.theme(S.depth), 2))}${tx('rock')}</span>`);
+    sheet(`<h2>${S.wins === 1 ? tx('firstDone') : L.boss(d) ? tx('kingDone') : tx('done', d)}</h2><div class="gains">${rows.join('')}</div>${ko ? `<p>${tx('hurt', ko)}</p>` : ''}${treat('double', 'adGold', r.gold)}<button class="main" data-act="deeper">${tx('deeper')}</button>`); deal = { gold: r.gold, thanks: tx('adThanks', r.gold) }; }
+  function lost() { if (phase !== 'fight') return; const d = S.depth, old = S.field, r = L.lose(S, F); phase = 'sheet'; D = { old, d }; Sound.mood('calm'); Sound.play('lose'); save(true); hudGold(); hint('', 0); sheet(`<h2>${tx('overrun')}</h2><p>${tx('took', r.gold, r.ore)} ${tx('tired')}</p><p>${tx(S.men.some(m => !m.w) ? 'tipSword' : S.best > 2 && S.men.some(m => !m.a) ? 'tipArmour' : 'tipDrop')}</p>${r.gold || r.ore ? treat('loot', 'adLoot', 0) : ''}<button class="main" data-act="deeper">${tx('again')}</button>`); deal = { gold: r.gold, list: r.list, thanks: tx('adLootOk') }; }
   const hudGold = () => hud();
   function deeper() { close(); later(() => { warm(); mine(D.d); D.t = 0; F = null; phase = 'sink'; bits = []; words = []; Sound.play('rumble'); hud(); lastT = performance.now(); }); }
 
@@ -192,9 +195,11 @@
     Figur.draw(g, Art.smith(zs), { x: P.ax - 27 * k, y: G + 2 * k, k: .62 * k, t: T, arm: idle ? arm : .4, tool: Art.hammer(zs), lean: .05 });
     if (S.ore.some((n, t) => n >= 3) && phase === 'dig') { g.globalAlpha = .6 + Math.sin(T * 6) * .35; const s = hot(Art.item({ k: 'schwert', t: 0, c: 1 }, 2)); put(g, s, P.ax - 16 * k, G - 30 * k, Math.PI / 2, .6 * k, .6 * k); g.globalAlpha = 1; }
     Figur.draw(g, Art.dealer(zs), { x: P.R, y: G - 1 * k, k: .62 * k, d: -1, t: T + 2, arm: .4 }); put(g, Art.counter(zs * 1.250), P.R, G + 3 * k, 0, .92 * k, .92 * k); put(g, Art.awning(1, zs * 1.250), P.R, G - 56 * k, 0, .92 * k, .92 * k);
-    if (phase !== 'title' && S.best > 2) { const x = P.R - 2 * k, yy = Math.max(y + 24, G - 104 * k); bubble(x, yy, 74, 34, P.R, G - 84 * k); put(g, Art.item({ k: S.wish, t: Math.min(3, L.theme(S.depth)), c: 2 }, 2), x - 17, yy + (S.wish === 'schwert' ? 7 : 0), S.wish === 'schwert' ? .5 : 0, .52, .52); g.fillStyle = '#453026'; g.font = '21px "Caveat Brush",cursive'; g.textAlign = 'center'; g.fillText('×1.5', x + 14, yy + 7); }
+    if (phase !== 'title' && S.best > 2) { const w = wishAt(P, y); bubble(w.x, w.y, w.w, w.h, P.R - 22 * k, G - 40 * k); const q = w.h / 34; put(g, Art.item({ k: S.wish, t: L.theme(S.depth), c: 2 }, 2), w.x - 17 * q, w.y + (S.wish === 'schwert' ? 7 * q : 0), S.wish === 'schwert' ? .5 : 0, .52 * q, .52 * q); g.fillStyle = '#453026'; g.font = `${21 * q}px "Caveat Brush",cursive`; g.textAlign = 'center'; g.fillText('×1.5', w.x + 14 * q, w.y + 7 * q); }
   }
-  function bubble(x, y, w, h, tx, ty) { g.beginPath(); g.moveTo(x - 7, y + h / 2 - 2); g.lineTo(tx, Math.max(ty, y + h / 2 + 8)); g.lineTo(x + 8, y + h / 2 - 2); g.closePath(); g.fillStyle = '#fffaf0'; g.strokeStyle = '#453026'; g.lineWidth = 2; g.fill(); g.stroke(); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 12); g.fill(); g.stroke(); g.fillRect(x - 6, y + h / 2 - 3, 13, 4); }
+  // free meadow between the smithy and the stall. The hint above never reaches down here.
+  function wishAt(P, y) { const k = P.k, l = P.hx + 66 * k, r = P.R - 50 * k, G = y + P.G, h = clamp((G - y) * .3, 24, 34); const w = Math.min(74 * h / 34, Math.max(60, r - l - 4)); return { x: Math.max((l + r) / 2, r - w / 2 - 14 * k), y: G - h / 2 - 2 * k, w, h }; }
+  function bubble(x, y, w, h, tx, ty) { g.lineJoin = 'round'; g.fillStyle = '#fffaf0'; g.strokeStyle = '#453026'; g.lineWidth = 2; const a = x + w / 2, y1 = clamp(ty, y - h / 2 + 9, y + h / 2 - 9), t = Math.min(tx, a + 13); g.beginPath(); g.moveTo(a - 3, y1 - 6); g.lineTo(t, y1 - 2); g.lineTo(a - 3, y1 + 6); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 11); g.fill(); g.stroke(); g.fillRect(a - 4, y1 - 4.500, 5, 9); }
   function bar(x, y, w, v, c) { g.fillStyle = '#3a2420'; g.beginPath(); g.roundRect(x - w / 2 - 2, y - 2, w + 4, 9, 4); g.fill(); g.fillStyle = '#e8dcc8'; g.fillRect(x - w / 2, y, w, 5); g.fillStyle = c; g.fillRect(x - w / 2, y, w * clamp(v, 0, 1), 5); }
   // the tunnel with everybody in it
   function shadow(x, y, w) { g.fillStyle = 'rgba(30,16,22,.28)'; g.beginPath(); g.ellipse(x, y, w, w * .2, 0, 0, TAU); g.fill(); }
@@ -270,7 +275,7 @@
 
   // ---- input
   cv.addEventListener('pointerdown', e => {
-    e.preventDefault(); Sound.wake(); if (!$('veil').hidden) return; const x = e.clientX, y = e.clientY; if (phase === 'forge') return strike(); if (phase === 'fight' && F && !F.over) return tapFight(x, y); if (phase !== 'dig') return;
+    e.preventDefault(); if (Platform.paused) return; Sound.wake(); if (!$('veil').hidden) return; const x = e.clientX, y = e.clientY; if (phase === 'forge') return strike(); if (phase === 'fight' && F && !F.over) return tapFight(x, y); if (phase !== 'dig') return;
     if (y >= Y.c) return V || grab(x, y, e.pointerId) ? undefined : tapField(x, y); if (y < Y.b) { const P = top(); if (Math.abs(x - P.hx) < 66 * P.k) { if (L.options(S).length) openForge(); else say(tx('moreOre'), P.hx, Y.a + 60 * P.k, 23); } else if (Math.abs(x - P.R) < 56 * P.k) say(tx(S.best > 2 ? S.wish === 'schwert' ? 'wantS' : 'wantA' : 'always'), P.R - 30, Y.a + 60 * P.k, 22, '#fff4d6', 1.600); return; }
     order().forEach((m, i) => { if (Math.abs(x - fx(134 - i * 33)) < 16 * kt) { m.hopT = T; Sound.play('boing'); say(tx('chat')[Math.floor(Math.random() * 4)], fx(134 - i * 33) + 20, Y.b + 46 * kt, 21); } });
   });
@@ -278,25 +283,29 @@
   cv.addEventListener('pointerup', e => { if (V && e.pointerId === V.id) { drag(e.clientX, e.clientY); release(); } }); cv.addEventListener('pointercancel', () => { V = null; });
   addEventListener('keydown', e => { if (phase === 'forge' && (e.key === ' ' || e.key === 'Enter') && $('veil').hidden) { e.preventDefault(); strike(); } });
   $('play').onclick = () => { Sound.wake(); Sound.play('go'); play(); }; $('anew').onclick = () => { Sound.wake(); sheet(`<h2>${tx('resetQ')}</h2><p>${tx('resetT')}</p><div class="two"><button data-act="close">${tx('keep')}</button><button data-act="reset">${tx('reset')}</button></div>`); };
-  $('lang').onclick = () => { Sound.wake(); Sound.play('tap'); S.lang = Text.lang === 'de' ? 'en' : 'de'; Text.set(S.lang); Platform.save(S); title(); };
-  $('skip').onclick = () => { if (phase !== 'dig' || S.tut !== 1) return; Sound.play('tap'); S.tut = 0; S.ore = [0, 0, 0, 0]; S.made = 0; L.dig(S); dug = 0; hintKey = ''; warm(); hud(); guide(); save(true); };
+  $('lang').onclick = () => { Sound.wake(); Sound.play('tap'); Text.set(Text.lang === 'de' ? 'en' : 'de'); Platform.keepLanguage(Text.lang); title(); };
+  $('skip').onclick = () => { if (phase !== 'dig' || S.tut !== 1) return; Sound.play('tap'); S.tut = 0; S.ore = L.TIER.map(() => 0); S.made = 0; L.dig(S); dug = 0; hintKey = ''; warm(); hud(); guide(); save(true); };
   $('home').onclick = () => { if (phase === 'dig') { Sound.play('tap'); save(true); title(); } }; $('bForge').onclick = () => { Sound.wake(); openForge(); }; $('bShop').onclick = () => { Sound.wake(); Sound.play('tap'); shop(); }; $('bGo').onclick = () => { Sound.wake(); if (phase === 'dig') start(); };
   const SND = on => `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z" fill="currentColor"/>${on ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; $('snd').innerHTML = SND(true); $('snd').onclick = () => { Sound.wake(); const on = Sound.toggle(); $('snd').innerHTML = SND(on); $('snd').setAttribute('aria-pressed', on); };
   $('sheet').addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act;
-    if (a === 'close') { Sound.play('tap'); close(); hud(); guide(); } if (a === 'make') forge(b.dataset.k, +b.dataset.t); if (a === 'deeper') { Sound.play('go'); Platform.breakAd().then(deeper); }
+    if (a === 'close') { Sound.play('tap'); close(); hud(); guide(); } if (a === 'make') forge(b.dataset.k, +b.dataset.t); if (a === 'double') watch(b, 'double-gold-after-win', d => { S.gold += d.gold; }); if (a === 'loot') watch(b, 'loot-back-after-defeat', d => { S.gold += d.gold; d.list.forEach((n, i) => { S.ore[i] += n; }); });
+    if (a === 'deeper') { deal = null; Sound.play('go'); Platform.breakAd().then(deeper); }
+    if (a === 'scrap') { L.sellScrap(S); Sound.play('coin'); save(true); hud(); openForge(); return; }
     if (a === 'sell') { const n = L.sell(S, item); Sound.play('coin'); back(); say('+' + tx('gold', n), W * .7, Y.a + 70, 30, '#ffd84f', 1.300); const P = top(); for (let i = 0; i < 6; i++) fly.push({ s: Art.coin(2), x: P.R + rnd(-20, 20), y: Y.a + P.G - 30 + rnd(-8, 8), to: 'gold', t: -i * .06, k: .7 }); }
     if (a === 'equip') { const m = S.men[+b.dataset.i], n = L.equip(S, m, item); Sound.play('anvil'); back(); Art.man(m, zt); m.hopT = T; const i = order().indexOf(m); say(n ? tx('oldFor', n) : tx('isReady', MEN[m.i]), fx(134 - i * 33) + 40, Y.b + 40 * kt, 24, '#ffe27a', 1.500); }
     if (a === 'buy') { const u = b.dataset.u; if (L.buy(S, u)) { Sound.play(u === 'men' ? 'cheer' : 'combo'); save(true); hud(); shop(); if (u === 'men') Art.man(S.men[S.men.length - 1], zt); } }
-    if (a === 'reset') { const l = S.lang; S = L.fresh(); if (l) S.lang = l; had = false; Platform.save(S); title(); }
+    if (a === 'reset') { S = L.fresh(); had = false; Platform.save(S); title(); }
   });
   addEventListener('resize', () => { clearTimeout(addEventListener.t); addEventListener.t = setTimeout(() => { layout(); if (phase !== 'title') hud(); }, 120); });
-  addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (had) Platform.save(S); Sound.pause(); } else { Sound.resume(); lastT = performance.now(); } }); Platform.pause(() => { Platform.save(S); Sound.pause(); }); Platform.resume(() => { Sound.resume(); lastT = performance.now(); }); Sound.allow(Platform.audio()); Platform.onAudio(v => Sound.allow(v));
+  addEventListener('contextmenu', e => e.preventDefault()); if (!Platform.real) document.addEventListener('visibilitychange', () => { if (document.hidden) { if (had) Platform.save(S); Sound.pause(); } else { Sound.resume(); lastT = performance.now(); } }); Platform.pause(() => { if (had) Platform.save(S); Sound.pause(); }); Platform.resume(() => { Sound.resume(); lastT = performance.now(); }); Sound.allow(Platform.audio()); Platform.onAudio(v => Sound.allow(v));
 
   (async () => {
-    const s = await Platform.load(); if (s && s.lang) S.lang = s.lang; if (s && s.v === 1 && (s.wins || s.tut !== undefined) && Array.isArray(s.field) && s.field.length === L.COLS * L.ROWS && s.men && s.men.length) { S = { ...S, ...s, tut: s.tut || 0 }; S.field.forEach(b => b && delete b.hitT); S.men.forEach(m => delete m.hopT); had = true; } try { await Promise.race([Promise.all([document.fonts.load('30px "Caveat Brush"'), document.fonts.load('18px "Patrick Hand"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* fallback fonts */ }
-    Text.set(S.lang || await Platform.language() || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en')); $('finger').src = Art.url(Art.hand(3)); title(); lastT = performance.now(); requestAnimationFrame(t => { Platform.firstFrame(); frame(t); Platform.ready(); });
+    // the loading screen stands in the page itself, so YouTube can be told at once
+    await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); Platform.firstFrame(); $('snd').hidden = $('lang').hidden = Platform.real;
+    const s = await Platform.load(); if (s && s.lang) { Platform.keepLanguage(s.lang); delete s.lang; } if (s && s.v === 1 && (s.wins || s.tut !== undefined) && Array.isArray(s.field) && s.field.length === L.COLS * L.ROWS && s.men && s.men.length) { S = { ...S, ...s, tut: s.tut || 0, ore: L.TIER.map((_, i) => (s.ore && s.ore[i]) || 0) }; S.field.forEach(b => b && delete b.hitT); S.men.forEach(m => delete m.hopT); had = true; } try { await Promise.race([Promise.all([document.fonts.load('30px "Caveat Brush"'), document.fonts.load('18px "Patrick Hand"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* fallback fonts */ }
+    Text.set(await Platform.language() || ((navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en')); $('finger').src = Art.url(Art.hand(3)); title(); lastT = performance.now(); requestAnimationFrame(t => { frame(t); $('boot').remove(); requestAnimationFrame(() => Platform.ready()); });
   })();
   // for tests only
-  if (location.hash === '#test') window.Test = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get J() { return J; }, get phase() { return phase; }, L, where, mid, get V() { return V; }, hud, layout, warm, Y, get cell() { return cell; }, get bx() { return bx; }, fx, floor };
+  if (location.hash === '#test') window.Test = { get S() { return S; }, set S(v) { S = v; }, get F() { return F; }, get J() { return J; }, get phase() { return phase; }, L, where, mid, wish: () => { const P = top(), w = wishAt(P, Y.a); return [w.x - w.w / 2, w.y - w.h / 2, w.x + w.w / 2, w.y + w.h / 2]; }, get V() { return V; }, hud, layout, warm, Y, get cell() { return cell; }, get bx() { return bx; }, fx, floor };
 }

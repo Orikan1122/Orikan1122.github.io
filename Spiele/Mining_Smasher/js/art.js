@@ -3,13 +3,17 @@
    A block is 40 units wide. Monsters look to the left, their origin is on the ground (the bat's in its middle). */
 const Art = (() => {
   const { sheet, finish, canvas, rng } = Paint, { flat, part, keep, put, oval, shine, WOOD, LEATHER, RED } = Figur, TAU = Math.PI * 2;
-  const METAL = [[19, 64, 53], [214, 12, 54], [205, 26, 84], [252, 56, 72]], GOLD = [44, 80, 58], STEEL = [208, 24, 76], IRON = [214, 9, 50], CREAM = [44, 40, 93], GEM = [326, 62, 62];
+  const METAL = [[19, 64, 53], [214, 12, 54], [205, 26, 84], [252, 56, 72], [46, 94, 60], [186, 78, 50], [232, 42, 34]], GOLD = [44, 80, 58], STEEL = [208, 24, 76], IRON = [214, 9, 50], CREAM = [44, 40, 93], GEM = [326, 62, 62];
   // rock: earth, stone, the dark behind it
-  const THEME = [{ e: [27, 40, 47], s: [24, 14, 55], d: [24, 26, 24] }, { e: [20, 24, 41], s: [212, 13, 55], d: [226, 18, 24] }, { e: [172, 18, 40], s: [184, 16, 60], d: [190, 26, 22] }, { e: [262, 22, 42], s: [246, 18, 60], d: [256, 30, 22] }];
+  const THEME = [{ e: [27, 40, 47], s: [24, 14, 55], d: [24, 26, 24] }, { e: [20, 24, 41], s: [212, 13, 55], d: [226, 18, 24] }, { e: [172, 18, 40], s: [184, 16, 60], d: [190, 26, 22] }, { e: [262, 22, 42], s: [246, 18, 60], d: [256, 30, 22] },
+    // glowing, stormy, starry
+    { e: [12, 44, 38], s: [16, 22, 50], d: [6, 42, 20] }, { e: [206, 34, 33], s: [214, 12, 48], d: [212, 40, 18] }, { e: [300, 20, 32], s: [318, 15, 50], d: [280, 34, 14] }];
+  // the starry metal carries little stars
+  const STARRY = METAL[6], twinkle = (b, M, L) => { if (M === STARRY) for (const [x, y, q] of L) b.lift(`M${x} ${y - q} L${x + q * .3} ${y - q * .3} L${x + q} ${y} L${x + q * .3} ${y + q * .3} L${x} ${y + q} L${x - q * .3} ${y + q * .3} L${x - q} ${y} L${x - q * .3} ${y - q * .3} Z`, .95); };
 
   // ---- blocks: origin in the middle
   const EDGE = ['M-19 -15 Q-18 -19.5 -13 -19 L12 -19.6 Q19 -19.500 19.400 -13 L19 13 Q19.500 19 13 19.200 L-12 19.500 Q-19 19 -19.300 13 Z', 'M-19.400 -12 Q-19 -19 -12 -19.300 L14 -19 Q19.500 -18.500 19 -12 L19.500 14 Q18.500 19.600 12 19 L-14 19.300 Q-19.500 18.500 -19 12 Z', 'M-19 -14 Q-19.500 -18.500 -14 -19.500 L13 -19 Q18.500 -19.500 19.300 -14 L18.800 12 Q19.600 18.500 14 19.500 L-13 19 Q-18.500 19.500 -19.500 14 Z'];
-  const nugget = (b, x, y, r, H, a = 0) => { b.tf(x, y, a, 1, 1, () => { b.light(-r, r).wash(`M${-r} ${r * .3} L${-r * .7} ${-r * .7} L${r * .1} ${-r} L${r * .9} ${-r * .5} L${r} ${r * .4} L${r * .2} ${r} Z`, H, { line: 1.500 }).lift(`M${-r * .5} ${-r * .45} L${r * .1} ${-r * .75} L${r * .3} ${-r * .3} L${-r * .3} ${-r * .05} Z`, .6).ln(`M${-r * .3} ${-r * .05} L${r * .2} ${r} M${r * .3} ${-r * .3} L${r} ${r * .4}`, 1, .4); }); };
+  const nugget = (b, x, y, r, H, a = 0) => { b.tf(x, y, a, 1, 1, () => { b.light(-r, r).wash(`M${-r} ${r * .3} L${-r * .7} ${-r * .7} L${r * .1} ${-r} L${r * .9} ${-r * .5} L${r} ${r * .4} L${r * .2} ${r} Z`, H, { line: 1.500 }).lift(`M${-r * .5} ${-r * .45} L${r * .1} ${-r * .75} L${r * .3} ${-r * .3} L${-r * .3} ${-r * .05} Z`, .6).ln(`M${-r * .3} ${-r * .05} L${r * .2} ${r} M${r * .3} ${-r * .3} L${r} ${r * .4}`, 1, .4); twinkle(b, H, [[-r * .35, r * .1, r * .34], [r * .45, r * .1, r * .26], [r * .1, -r * .6, r * .22]]); }); };
   const crystal = (b, x, y, h, w, a, H) => b.tf(x, y, a, 1, 1, () => b.light(-h, 0).wash(`M${-w} 0 L${-w} ${-h * .66} L0 ${-h} L${w} ${-h * .66} L${w} 0 Z`, H, { line: 1.500 }).lift(`M${-w * .7} ${-h * .1} V${-h * .62} L${-w * .1} ${-h * .84} V${-h * .1} Z`, .5).ln(`M0 ${-h} V0`, 1, .35));
   const block = (k, t, v, th, z) => keep(['block', k, t, v, th, z].join(), () => flat0(z, 46, 46, 23, 23, 5 + v * 7 + (t || 0), b => {
     const T = THEME[th], r = rng(17 + v * 31), hard = k === 'stein' || k === 'erz' || k === 'gem', H = hard ? T.s : T.e; b.light(-22, 22).wash(EDGE[v], k === 'erz' || k === 'gem' ? [H[0], H[1], H[2] - 9] : H, { line: 1.900 }).shade('M-20 12 Q0 16 20 10 V20 H-20 Z', .3).lift('M-16 -16.500 H13 V-14 H-16 Z', .16);
@@ -43,6 +47,7 @@ const Art = (() => {
     const M = METAL[t], w = [3.200, 3.200, 4, 4.800][c], l = [33, 35, 38, 42][c]; b.light(-l, 8);
     if (c === 0) b.wash('M-3 -6 L-5.500 -14 L1 -19 L-4 -26 L3 -35 L4.500 -26 L6 -18 L.5 -13 L3.200 -6 Z', M).ln('M-1 -8 L-2 -14 L3.500 -19 L0 -26 L3 -32', 1, .5);
     else b.wash(`M${-w} -6 L${-w * .85} ${-l + 6} L0 ${-l} L${w * .85} ${-l + 6} L${w} -6 Z`, M).shade(`M0 -6 V${-l} L${w * .85} ${-l + 6} L${w} -6 Z`, .24).ln(`M0 -8 V${-l + 7}`, 1, .5).lift(`M${-w * .7} -8 L${-w * .6} ${-l + 7} h1.200 L${-w * .25} -8 Z`, .6);
+    if (c) twinkle(b, M, [[0, -l * .34, 2.200], [-.6, -l * .58, 1.700], [.5, -l * .8, 1.500]]);
     const G = c > 2 ? GOLD : c > 1 ? IRON : WOOD, g = [7, 7.500, 8.500, 10][c]; b.wash('M-1.800 -6 H1.800 V7 H-1.800 Z', LEATHER, { line: 1.100 }).wash(c > 2 ? `M${-g} -11 Q-4 -6 0 -8 Q4 -6 ${g} -11 L${g} -6 Q0 -1 ${-g} -6 Z` : `M${-g} -8.500 H${g} V-4.500 H${-g} Z`, G, { line: 1.200 }).dot(0, 8.500, c > 2 ? 3 : 2.300, c > 2 ? GEM : G, { line: 1.100 });
   }
   const blade = (t, c, z) => keep(['sw', t, c, z].join(), () => part(z, 48, 76, 24, 54, 60 + t, b => sword(b, t, c), c ? .7 : 1));
@@ -50,6 +55,7 @@ const Art = (() => {
   function plate(b, t, c) {
     const M = METAL[t]; b.light(-24, 24); if (c === 0) b.wash('M-19 -17 Q-9 -10 -2 -14 Q9 -9 17 -19 Q24 -2 15 14 Q4 23 -9 17 Q-24 12 -20 -3 Z', M).shade('M-19 -17 Q-26 0 -9 17 L-4 12 Q-15 0 -10 -13 Z', .3).ln('M-6 -8 q5 4 2 9 q-4 5 2 10 M8 -6 l4 5 l-5 4', 1.400, .6);
     else b.wash('M-17 -21 Q-9 -15 0 -15 Q9 -15 17 -21 Q25 -14 20 -3 Q20 12 12 21 Q0 26 -12 21 Q-20 12 -20 -3 Q-25 -14 -17 -21 Z', M).shade('M-17 -21 Q-25 -14 -20 -3 Q-20 12 -12 21 L-5 23 Q-14 4 -10 -17 Z', .28).lift('M8 -12 q6 8 4 22 h-4 q2 -12 -1 -21 Z', .45).ln('M0 -15 V23 M-19 8 Q0 15 19 8', 1.200, .5);
+    twinkle(b, M, [[-9, -4, 3], [8, 4, 3.400], [-4, 12, 2.400], [11, -9, 2.200]]);
     if (c > 1) for (const [x, y] of [[-14, -14], [14, -14], [-15, 5], [15, 5], [-8, 18], [8, 18]]) b.dot(x, y, 1.500, STEEL, { line: 1 }); if (c > 2) b.wash('M0 -10 L6 -3 L0 7 L-6 -3 Z', GEM, { line: 1.400 }).ln('M-17 -21 Q-9 -13 0 -13 Q9 -13 17 -21', 2.200, .9);
   }
   const item = (it, z) => it.k === 'schwert' ? keep(['isw', it.t, it.c, z].join(), () => flat(z, 48, 76, 24, 54, 60 + it.t, b => sword(b, it.t, it.c), it.c ? .7 : 1)) : keep(['iar', it.t, it.c, z].join(), () => flat(z, 64, 64, 32, 32, 70 + it.t, b => plate(b, it.t, it.c)));
@@ -57,7 +63,7 @@ const Art = (() => {
   // ---- monsters
   const eye = (b, x, y, r, px, big) => { b.dot(x, y, r, CREAM, { line: 1.500 }); b.ink(oval(x + (px || -1), y + .4, big ? r * .3 : r * .45)); shine(b, x + (px || -1) + r * .16, y - r * .2, r * .16); };
   const cross = (b, x, y, r) => b.ln(`M${x - r} ${y - r} l${2 * r} ${2 * r} M${x + r} ${y - r} l${-2 * r} ${2 * r}`, 2, 1);
-  const SHELL = [[272, 20, 46], [350, 34, 46], [170, 34, 38], [230, 38, 48]];
+  const SHELL = [[272, 20, 46], [350, 34, 46], [170, 34, 38], [230, 38, 48], [8, 56, 44], [200, 50, 40], [290, 34, 38]];
   const assel = (t, ex, leg, z) => keep(['assel', t, ex, leg, z].join(), () => flat(z, 88, 60, 46, 50, 80 + t, b => {
     const C = SHELL[t]; for (let i = 0; i < 6; i++) { const x = -20 + i * 8.500, q = (i + leg) % 2 ? 3 : -3; b.ln(`M${x} -6 l${q} 6`, 2.600, .95); }
     b.light(-34, -4).wash('M-26 -5 Q-31 -20 -16 -29 Q2 -38 20 -28 Q34 -18 30 -5 Q2 0 -26 -5 Z', C).shade('M-26 -5 Q2 0 30 -5 L31 -13 Q4 -8 -27 -13 Z', .28).ln('M-13 -31 Q-19 -16 -13 -4 M-2 -34 Q-7 -17 -2 -2.500 M10 -33 Q7 -16 9 -3 M20 -28 Q19 -14 20 -4', 1.500, .7).lift('M-10 -28 q3 -2 6 -2 l-2 7 q-4 0 -5 1 Z M2 -31 q4 0 6 1 l-1 6 q-4 -1 -6 0 Z M13 -29 q3 1 5 3 l-1 5 q-2 -2 -5 -2 Z', .4);
@@ -65,7 +71,7 @@ const Art = (() => {
     if (ex === 'ko') { cross(b, -34, -16, 2.600); cross(b, -25, -17, 2.600); b.ln('M-34 -7 q3 -3 6 0 q2 2 4 0', 1.700, 1); } else { eye(b, -34, -16, 4.600, -1, ex === 'oh'); eye(b, -25, -17, 4.600, -1, ex === 'oh'); if (ex === 'oh') b.wash(oval(-31, -7, 3, 2.800), [350, 46, 30], { line: 1.300 }); else b.ln('M-39 -22 l6 2 M-21 -23 l-5 2.500', 1.900, .95).ln('M-35 -8.500 q4 3 9 0', 1.700, 1).wash('M-34 -8 l1.500 3.500 l1.700 -3 Z', CREAM, { line: 1 }); }
   }));
   const bat = (t, ex, up, z) => keep(['bat', t, ex, up, z].join(), () => flat(z, 100, 70, 50, 36, 90 + t, b => {
-    const C = [[286, 26, 40], [214, 26, 38], [340, 32, 40], [190, 34, 36]][t], M = [C[0], C[1] + 4, C[2] + 14]; for (const s of [-1, 1]) b.light(-28, 14).wash(up ? `M${s * 8} -4 Q${s * 20} -32 ${s * 44} -28 Q${s * 38} -20 ${s * 40} -10 Q${s * 31} -14 ${s * 27} -2 Q${s * 19} -5 ${s * 9} 8 Z` : `M${s * 8} -6 Q${s * 26} -18 ${s * 45} 4 Q${s * 38} 4 ${s * 36} 16 Q${s * 28} 8 ${s * 22} 16 Q${s * 16} 8 ${s * 8} 8 Z`, M).ln(up ? `M${s * 9} 0 Q${s * 24} -18 ${s * 44} -28 M${s * 27} -2 L${s * 25} -19` : `M${s * 9} -1 Q${s * 26} -8 ${s * 45} 4 M${s * 22} 16 L${s * 24} -7`, 1.400, .6);
+    const C = [[286, 26, 40], [214, 26, 38], [340, 32, 40], [190, 34, 36], [16, 48, 36], [44, 60, 42], [318, 40, 38]][t], M = [C[0], C[1] + 4, C[2] + 14]; for (const s of [-1, 1]) b.light(-28, 14).wash(up ? `M${s * 8} -4 Q${s * 20} -32 ${s * 44} -28 Q${s * 38} -20 ${s * 40} -10 Q${s * 31} -14 ${s * 27} -2 Q${s * 19} -5 ${s * 9} 8 Z` : `M${s * 8} -6 Q${s * 26} -18 ${s * 45} 4 Q${s * 38} 4 ${s * 36} 16 Q${s * 28} 8 ${s * 22} 16 Q${s * 16} 8 ${s * 8} 8 Z`, M).ln(up ? `M${s * 9} 0 Q${s * 24} -18 ${s * 44} -28 M${s * 27} -2 L${s * 25} -19` : `M${s * 9} -1 Q${s * 26} -8 ${s * 45} 4 M${s * 22} 16 L${s * 24} -7`, 1.400, .6);
     b.light(-16, 16).wash('M-13 -8 L-14 -23 L-5 -14 Q0 -16 5 -14 L14 -23 L13 -8 Q17 6 9 13 Q0 18 -9 13 Q-17 6 -13 -8 Z', C).shade('M-13 -8 Q-17 6 -9 13 L-3 15 Q-11 4 -8 -12 Z', .28).wash('M-6 4 Q0 0 6 4 Q7 12 0 14 Q-7 12 -6 4 Z', [C[0], C[1] - 10, C[2] + 26], { line: 1 }).ln('M-4 14 l-1 4 M4 14 l1 4', 1.900, .95);
     if (ex === 'ko') { cross(b, -5, -4, 2.800); cross(b, 6, -4, 2.800); } else { eye(b, -5.500, -4, 4.800, -1.200, ex === 'oh'); eye(b, 5.500, -4, 4.800, -1.200, ex === 'oh'); } if (ex === 'ok') b.ln('M-11 -10 l7 2.500 M11 -10 l-7 2.500', 1.800, .95).ln('M-4 4 q4 2 8 0', 1.500, 1).wash('M-3.500 4.500 l1.300 3.400 l1.500 -3 Z M1.500 5 l1.300 3 l1.400 -3.500 Z', CREAM, { line: .9 }); else b.wash(oval(0, 6, 2.800, 3), [350, 46, 30], { line: 1.200 });
   }));
@@ -95,7 +101,7 @@ const Art = (() => {
 
   // ---- the people. Helmets: 3 is the round one with a brim, like a miner's
   const LOOK = [{ coat: [212, 52, 50], hair: [26, 46, 28], style: 'short', brow: 0 }, { coat: [354, 50, 50], hair: [44, 74, 58], style: 'braid', brow: 0 }, { coat: [140, 34, 42], hair: [16, 62, 40], style: 'wild', beard: 'full', brow: 1 }, { coat: [284, 30, 50], hair: [24, 20, 82], style: 'long', brow: 0 }];
-  const SHAPE = [{ shape: 3 }, { shape: 3 }, { shape: 4 }, { shape: 5 }], HELM = [3, 3, 4, 4];
+  const SHAPE = [{ shape: 3 }, { shape: 3 }, { shape: 4 }, { shape: 5 }, { shape: 4 }, { shape: 5 }, { shape: 5 }], HELM = [3, 3, 4, 4, 5, 5, 5];
   const man = (m, z) => Figur.kit(LOOK[m.i], m.a ? { ...SHAPE[m.a.t], m: METAL[m.a.t] } : { shape: 0 }, m.a ? HELM[m.a.t] : 0, z);
   const SMITH = { coat: [24, 34, 60], hair: [14, 66, 42], style: 'short', beard: 'long', brow: 1 }, smith = z => Figur.kit(SMITH, { shape: 1 }, -1, z);
   const DEALER = { coat: [44, 60, 52], hair: [28, 30, 36], style: 'short', beard: 'stache', brow: 0 }, dealer = z => Figur.kit(DEALER, { shape: 0 }, 1, z);

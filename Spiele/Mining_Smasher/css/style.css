@@ -61,6 +61,9 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 #finger{position:fixed;left:0;top:0;z-index:7;pointer-events:none;will-change:transform}
 .low2{display:flex;gap:8px}.low2 button{min-width:112px;min-height:44px;background:#fffaf0f0}
 
+#boot{position:fixed;inset:0;z-index:9;background:#4a3528;color:#fff6df;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center}#boot h1{font-size:clamp(40px,13vw,84px)}#boot i{width:180px;height:14px;border:2px solid #fff6df;border-radius:9px 7px 10px 6px;overflow:hidden}#boot s{display:block;width:40%;height:100%;background:#d98a2b;animation:boot 1s infinite alternate ease-in-out}@keyframes boot{to{transform:translateX(150%)}}
+.treat{display:flex;align-items:center;gap:10px;text-align:left;min-height:56px;padding:5px 14px;border-color:#7a5ea8;background:#f1eafa;line-height:1.1}.treat svg{width:32px;height:32px;flex:none;color:#5d4390}.treat em{margin-left:auto;font:400 25px/1 "Caveat Brush",cursive;color:var(--gold)}.got{color:var(--good);font-size:19px}
+
 #load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--paper);border-radius:var(--w1);padding:10px 20px 11px;border:2px solid var(--red);font-size:20px;white-space:nowrap;z-index:6}
 #veil{position:fixed;inset:0;background:#3a242080;display:grid;place-items:center;padding:12px;z-index:5}
 #sheet{background:var(--paper);border-radius:var(--w2);padding:18px 16px 16px;width:min(420px,100%);max-height:100%;overflow:auto;display:grid;gap:11px;text-align:center;outline:0}
@@ -80,5 +83,6 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 .pickk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pickk button{display:grid;justify-items:center;gap:2px;padding:8px 4px;line-height:1.1}.pickk img{height:70px}.pickk b{font:400 21px/1 "Caveat Brush",cursive}.pickk small{color:var(--soft);font-size:16px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-@media(max-height:660px){#ores .chip{font-size:20px}.dock button{min-height:54px}.row h2{font-size:24px}.icon{min-height:40px}#hint{font-size:17px}.big img{height:96px}.big{min-height:90px}#sheet{gap:8px;padding-block:14px}}
+@media(max-height:660px){#ores .chip{font-size:20px}.dock button{min-height:54px}.row h2{font-size:24px}.icon{min-height:40px}.big img{height:96px}.big{min-height:90px}#sheet{gap:8px;padding-block:14px}}
+@media(max-height:750px){#hint{font-size:16px;line-height:1.08;top:3px;padding:3px 12px 4px;max-width:min(calc(100% - 8px),440px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

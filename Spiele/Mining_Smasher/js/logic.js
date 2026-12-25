@@ -3,10 +3,15 @@
 const Logic = (() => {
   const COLS = 6, ROWS = 5, W = 360;
   // the four metals. sw: strength of a sword, ar: life of an armour, v: price
-  const TIER = [{ sw: 3.4, ar: 12, v: 11 }, { sw: 6, ar: 22, v: 21 }, { sw: 10.5, ar: 39, v: 40 }, { sw: 18.5, ar: 70, v: 76 }];
+  const TIER = [{ sw: 3.4, ar: 12, v: 11 }, { sw: 6, ar: 22, v: 21 }, { sw: 10.5, ar: 39, v: 40 }, { sw: 18.5, ar: 70, v: 76 }, { sw: 32, ar: 122, v: 140 }, { sw: 55, ar: 211, v: 255 }, { sw: 94, ar: 362, v: 460 }], LAST = TIER.length - 1;
   const KIND = { schwert: { cost: 3, v: 1, blows: 3, from: 1 }, ruestung: { cost: 5, v: 1.8, blows: 4, from: 3 } };
   // how fast the monsters grow from level to level: life, bite. With the veins there is more ore, so from there on they are a bit tougher
   const GROW = [1.28, 1.222];
+  // from here on they grow more slowly, in step with what better metal and the smithy can give
+  const EASE = 13, SLOW = [1.23, 1.185], KING = 1.35;
+  const grow = (i, d) => GROW[i] ** (Math.min(d, EASE) - 1) * SLOW[i] ** Math.max(0, d - EASE);
+  // the last metal gets purer with every level below this one, so there is always something better to forge
+  const PURE = 25, pure = (S, t) => t === LAST ? Math.max(0, S.depth - PURE) : 0;
   const HIRE = [0, 32, 95, 240];
   // from this level on the ore lies in veins that are pulled out with one stroke of the finger
   const VEIN = 4;
@@ -15,13 +20,15 @@ const Logic = (() => {
     drop: { from: 4, max: 12, cost: l => 30 * 1.65 ** l }, kumpel: { from: 6, max: 8, cost: l => 60 * 1.7 ** l },
   };
   const dmgAt = l => 1.2 ** l, scale = d => 1.13 ** (d - 1);
-  const theme = d => d < 4 ? 0 : d < 7 ? 1 : d < 11 ? 2 : 3;
+  const theme = d => d < 4 ? 0 : d < 7 ? 1 : d < 11 ? 2 : d < 15 ? 3 : d < 19 ? 4 : d < 23 ? 5 : 6;
   // which metal lies here. The new one shows up a little before the rock changes.
-  function oreAt(d, r) { const [a, b, p] = d < 3 ? [0, 0, 0] : d < 4 ? [0, 1, .35] : d < 6 ? [0, 1, .7] : d < 7 ? [1, 2, .25] : d < 10 ? [1, 2, .6] : d < 11 ? [2, 3, .3] : [2, 3, Math.min(1, .5 + (d - 11) * .08)]; return r() < p ? b : a; }
+  function oreAt(d, r) { const [a, b, p] = d < 3 ? [0, 0, 0] : d < 4 ? [0, 1, .35] : d < 6 ? [0, 1, .7] : d < 7 ? [1, 2, .25] : d < 10 ? [1, 2, .6] : d < 11 ? [2, 3, .3] : d < 14 ? [2, 3, .65] : d < 15 ? [3, 4, .3] : d < 18 ? [3, 4, .65] : d < 19 ? [4, 5, .3] : d < 22 ? [4, 5, .65] : d < 23 ? [5, 6, .3] : d < 26 ? [5, 6, .65] : [6, 6, 0]; return r() < p ? b : a; }
+  // the best metal that can lie on this level
+  const topOre = d => [3, 6, 10, 14, 18, 22].filter(n => d >= n).length;
   const boss = d => d % 5 === 0;
 
   // tut: 1 the guided first level, 2 hire somebody, 3 the noise is explained, 0 done
-  function fresh(tut = 1) { const S = { tut, v: 1, depth: 1, best: 1, gold: 0, ore: [0, 0, 0, 0], up: { pick: 0, forge: 0, drop: 0, kumpel: 0 }, men: [{ i: 0, lvl: 1, xp: 0, w: null, a: null }], sold: {}, wish: 'schwert', made: 0, wins: 0, seen: {} }; dig(S); return S; }
+  function fresh(tut = 1) { const S = { tut, v: 1, depth: 1, best: 1, gold: 0, ore: TIER.map(() => 0), up: { pick: 0, forge: 0, drop: 0, kumpel: 0 }, men: [{ i: 0, lvl: 1, xp: 0, w: null, a: null }], sold: {}, wish: 'schwert', made: 0, wins: 0, seen: {} }; dig(S); return S; }
   // a new block of rock below the tunnel
   function dig(S, r = Math.random) {
     if (S.tut === 1) return lesson(S, r); const d = S.depth, n = COLS * ROWS, list = [], put = (k, c, f) => { for (let i = 0; i < c; i++) list.push(f ? f() : { k }); };
@@ -78,12 +85,16 @@ const Logic = (() => {
   // ---- forging. blows: 0..1 each
   const cls = q => q < .36 ? 0 : q < .62 ? 1 : q < .88 ? 2 : 3;
   const can = (S, k, t) => S.best >= KIND[k].from && S.ore[t] >= KIND[k].cost;
-  const options = S => Object.keys(KIND).flatMap(k => TIER.map((_, t) => ({ k, t })).filter(o => can(S, o.k, o.t)));
-  function forge(S, k, t, blows) { const q = blows.reduce((a, b) => a + b, 0) / blows.length, m = 1 + .14 * S.up.forge, T = TIER[t]; S.ore[t] -= KIND[k].cost; S.made++; return { k, t, q, c: cls(q), p: Math.round((k === 'schwert' ? T.sw : T.ar) * (.65 + .75 * q) * m * 10) / 10, v: T.v * KIND[k].v * (.45 + 1.05 * q) * (1 + .08 * S.up.forge) }; }
+  // three kinds of metal are enough to choose from. What is older can only be sold off,
+  // counted from the best metal you really have: an old save far down must never be left without anything to forge.
+  const oldest = S => Math.max(0, Math.min(topOre(S.best), S.ore.reduce((a, n, t) => n >= KIND.schwert.cost ? t : a, 0)) - 2), options = S => Object.keys(KIND).flatMap(k => TIER.map((_, t) => ({ k, t })).filter(o => o.t >= oldest(S) && can(S, o.k, o.t)));
+  const scrap = S => Math.round(S.ore.reduce((a, n, t) => a + (t < oldest(S) ? n * TIER[t].v * .3 : 0), 0));
+  function sellScrap(S) { const g = scrap(S); S.gold += g; S.ore = S.ore.map((n, t) => t < oldest(S) ? 0 : n); return g; }
+  function forge(S, k, t, blows) { const q = blows.reduce((a, b) => a + b, 0) / blows.length, u = pure(S, t), m = 1.11 ** S.up.forge * 1.15 ** u, T = TIER[t]; S.ore[t] -= KIND[k].cost; S.made++; return { k, t, u, q, c: cls(q), p: Math.round((k === 'schwert' ? T.sw : T.ar) * (.65 + .75 * q) * m * 10) / 10, v: T.v * KIND[k].v * (.45 + 1.05 * q) * 1.07 ** S.up.forge * 1.15 ** u }; }
   const price = (S, it) => Math.max(1, Math.round(it.v * (S.wish === it.k ? 1.5 : 1) * .8 ** (S.sold[it.k] || 0)));
   function sell(S, it) { const g = price(S, it); S.gold += g; S.sold[it.k] = (S.sold[it.k] || 0) + 1; return g; }
   const slot = k => k === 'schwert' ? 'w' : 'a';
-  function equip(S, m, it) { const s = slot(it.k), old = m[s]; m[s] = { k: it.k, t: it.t, c: it.c, q: it.q, p: it.p, v: it.v }; const g = old ? Math.max(1, Math.round(old.v * .5)) : 0; S.gold += g; return g; }
+  function equip(S, m, it) { const s = slot(it.k), old = m[s]; m[s] = { k: it.k, t: it.t, u: it.u || 0, c: it.c, q: it.q, p: it.p, v: it.v }; const g = old ? Math.max(1, Math.round(old.v * .5)) : 0; S.gold += g; return g; }
   const life = m => Math.round(28 + 7 * (m.lvl - 1) + (m.a ? m.a.p : 0)), power = m => 1.6 + .8 * (m.lvl - 1) + (m.w ? m.w.p : 0);
 
   // ---- shop
@@ -97,16 +108,18 @@ const Logic = (() => {
     assel: { hp: 14, atk: 3.4, cd: 1.2, v: 36, w: 27 }, fledermaus: { hp: 7, atk: 2.4, cd: 1, v: 62, w: 20, air: true },
     steinbeisser: { hp: 19, atk: 5.6, cd: 1.7, v: 21, w: 34, shell: true }, koenig: { hp: 105, atk: 8.5, cd: 1.7, v: 17, w: 52, boss: true },
   };
-  const drops = S => 3 + Math.min(2, Math.ceil(Math.min(4, S.up.drop) / 2)), dropDmg = S => 8 * 1.21 ** (S.depth - 1) * (1 + .22 * Math.floor(S.up.drop / 2) + .1 * Math.max(0, S.up.drop - 4));
+  const drops = S => 3 + Math.min(2, Math.ceil(Math.min(4, S.up.drop) / 2)), dropDmg = S => 8 * 1.21 ** (Math.min(S.depth, EASE) - 1) * (SLOW[0] - .02) ** Math.max(0, S.depth - EASE) * (1 + .22 * Math.floor(S.up.drop / 2) + .1 * Math.max(0, S.up.drop - 4));
   // two that walk into the stalactite together, one for the soldier
   const FIRST = [{ k: 'assel', t: .3, v: 62 }, { k: 'assel', t: .75, v: 62 }, { k: 'assel', t: 2.7, v: 62 }];
   function wave(d, r) {
     const n = Math.min(12, 2 + Math.floor(d * .9)), o = []; let t = .6; if (boss(d)) { for (let i = 0; i < Math.floor(n * .7); i++) { o.push({ k: d > 5 && i % 3 === 1 ? 'fledermaus' : 'assel', t }); t += 1.1; } o.splice(1, 0, { k: 'koenig', t: 1 }); return o; }
     for (let i = 0; i < n; i++) { const k = d > 3 && i % 4 === 2 ? 'steinbeisser' : d > 1 && i % 3 === 1 ? 'fledermaus' : 'assel'; o.push({ k, t }); t += Math.max(.75, 1.9 - d * .08) * (.75 + r() * .5); } return o;
   }
+  // whoever was overrun meets weaker monsters next time: 7 % per defeat on the same level, at most 35 %
+  const tired = S => 1 - .07 * Math.min(5, S.fails || 0);
   function fight(S, r = Math.random) {
-    const d = S.depth, v = d < VEIN ? 1 : 1.06, h = v * GROW[0] ** (d - 1), a = v * GROW[1] ** (d - 1), n = drops(S), men = S.men.map(m => ({ m, side: 1, max: life(m), hp: life(m), atk: power(m), cd: .85, t: .3 + r() * .4, w: 18 })).sort((p, q) => q.max - p.max); men.forEach((u, i) => { u.x = u.home = 134 - i * 33; u.reach = 46 + i * 33; });
-    return { d, t: 0, men, foes: [], queue: (S.tut === 1 ? FIRST : wave(d, r)).map(q => { const B = q.v ? { ...BEAST[q.k], v: q.v } : BEAST[q.k]; return { ...q, B, side: -1, max: B.hp * h, hp: B.hp * h, atk: B.atk * a, cd: B.cd, x: W + 6, t0: q.t, t: .5, shell: !!B.shell, y: B.air ? 62 : 0, p: r() * 6 }; }), drops: Array.from({ length: n }, (_, i) => ({ x: 176 + i * (150 / (n - 1)), s: 'hang', y: 0, v: 0 })), over: '', ev: [], pick: 0, gold: 0, tap: 2 * dmgAt(S.up.pick) * 1.1 ** (d - 1), dd: S.tut === 1 ? 18 : dropDmg(S) };
+    const d = S.depth, v = (d < VEIN ? 1 : 1.06) * tired(S), h = v * grow(0, d), a = v * grow(1, d), n = drops(S), men = S.men.map(m => ({ m, side: 1, max: life(m), hp: life(m), atk: power(m), cd: .85, t: .3 + r() * .4, w: 18 })).sort((p, q) => q.max - p.max); men.forEach((u, i) => { u.x = u.home = 134 - i * 33; u.reach = 46 + i * 33; });
+    return { d, t: 0, men, foes: [], queue: (S.tut === 1 ? FIRST : wave(d, r)).map(q => { const B = q.v ? { ...BEAST[q.k], v: q.v } : BEAST[q.k]; return { ...q, B, side: -1, max: B.hp * h * (B.boss && d > EASE ? KING : 1), hp: B.hp * h * (B.boss && d > EASE ? KING : 1), atk: B.atk * a, cd: B.cd, x: W + 6, t0: q.t, t: .5, shell: !!B.shell, y: B.air ? 62 : 0, p: r() * 6 }; }), drops: Array.from({ length: n }, (_, i) => ({ x: 176 + i * (150 / (n - 1)), s: 'hang', y: 0, v: 0 })), over: '', ev: [], pick: 0, gold: 0, tap: 2 * dmgAt(S.up.pick) * 1.1 ** (d - 1), dd: S.tut === 1 ? 18 : dropDmg(S) };
   }
   const alive = L => L.filter(u => u.hp > 0);
   function hurt(F, u, q, why) { if (u.hp <= 0) return; if (u.shell && why !== 'drop') q *= .35; u.hp -= q; u.hitT = F.t; F.ev.push({ t: 'hurt', u, q, why }); if (u.hp <= 0) { u.hp = 0; u.dead = F.t; F.ev.push({ t: u.side > 0 ? 'ko' : 'die', u, why }); if (u.side < 0) { const g = Math.round((u.B.boss ? 14 : 1) * (1 + F.d * .35)); F.gold += g; u.gold = g; } } }
@@ -130,8 +143,8 @@ const Logic = (() => {
   // the pickaxe of the player, straight onto a monster
   function poke(F, u) { if (F.pick > 0 || F.over || u.hp <= 0) return false; F.pick = .5; hurt(F, u, F.tap * (u.B.air ? 2.2 : 1), 'pick'); if (!u.B.boss) u.x += 5; return true; }
   const need = l => 2 + l * 2;
-  function win(S, F) { const d = S.depth, gold = 5 + 3 * d + F.gold + (S.tut === 1 ? 24 : 0), up = []; if (S.tut === 1) S.tut = 2; S.gold += gold; S.wins++; for (const u of F.men) { const m = u.m; m.xp += u.hp > 0 ? 2 + (boss(d) ? 2 : 0) : 1; while (m.xp >= need(m.lvl)) { m.xp -= need(m.lvl); m.lvl++; up.push(m); } } S.depth++; const news = Object.keys(UPS).filter(u => UPS[u].from === S.depth && S.best < S.depth), kinds = Object.keys(KIND).filter(k => KIND[k].from === S.depth && S.best < S.depth); S.best = Math.max(S.best, S.depth); dig(S); return { gold, up: [...new Set(up)], news, kinds }; }
-  function lose(S, F) { const g = Math.floor(S.gold * .2), o = S.ore.map(n => Math.floor(n / 3)); S.gold += F.gold - g; o.forEach((n, i) => S.ore[i] -= n); for (const u of F.men) { u.m.xp++; if (u.m.xp >= need(u.m.lvl)) { u.m.xp = 0; u.m.lvl++; } } dig(S); return { gold: g, ore: o.reduce((a, b) => a + b, 0), got: F.gold }; }
-  return { VEIN, lode, haul, near, COLS, ROWS, W, TIER, KIND, UPS, BEAST, theme, boss, fresh, dig, at, open, smash, full, dmgAt, cls, can, options, forge, price, sell, equip, slot, life, power, level, cost, buyable, buy, fight, step, pull, poke, alive, win, lose, need };
+  function win(S, F) { const d = S.depth, gold = 5 + 3 * d + F.gold + (S.tut === 1 ? 24 : 0), up = []; if (S.tut === 1) S.tut = 2; S.gold += gold; S.wins++; S.fails = 0; for (const u of F.men) { const m = u.m; m.xp += u.hp > 0 ? 2 + (boss(d) ? 2 : 0) : 1; while (m.xp >= need(m.lvl)) { m.xp -= need(m.lvl); m.lvl++; up.push(m); } } S.depth++; const news = Object.keys(UPS).filter(u => UPS[u].from === S.depth && S.best < S.depth), kinds = Object.keys(KIND).filter(k => KIND[k].from === S.depth && S.best < S.depth); S.best = Math.max(S.best, S.depth); dig(S); return { gold, up: [...new Set(up)], news, kinds }; }
+  function lose(S, F) { S.fails = (S.fails || 0) + 1; const g = Math.floor(S.gold * .2), o = S.ore.map(n => Math.floor(n / 3)); S.gold += F.gold - g; o.forEach((n, i) => S.ore[i] -= n); for (const u of F.men) { u.m.xp++; if (u.m.xp >= need(u.m.lvl)) { u.m.xp = 0; u.m.lvl++; } } dig(S); return { gold: g, ore: o.reduce((a, b) => a + b, 0), list: o, got: F.gold }; }
+  return { LAST, scrap, sellScrap, topOre, PURE, pure, tired, VEIN, lode, haul, near, COLS, ROWS, W, TIER, KIND, UPS, BEAST, theme, boss, fresh, dig, at, open, smash, full, dmgAt, cls, can, options, forge, price, sell, equip, slot, life, power, level, cost, buyable, buy, fight, step, pull, poke, alive, win, lose, need };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
