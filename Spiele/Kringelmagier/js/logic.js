@@ -21,11 +21,12 @@ const Logic = (() => {
   const SHOP = { herz: [120, 320, 700, 1500], zeit: [90, 240, 520, 1100], hand: [90, 260, 600], tinte: [110, 300, 800], blick: [150, 380, 900], glueck: [260, 700, 1600], stern: [180, 420, 900, 1800, 3200] };
   const STAFFS = { holz: 0, feuer: 180, eis: 180, wind: 240, wald: 240, schwer: 320 }, PETS = { eule: [300, 600, 1200], igel: [350, 700, 1400], funzel: [400, 800, 1600], schnecke: [300, 700, 1500], tintling: [450, 900, 1800] };
   const RANKS = [0, 3, 7, 12, 18, 25, 32, 40, 48, 56]; // tasks needed for each rank, every rank brings a robe
-  const fresh = () => ({ v: 2, dust: 0, best: 0, far: 0, runs: 0, book: {}, staff: 'holz', staffs: ['holz'], up: Object.fromEntries(Object.keys(SHOP).map(k => [k, 0])), pets: {}, pet: null, robe: 0, open: 1, books: 1, mix: false, tally: {}, done: {}, day: null, seen: {}, times: {}, endless: 0, run: null, runD: null, runE: null });
+  const fresh = () => ({ v: 2, tips: 1, dust: 0, best: 0, far: 0, runs: 0, book: {}, staff: 'holz', staffs: ['holz'], up: Object.fromEntries(Object.keys(SHOP).map(k => [k, 0])), pets: {}, pet: null, robe: 0, open: 1, books: 1, mix: false, tally: {}, done: {}, day: null, seen: {}, times: {}, endless: 0, run: null, runD: null, runE: null });
   // an older save keeps everything that was earned
   function load(s) {
     const n = fresh(); if (!s || typeof s !== 'object') return n; if (!s.up || !Array.isArray(s.staffs)) { if (s.lang) n.lang = s.lang; return n; }
     const o = { ...n, ...s, v: 2, up: { ...n.up, ...s.up }, book: s.book || {}, seen: s.seen || {}, tally: s.tally || {}, done: s.done || {}, pets: s.pets || {}, times: s.times || {} };
+    if (!s.tips) { for (const k of ['neat', 'clock', 'inkTip', 'mixTip', 'leer', 'boss']) o.seen[k] = 0; } // these used to flash by unread
     if (o.books > 1 && o.open === HALF) o.open = HALF + 1; // the blank page was beaten before there was anything behind it
     for (const k of ['run', 'runD', 'runE']) if (o[k] && !(o[k].v === 2 && o[k].map && o[k].hp > 0)) { o.dust += o[k].dust || 0; o[k] = null; } return o;
   }
