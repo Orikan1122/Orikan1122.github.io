@@ -110,6 +110,7 @@
   const headed = k => `<div class="head"><h2>${T(k)}</h2>${op('book') ? `<button id="toBook" aria-label="${T('book')} ${L.found(S)}/${L.ENTRIES}">${I.book} ${L.found(S)}/${L.ENTRIES}</button>` : ''}</div>`;
   /* Combinations: the pair is no secret, but what it does is only told once it was seen or owned. */
   const known = k => S && S.combos && S.combos[k], cbName = k => known(k) ? T('cb')[k][0] : '???', cbText = k => known(k) ? T('cb')[k][1] : `<i>${T('cb')[k][2]}</i>`, pairOf = k => `<span class="tr">${L.COMBOS[k].map(t => I[t]).join('')}</span>`;
+  let cbPick = null;      // the ability whose combinations the book shows
   const spark = c => { const k = L.comboOf(c); return k && op('rise') ? `<span class="spark ${L.awake(c) ? '' : 'zz'}" title="${L.awake(c) ? cbName(k) : T('cbSleep')}">${I.combo}</span>` : ''; };
   function comboBox(c) {
     if (!op('rise')) return '';
@@ -520,12 +521,15 @@
     }
     const top = $('#sheet').querySelector('.ent') ? $('#sheet').scrollTop : 0, s = sheet(`<div class="head"><h2>${T('book')}</h2><span class="cnt">${all}/${ALLN}</span></div><div class="track"><i class="bar r3"><s style="width:${100 * all / ALLN}%"></s></i>${L.PRIZES.map(q => `<u style="left:${100 * q / ALLN}%" class="${all >= q ? 'got' : ''}"></u>`).join('')}</div><p>${nextP < 0 ? T('bookFull') : T('nextPrize', L.PRIZES[nextP] - all, T('prizes')[nextP])}</p>
       <div class="tabs">${tabs}</div><div class="line"><h3>${T('sp')[sp]}</h3>${L.bonus(S, sp) ? `<span class="tag">${T('pageNow', pct(L.bonus(S, sp)))}</span>` : ''}</div><p class="note">${goal ? T('pageNext', goal - n, pct(L.bonus(S, sp) + 1)) : T('pageNext', 0, pct(L.PAGE.length))}</p><div class="ents">${cells}</div>${info || `<p class="note">${T('bookD')}</p>`}
-      <div class="line"><h3>${T('combos')}</h3><span class="lab">${Object.values(S.combos || {}).filter(v => v === 2).length}/${Object.keys(L.COMBOS).length}</span></div><p class="note">${T('cbD')}</p><ul class="cbs">${Object.keys(L.COMBOS).map(k => `<li class="${known(k) === 2 ? 'got' : known(k) ? 'seen' : ''}">${pairOf(k)}<div><b>${cbName(k)}</b>${known(k) === 1 ? ` <span class="note">${T('cbSeen')}</span>` : ''}<br>${cbText(k)}</div></li>`).join('')}</ul>
+      <div class="line"><h3>${T('combos')}</h3><span class="lab">${Object.values(S.combos || {}).filter(v => v === 2).length}/${Object.keys(L.COMBOS).length}</span></div><p class="note">${T('cbD')}</p><div class="cbf">${['all', ...L.TRAITS].map(t => `<button data-f="${t}" aria-label="${t === 'all' ? T('cbAll') : T('tr')[t][0]}">${t === 'all' ? T('cbAll') : I[t]}</button>`).join('')}</div><div id="cbl" aria-live="polite"></div>
       <div class="line"><h3>${T('furB')}</h3><span class="lab">${Object.keys(S.furs).length}/${L.FURS.length}</span></div><p class="chipsy">${L.FURS.map(f => `<span class="${f in S.furs ? 'got' : ''}">${f in S.furs ? T('furs')[f] : '?'}</span>`).join('')}</p>
       <div class="line"><h3>${T('giants')}</h3><span class="lab">${S.trophies.length}</span></div>${S.trophies.length ? `<div class="kids">${S.trophies.slice(-8).map((t, i) => { const c = L.make(t.sp, () => .5); c.traits.push(t.t); c.hue = t.hue; c.look = t.look; c.id = -400 - i; faces.set(c.id, c); return `<div class="tro">${pic(c, true, 74)}<span>${nameOf(c)}</span></div>`; }).join('')}</div>` : `<p class="note">${T('noGiants')}</p>`}
       <h3>${T('prizeB')}</h3><ul class="prz">${T('prizes').map((t, q) => `<li class="${all >= L.PRIZES[q] ? 'ok' : ''}">${all >= L.PRIZES[q] ? I.ok : I.no}<b>${L.PRIZES[q]}</b><span>${t}</span></li>`).join('')}</ul><div class="row foot"><button data-x>${T('close')}</button></div>`, back);
+    // the table of combinations: one ability at a time, to begin with the one this page is about
+    const pairs = t => { const list = Object.keys(L.COMBOS).filter(k => t === 'all' || L.COMBOS[k].includes(t)); s.querySelector('#cbl').innerHTML = `${t === 'all' ? '' : `<p>${I[t]} <b>${T('tr')[t][0]}.</b> ${T('tr')[t][1]} <span class="lab">${list.filter(k => known(k) === 2).length}/${list.length}</span></p>`}<ul class="cbs">${list.map(k => `<li class="${known(k) === 2 ? 'got' : known(k) ? 'seen' : ''}">${pairOf(k)}<div><b>${cbName(k)}</b>${known(k) === 1 ? ` <span class="note">${T('cbSeen')}</span>` : ''}<br>${cbText(k)}</div></li>`).join('')}</ul>`; s.querySelectorAll('.cbf button').forEach(e => { e.classList.toggle('on', e.dataset.f === t); e.setAttribute('aria-pressed', e.dataset.f === t); }); };
+    pairs(cbPick || own); s.querySelectorAll('.cbf button').forEach(e => e.onclick = () => { sfx('tap'); pairs(cbPick = e.dataset.f); });
     s.scrollTop = top; slowFaces(s);
-    s.querySelectorAll('.tab').forEach(e => e.onclick = () => { sfx('tap'); book(e.dataset.sp, null, back); }); s.querySelectorAll('.ent').forEach(e => e.onclick = () => { sfx('tap'); book(sp, e.dataset.k === pick ? null : e.dataset.k, back); });
+    s.querySelectorAll('.tab').forEach(e => e.onclick = () => { cbPick = null; sfx('tap'); book(e.dataset.sp, null, back); }); s.querySelectorAll('.ent').forEach(e => e.onclick = () => { sfx('tap'); book(sp, e.dataset.k === pick ? null : e.dataset.k, back); });
     const m = s.querySelector('#mate'); if (m) m.onclick = () => { const q = L.matchFor(S, sp, pick); pair[0] = q[0].id; pair[1] = q[1].id; slot = 0; sfx('tap'); hatchery(back.hatch ? null : () => book(sp, pick, back)); }; if (pick && s.querySelector('.tell')) s.querySelector('.tell').scrollIntoView({ block: 'nearest' });
   }
   // Many pictures at once: a few milliseconds per frame, so the page opens at once.
@@ -612,7 +616,7 @@
   }
 
   /* ---------- battle ---------- */
-  const view = u => ({ u: u.u, c: u.c, side: u.side, lane: u.lane, x: u.x, hp: u.c.hp, pop: 0, dx: 0, walk: 0, flash: 0, fade: 1, sink: 0, ice: false, unit: u });
+  const view = u => ({ u: u.u, c: u.c, side: u.side, lane: u.lane, x: u.x, hp: u.c.hp, pop: 0, dx: 0, walk: 0, flash: 0, fade: 1, sink: 0, ice: false, sour: !!u.sour, unit: u });
   function fight(what) {
     const b = what.fight === 'arena' ? L.arenaBattle(S) : L.battleFor(S, what); B = { b, what, v: new Map(), sel: null, tap: null, fx: [], cur: [1, 1], phase: 'wait', shake: 0, order: b.bench[0].slice(), keys: false };
     words(); screen('battle'); newRound();
@@ -692,7 +696,7 @@
       } else if (st.t === 'move') {
         const mv = [...st.moves, ...st.breaks.map(q => ({ ...q, to: q.side ? -1.1 : L.CELLS + .1, out: q }))]; sfx('step');
         await tween(250, k => { for (const m of mv) { const v = B.v.get(m.u); v.x = m.from + (m.to - m.from) * ease(k); v.walk = k < 1 ? 1 : 0; v.sink = m.dug ? Math.sin(k * Math.PI) : 0; if (m.lane !== undefined) v.lane = m.was + (m.lane - m.was) * ease(k); if (m.out) v.fade = k > .7 ? 1 - (k - .7) / .3 : 1; } });
-        for (const m of st.moves) if (m.spray !== undefined && B.v.get(m.spray)) { B.v.get(m.spray).sick = 1; } if (st.calls) await shout(st);
+        for (const m of st.moves) if (m.spray !== undefined && B.v.get(m.spray)) { B.v.get(m.spray).sick = 1; } const iced = st.moves.flatMap(m => m.frost || []).map(u => B.v.get(u)).filter(Boolean); if (iced.length) { sfx('ice'); iced.forEach(v => { v.ice = true; }); } if (st.calls) await shout(st);
         for (const q of st.breaks) { const v = B.v.get(q.u); num(q.side ? F.x + 22 : F.x + F.w - 22, fy(v.lane) - F.lh * .4, '−' + q.dmg, q.side ? '#2f55d4' : '#d93a6a', true); B.v.delete(q.u); }
         if (st.breaks.length) { sfx('lp'); battleUi(); await tween(330, k => { B.shake = (1 - k) * 7; }); B.shake = 0; }
       } else if (st.t === 'hit') {
@@ -700,7 +704,7 @@
         await tween(vines.length ? 260 : 200, k => { B.vines = vines.map(h => { const [ax, ay] = spot(B.v.get(h.from)), [bx, by] = spot(B.v.get(h.to)); return [ax, ay, ax + (bx - ax) * ease(k), ay + (by - ay) * ease(k)]; }); for (const h of st.hits) { const a = B.v.get(h.from), v = B.v.get(h.to); if (h.ranged || h.prick || h.vine) continue; if (h.jump) { a.up = Math.sin(k * Math.PI) * .55; if (a !== v) a.dx = Math.sign((v.x - a.x) || (a.side ? -1 : 1)) * Math.sin(k * Math.PI) * .2; continue; } a.dx = Math.sign((v.x - a.x) || (a.side ? -1 : 1)) * Math.sin(k * Math.PI) * .32; } B.shots = shots.map(h => { const [ax, ay] = spot(B.v.get(h.from)), [bx, by] = spot(B.v.get(h.to)); return [ax + (bx - ax) * k, ay + (by - ay) * k - Math.sin(k * Math.PI) * 18]; }); });
         B.shots = B.vines = null; sfx('hit');
         const sum = {}; for (const h of st.hits) { sum[h.to] = (sum[h.to] || 0) + h.dmg; const v = B.v.get(h.to); v.hp = Math.max(0, h.hp); v.flash = 1; if (h.chill) v.ice = v.hp > 0; if (h.root) { v.held = v.hp > 0; v.grip = clock; } if (h.venom) v.sick = 1; }
-        for (const id in sum) { const [x, y] = spot(B.v.get(+id)); num(x, y - F.lh * .2, sum[id] ? '−' + sum[id] : T('miss'), '#b92f3d'); } if ((st.cold || []).length || st.hits.some(h => h.chill)) sfx('ice'); for (const id of st.cold || []) { const v = B.v.get(id); if (v) v.ice = v.hp > 0; }
+        for (const id in sum) { const [x, y] = spot(B.v.get(+id)); num(x, y - F.lh * .2, sum[id] ? '−' + sum[id] : T('miss'), '#b92f3d'); } if ((st.cold || []).length || st.hits.some(h => h.chill)) sfx('ice'); for (const id of st.wet || []) if (B.v.get(id)) B.v.get(id).sour = true; for (const id of st.bound || []) { const v = B.v.get(id); if (v) { v.held = v.hp > 0; v.grip = clock; } } for (const id of st.cold || []) { const v = B.v.get(id); if (v) v.ice = v.hp > 0; }
         await tween(280, k => { for (const id in sum) B.v.get(+id).flash = 1 - k; for (const id of st.dead) { const v = B.v.get(id); v.fade = 1 - k; v.fall = k; } }); st.dead.forEach(id => B.v.delete(id)); if ((st.risen || []).length) { sfx('heal'); for (const id of st.risen) { const [x, y] = spot(B.v.get(id)); num(x, y - F.lh * .2, T('risen'), '#2f7a4c'); } await wait(420); }
       } else if (st.t === 'quake') {
         if (st.kind === 'rock') { sfx('rock'); await tween(620, k => { B.rock = [st.lane, k]; if (k > .3 && !B.boom) { B.boom = 1; sfx('hit'); } }); B.rock = null; B.boom = 0; }
@@ -765,6 +769,7 @@
       if (v.held) D.roots(g, x, y, size, calm || !v.grip ? 1 : Math.min(1, (clock - v.grip) * 5));
       if (v.c.alpha) D.crowned(g, v.c, x, y, size * (.4 + .6 * k), true);
       if (v.sick) for (let i = 0; i < 3; i++) { const q = calm ? .4 : (clock * .5 + i / 3) % 1, r = size * (.07 - q * .02); g.globalAlpha = v.fade * (1 - q * .7); g.fillStyle = i % 2 ? '#9ccb3f' : '#9a5cc4'; g.strokeStyle = D.INK; g.lineWidth = 1.2; g.beginPath(); g.arc(x + (i - 1) * size * .2 + Math.sin(q * 6 + i) * size * .04, y - size * (.62 + q * .42), r, 0, 7); g.fill(); g.stroke(); }
+      if (v.sour) for (let i = 0; i < 3; i++) { const q = calm ? .5 : (clock * .7 + i / 3) % 1, z = size * .075 * (1 - q * .3), dx = x + (i - 1) * size * .24, dy = y - size * (.56 - q * .3 - (i === 1 ? .08 : 0)); g.globalAlpha = v.fade * (1 - q * .45); g.fillStyle = '#d3ea2f'; g.strokeStyle = D.INK; g.lineWidth = 1.4; g.beginPath(); g.moveTo(dx, dy - z * 2.1); g.quadraticCurveTo(dx + z * 1.5, dy, dx, dy + z); g.quadraticCurveTo(dx - z * 1.5, dy, dx, dy - z * 2.1); g.fill(); g.stroke(); }
       if (v.flash > 0) { g.globalAlpha = v.flash * .75; g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, r = size * (i % 2 ? .2 : .42) * (1.3 - v.flash * .4); g.lineTo(x + Math.cos(a) * r, y - size * .36 + Math.sin(a) * r); } g.fill(); }
       g.restore();
     }
@@ -779,7 +784,7 @@
     for (const f of B.fx) {
       if (f.ring) { const r = size * (.25 + f.k * .8); g.globalAlpha = 1 - f.k; g.strokeStyle = '#fffaf0'; g.lineWidth = 7 * (1 - f.k) + 2; g.beginPath(); g.arc(f.x, f.y, r, 0, 7); g.stroke(); g.strokeStyle = '#9b63d6'; g.lineWidth = 4 * (1 - f.k) + 1; g.stroke(); g.fillStyle = '#c9a3f0'; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + f.k, q = r * 1.08, z = size * .06 * (1 - f.k * .6); g.beginPath(); for (let j = 0; j < 8; j++) { const w = a + j * Math.PI / 4, d = j % 2 ? z * .35 : z; g.lineTo(f.x + Math.cos(a) * q + Math.cos(w) * d, f.y + Math.sin(a) * q + Math.sin(w) * d); } g.fill(); } g.globalAlpha = 1; continue; }
       if (f.net) { const [x, y] = f.at || spot(f.v), r = (f.at ? f.at[2] * 1.5 : size) * (.95 - .45 * Math.min(1, f.k * 1.8)); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); for (let i = -3; i <= 3; i++) { const q = i / 3.5 * r, h = Math.sqrt(r * r - q * q); g.moveTo(x + q, y - h); g.lineTo(x + q, y + h); g.moveTo(x - h, y + q); g.lineTo(x + h, y + q); } g.stroke(); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); continue; }
-      const px = f.big ? 40 : Math.max(20, F.lh * .3); g.globalAlpha = 1 - Math.max(0, f.k - .6) / .4; g.font = `400 ${px * 1.15}px "Caveat Brush",cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#fff'; const y = f.y - f.k * 22; g.strokeText(f.txt, f.x, y); g.fillStyle = f.col; g.fillText(f.txt, f.x, y); g.globalAlpha = 1;
+      const px = f.big ? 40 : Math.max(20, F.lh * .3); g.globalAlpha = 1 - Math.max(0, f.k - .6) / .4; g.font = `400 ${px * 1.15}px "Caveat Brush",cursive`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#fff'; const y = Math.max(px * .7, f.y - f.k * 22), half = g.measureText(f.txt).width / 2 + 5, x = Math.max(half, Math.min(W - half, f.x)); g.strokeText(f.txt, x, y); g.fillStyle = f.col; g.fillText(f.txt, x, y); g.globalAlpha = 1;
     }
     g.restore();
   }

@@ -141,6 +141,7 @@ svg.i{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
 .spark{font-size:1em;line-height:1}.spark.zz{opacity:.35;filter:grayscale(1)}
 .cbs{list-style:none;margin:0;padding:0;display:grid;gap:7px}.cbs li{display:grid;grid-template-columns:58px 1fr;gap:8px;align-items:center;padding:6px 10px;border:2px dashed var(--line);border-radius:var(--w2);color:var(--soft);line-height:1.2}.cbs .seen{border-style:solid}.cbs .got{border:2px solid #a77fd0;background:#f6effc;color:var(--ink)}
 @media(min-width:620px){.cbs{grid-template-columns:1fr 1fr}}
+.cbf{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;margin:4px 0 8px}.cbf button{min-height:46px;min-width:0;padding:0;font-size:24px;color:#5f4a80;display:grid;place-items:center}.cbf button:first-child{font-size:17px}.cbf .on{background:#ead9f8;border-color:#8a5cc0;color:#6a35a8}#cbl>p{margin:0 0 7px}
 #hand .spark.zz{display:none}#hand .card .tr{gap:1px;font-size:16px}.mid .path.cb{text-align:left}
 @media(max-height:640px){#info{max-height:92px;overflow-y:auto}}
 .mini.burst{justify-content:center}.mini.burst canvas{width:62px;height:62px}#dust[hidden]{display:none}

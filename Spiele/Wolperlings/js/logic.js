@@ -34,7 +34,7 @@ const Logic = (() => {
   const ri = (lo, hi, r) => lo + Math.floor(r() * (hi - lo + 1));
   const has = (c, t) => c.traits.includes(t);
 
-  /* Two abilities that belong together wake up as something new once their bearer is epic. Every ability has two to four partners.
+  /* Two abilities that belong together wake up as something new once their bearer is epic. Every ability has four to seven partners.
      The two abilities themselves stay; this comes on top. */
   const COMBOS = {
     cloud:     ['fly', 'venom'],      // poisons everyone it flies over
@@ -67,6 +67,25 @@ const Logic = (() => {
     iceshot:   ['spit', 'chill'],     // hits the frozen twice as hard
     shadow:    ['zigzag', 'drain'],   // one sidestep more, and each one bites
     quill:     ['leap', 'thorns'],    // its kick hurts everybody around
+    fumes:     ['burrow', 'venom'],   // whoever stands above its tunnel is badly poisoned
+    litter:    ['burrow', 'brood'],   // a young one jumps out of the hole with it
+    trail:     ['scent', 'drain'],    // bites the wounded: all it takes heals itself and the weakest of the team
+    dive:      ['scent', 'fly'],      // hits the wounded twice as hard from above
+    roundup:   ['scent', 'sweep'],    // its sweep finds the wounded beside, however far, and hits them hard
+    phalanx:   ['shell', 'rally'],    // whoever hears the bells takes less damage
+    bumper:    ['shell', 'fling'],    // whoever hits it up close bounces off and gets hurt
+    frostwing: ['fly', 'chill'],      // freezes everyone it flies over
+    permafrost: ['chill', 'root'],    // holds on for two rounds, and those beside for one
+    skybells:  ['fly', 'rally'],      // its bells are heard on all lanes
+    airmail:   ['fly', 'brood'],      // drops one more young one behind the enemy
+    sniper:    ['spit', 'reach'],     // shoots down the whole lane at the weakest
+    acid:      ['spit', 'venom'],     // the shot splashes and eats armour, for the rest of the battle
+    revel:     ['heal', 'rally'],     // whoever hears the bells heals a little every round
+    nanny:     ['heal', 'brood'],     // its young have twice the life
+    slalom:    ['zigzag', 'charge'],  // rams with double force after each sidestep
+    boxer:     ['zigzag', 'leap'],    // dodges the first blow up close and hits back
+    offshoot:  ['root', 'brood'],     // where a rooted one falls, a young one grows
+    tentacle:  ['root', 'reach'],     // its roots reach everybody on the whole lane
   }, WAKE = 3, comboFor = (a, b) => Object.keys(COMBOS).find(k => COMBOS[k].includes(a) && COMBOS[k].includes(b) && a !== b) || null;
   const comboOf = c => c.traits[1] ? comboFor(c.traits[0], c.traits[1]) : null, awake = (c, k) => c.rare >= WAKE && !!c.traits[1] && (k ? comboOf(c) === k : !!comboOf(c));
 
@@ -313,43 +332,48 @@ const Logic = (() => {
   const neck = c => mighty(c, 'reach') ? 3 : 2;      // how many fields a long neck gets over
   function target(b, u) {
     const d = dir(u.side), foe = (x, air) => { const t = at(b, u.lane, x, air); return t && t.side !== u.side ? t : null; }, low = t => t && t.held ? t : null;
+    if (awake(u.c, 'sniper')) return b.units.filter(v => v.side !== u.side && v.lane === u.lane && (v.x - u.x) * d >= 0).sort((p, q) => p.c.hp - q.c.hp || Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0] || null;
     if (has(u.c, 'spit')) {
       for (let i = 0; i <= (awake(u.c, 'volley') ? CELLS : mighty(u.c, 'spit') ? RANGE + 2 : RANGE); i++) { const t = foe(u.x + d * i, false) || foe(u.x + d * i, true); if (t) return t; }
       return null;
     }
-    if (has(u.c, 'root')) { for (let i = 0; i <= VINE; i++) { const t = foe(u.x + d * i, false) || ((mighty(u.c, 'root') || isAir(u)) && foe(u.x + d * i, true)); if (t) return t; } return null; }
+    if (has(u.c, 'root')) { for (let i = 0; i <= (awake(u.c, 'tentacle') ? CELLS : VINE); i++) { const t = foe(u.x + d * i, false) || ((mighty(u.c, 'root') || awake(u.c, 'tentacle') || isAir(u)) && foe(u.x + d * i, true)); if (t) return t; } return null; }
     if (has(u.c, 'reach')) { for (let i = 0; i <= neck(u.c); i++) { const t = foe(u.x + d * i, false) || foe(u.x + d * i, true); if (t) return t; } return null; }
     if (isAir(u)) return foe(u.x, false) || foe(u.x + d, true) || foe(u.x + d, false);
     return foe(u.x + d, false) || (has(u.c, 'leap') ? foe(u.x + d, true) || foe(u.x, true) : low(foe(u.x + d, true)) || low(foe(u.x, true)));      // a flyer held by roots hangs low enough for everybody
   }
   // Whoever rings the bell spurs on its own side, on its lane and the two beside it. Several bells do not add up.
-  const hears = (v, u) => v !== u && v.side === u.side && !v.ice && Math.abs(v.lane - u.lane) <= 1 && has(v.c, 'rally');
+  const hears = (v, u) => v !== u && v.side === u.side && !v.ice && (Math.abs(v.lane - u.lane) <= 1 || awake(v.c, 'skybells')) && has(v.c, 'rally');
   // A divine creature on the field blesses its whole side.
   const BLESS = .2;
   function spur(b, u) { let k = 0; for (const v of b.units) if (hears(v, u)) k = Math.max(k, mighty(v.c, 'rally') ? .5 : .3); if (b.units.some(v => v.side === u.side && v.c.rare >= 7)) k += BLESS; return k ? Math.max(1, Math.round(u.c.atk * k)) : 0; }
   const ram = c => mighty(c, 'charge') ? c.atk : Math.ceil(c.atk * .6);
-  const strength = (b, u) => u.c.atk + spur(b, u) + (u.first && has(u.c, 'charge') ? ram(u.c) : 0);
+  const strength = (b, u) => u.c.atk + spur(b, u) + (u.first && has(u.c, 'charge') ? ram(u.c) * (u.swing ? 2 : 1) : 0);
   // A small one beside its mother: weaker, quick, only there for this battle. It is nobody's creature and cannot be caught.
   const KID = { hp: .4, atk: .6 };
   function young(u) {
-    const c = u.c, k = { id: nextId++, sp: c.sp, kid: true, traits: awake(c, 'swarm') ? ['venom'] : [], cost: 0, base: 0, spd: 2, atk: Math.max(1, Math.round(c.atk * KID.atk)), max: Math.max(1, Math.round(c.max * KID.hp)), hp: 0, lvl: c.lvl, rare: 0, born: 0, star: 0, evo: null, gen: 0, ko: false, hue: c.hue.slice(), look: { ...c.look, m: c.look.m.slice(), z: .6 } };
+    const c = u.c, k = { id: nextId++, sp: c.sp, kid: true, traits: awake(c, 'swarm') ? ['venom'] : [], cost: 0, base: 0, spd: 2, atk: Math.max(1, Math.round(c.atk * KID.atk)), max: Math.max(1, Math.round(c.max * KID.hp * (awake(c, 'nanny') ? 2 : 1))), hp: 0, lvl: c.lvl, rare: 0, born: 0, star: 0, evo: null, gen: 0, ko: false, hue: c.hue.slice(), look: { ...c.look, m: c.look.m.slice(), z: .6 } };
     k.hp = k.max; if (k.traits[0]) k.sting = bite(c); return k;      // its poison is as strong as its mother's
   }
+  const child = (b, u, lane, x) => { const v = { u: b.uid++, c: young(u), side: u.side, lane, x, first: true, dug: 0, hops: 0, sick: 0, leech: false, under: null, spun: false, dodged: false, ice: false, iceNext: false, fresh: false, bred: true }; b.units.push(v); return v; };
   function spawn(b, call) {
     const born = [];
     for (const u of b.units.slice()) {
       if (!has(u.c, 'brood') || u.ice || (u.bred && !awake(u.c, 'nursery'))) continue; let n = !u.bred && mighty(u.c, 'brood') ? 2 : 1; const again = u.bred; u.bred = true;
       const lanes = [u.lane - 1, u.lane + 1].filter(l => l >= 0 && l < LANES && !at(b, l, u.x, false)).map(l => [l, b.units.filter(v => v.lane === l && v.side !== u.side).length, b.units.filter(v => v.lane === l && v.side === u.side).length]).sort((p, q) => p[1] - q[1] || p[2] - q[2]);
-      for (const [l] of lanes) if (n-- > 0) { const v = { u: b.uid++, c: young(u), side: u.side, lane: l, x: u.x, first: true, dug: 0, hops: 0, sick: 0, leech: false, under: null, spun: false, dodged: false, ice: false, iceNext: false, fresh: false, bred: true }; b.units.push(v); born.push({ u: v.u, from: u.u, lane: l, was: u.lane, x: u.x, unit: v }); if (again) call(u, 'nursery'); if (awake(u.c, 'swarm')) call(u, 'swarm'); }
+      for (const [l] of lanes) if (n-- > 0) { const v = child(b, u, l, u.x); born.push({ u: v.u, from: u.u, lane: l, was: u.lane, x: u.x, unit: v }); if (again) call(u, 'nursery'); for (const k of ['swarm', 'nanny']) if (awake(u.c, k)) call(u, k); }
     } return born;
   }
   const bite = c => c.sting || Math.max(1, Math.round(c.atk * (mighty(c, 'venom') ? .7 : .4) * (awake(c, 'leech') ? 1.5 : awake(c, 'cloud') ? 1.3 : 1)));      // what the poison takes each round
-  const armour = (c, n) => has(c, 'shell') ? mighty(c, 'shell') ? Math.max(2, Math.round(n * .45)) : Math.max(1, Math.round(n * .3)) : 0;
+  const shellOf = (u, n) => has(u.c, 'shell') && !u.sour ? mighty(u.c, 'shell') ? Math.max(2, Math.round(n * .45)) : Math.max(1, Math.round(n * .3)) : 0;
+  /* What a creature is spared of a blow: its own shell, and behind a wall of shields a part of the rest. Acid eats the shell and makes the skin thin, then it is even more. */
+  const WALLED = .2, SOUR = .5, phalanx = (b, u) => b.units.find(v => awake(v.c, 'phalanx') && hears(v, u));
+  const armour = (b, u, n, call) => { const a = shellOf(u, n), v = phalanx(b, u), w = v ? Math.round((n - a) * WALLED) : 0; if (w && call) call(v, 'phalanx'); return a + w - (u.sour ? Math.round(n * SOUR) : 0); };
 
   // Whoever has no life left goes, ancient ones rise once.
   function clear(b) {
     const risen = b.units.filter(u => u.c.hp <= 0 && u.c.rare >= 6 && !u.risen); risen.forEach(u => { u.risen = true; u.c.hp = Math.ceil(u.c.max / 2); });
-    const dead = b.units.filter(u => u.c.hp <= 0); dead.forEach(u => { u.c.hp = 0; u.c.ko = true; if (u.c.kid) return; if (awake(u.c, 'pouch')) (b.joeys ||= []).push(u); b.ko.push(u.c.id); if (!u.side) b.fell++; }); b.units = b.units.filter(u => u.c.hp > 0);
+    const dead = b.units.filter(u => u.c.hp <= 0); dead.forEach(u => { u.c.hp = 0; u.c.ko = true; if (u.seed && (u.held || u.heldNext)) (b.sprouts ||= []).push(u); if (u.c.kid) return; if (awake(u.c, 'pouch')) (b.joeys ||= []).push(u); b.ko.push(u.c.id); if (!u.side) b.fell++; }); b.units = b.units.filter(u => u.c.hp > 0);
     return { dead: dead.map(u => u.u), risen: risen.map(u => u.u) };
   }
   // Thrown back towards its own side, as far as the way is free.
@@ -359,7 +383,7 @@ const Logic = (() => {
       const row = [v]; for (let w; (w = at(b, v.lane, row[row.length - 1].x + d, isAir(v)));) row.push(w); const end = row[row.length - 1].x + d; row.slice(1).forEach(w => hurt.add(w)); if (end < 0 || end >= CELLS) break;
       row.reverse().forEach(w => { if (!from.has(w)) from.set(w, w.x); w.x += d; });
     }
-    return { pushed: [...from].map(([w, x]) => ({ u: w.u, from: x, to: w.x })), hits: [...hurt].map(w => { const k = Math.max(1, dmg - armour(w.c, dmg)); w.c.hp -= k; return { to: w.u, dmg: k, hp: Math.max(0, w.c.hp) }; }) };
+    return { pushed: [...from].map(([w, x]) => ({ u: w.u, from: x, to: w.x })), hits: [...hurt].map(w => { const k = Math.max(1, dmg - armour(b, w, dmg)); w.c.hp -= k; return { to: w.u, dmg: k, hp: Math.max(0, w.c.hp) }; }) };
   }
   function shove(b, u, n) { const d = -dir(u.side), from = u.x; while (n-- && u.x + d >= 0 && u.x + d < CELLS && !at(b, u.lane, u.x + d, isAir(u))) u.x += d; return u.x === from ? null : { u: u.u, from, to: u.x }; }
   // Who is blocked hops to the lane beside, where fewer enemies wait.
@@ -371,7 +395,7 @@ const Logic = (() => {
     const { lane, kind } = b.mark, on = b.units.filter(u => u.lane === lane && struck(b, u.side, u.c, lane)), st = { t: 'quake', lane, kind, hits: [], iced: [], pushed: [] };
     if (kind === 'frost') on.forEach(u => { u.iceNext = true; st.iced.push(u.u); });
     else if (kind === 'gust') on.sort((p, q) => p.x - q.x).forEach(u => { const x = Math.max(0, u.x - 2); let to = u.x; while (to > x && !at(b, lane, to - 1, isAir(u))) to--; if (to !== u.x) { st.pushed.push({ u: u.u, from: u.x, to }); u.x = to; } });
-    else on.forEach(u => { const n = Math.max(1, b.power - armour(u.c, b.power)); u.c.hp -= n; st.hits.push({ to: u.u, dmg: n, hp: Math.max(0, u.c.hp) }); });
+    else on.forEach(u => { const n = Math.max(1, b.power - armour(b, u, b.power)); u.c.hp -= n; st.hits.push({ to: u.u, dmg: n, hp: Math.max(0, u.c.hp) }); });
     return Object.assign(st, clear(b));
   }
 
@@ -380,7 +404,7 @@ const Logic = (() => {
   // What happens on the way: kicks from below, bites from above, and diggers are pulled out.
   function inflight(b, steps, kicks, nips, digs, call, told) {
     const hits = [], heals = [], far = new Map(), bitten = new Map();
-    const hit = (u, v, n, jump) => { n = Math.max(1, Math.round(n)); n = Math.max(1, n - armour(v.c, n)); if (mighty(v.c, 'fly') && !v.dodged) { v.dodged = true; n = 0; } v.c.hp -= n; hits.push({ from: u.u, to: v.u, v, dmg: n, jump }); return n; };
+    const hit = (u, v, n, jump) => { n = Math.max(1, Math.round(n)); n = Math.max(1, n - armour(b, v, n, call)); if (mighty(v.c, 'fly') && !v.dodged) { v.dodged = true; n = 0; } v.c.hp -= n; hits.push({ from: u.u, to: v.u, v, dmg: n, jump }); return n; };
     for (const [v, u] of kicks) if (hit(u, v, strength(b, u) * (mighty(u.c, 'leap') ? 1 : KICK), true)) { const n = awake(u.c, 'skykick') ? CELLS : mighty(u.c, 'leap') ? 1 : 0; if (n) far.set(v, [n, u]); if (awake(u.c, 'quill')) for (const w of b.units) if (w.side !== u.side && w !== v && Math.abs(w.lane - u.lane) <= 1 && Math.abs(w.x - u.x) <= 1) { hit(u, w, strength(b, u) * (mighty(u.c, 'leap') ? 1 : KICK), true); call(u, 'quill'); } }
     for (const [v, u] of digs) { const top = awake(u.c, 'chase') && !u.first ? ram(u.c) : 0; hit(u, v, (strength(b, u) + top) * (mighty(u.c, 'scent') ? 1.5 : 1), false); if (mighty(u.c, 'scent')) v.dug = 99; if (top) call(u, 'chase'); if (v.lane !== u.lane) call(u, 'alarm'); }
     for (const [u, w, k] of nips) { bitten.set(u, (bitten.get(u) || 0) + hit(u, w, k ? u.c.atk : u.c.atk / 2, false)); call(u, k || 'nightfly'); }
@@ -396,18 +420,18 @@ const Logic = (() => {
     b.units.forEach(u => { u.fresh = false; }); const born = spawn(b, call); if (born.length) steps.push(told({ t: 'spawn', born }));
     const push = new Set(); for (const v of b.units) if (awake(v.c, 'stampede')) for (const u of b.units) if (hears(v, u) && !u.ice && pace(b, u.c) < 3) { push.add(u); call(v, 'stampede'); }
     for (let tick = 1; tick <= 3; tick++) {
-      const moves = [], breaks = [];
+      const moves = [], breaks = [], drops = [];
       const order = b.units.filter(u => pace(b, u.c) + (push.has(u) ? 1 : 0) >= tick && !u.ice && !u.held)
         .sort((p, q) => (q.side ? CELLS - 1 - q.x : q.x) - (p.side ? CELLS - 1 - p.x : p.x) || p.side - q.side);
       for (const u of order) {
         const d = dir(u.side), nx = u.x + d, air = isAir(u);
         if ((has(u.c, 'spit') || has(u.c, 'root')) && !air && target(b, u)) continue;
         const out = nx < 0 || nx >= CELLS, guard = !out && air && at(b, u.lane, nx, false), stop = guard && foeOf(u, guard) && (awake(guard.c, 'watch') || stops(u, guard)) ? guard : null, over = !out && !air && has(u.c, 'leap') && at(b, u.lane, nx, true), above = over && foeOf(u, over) ? over : null, block = !out && (at(b, u.lane, nx, air) || stop || above); if (stop && block === stop && !stops(u, stop)) call(stop, 'watch');
-        let to = nx, dug = false, lane; const was = u.lane;
+        let to = nx, dug = false, lane, fumes = null, frost = null; const was = u.lane;
         if (block) {
           if (block.side === u.side) continue; const bx = nx + d;
-          if (!air && block !== above && has(u.c, 'burrow') && u.dug < (awake(u.c, 'maze') ? 99 : mighty(u.c, 'burrow') ? 2 : 1) && (bx < 0 || bx >= CELLS || !at(b, u.lane, bx, false))) { const nose = digger(b, u); if (nose) { digs.set(u, nose); continue; } to = bx; dug = true; u.dug++; if (awake(u.c, 'eruption') && bx >= 0 && bx < CELLS) { u.under = block; u.first = true; } if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
-          else { lane = sidestep(b, u, nx); if (lane < 0) { if (air && stops(u, block)) kicks.set(u, block); continue; } u.lane = lane; u.hops++; if (awake(u.c, 'whirl')) u.spun = true; if (awake(u.c, 'shadow')) nips.push([u, block, 'shadow']); if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
+          if (!air && block !== above && has(u.c, 'burrow') && u.dug < (awake(u.c, 'maze') ? 99 : mighty(u.c, 'burrow') ? 2 : 1) && (bx < 0 || bx >= CELLS || !at(b, u.lane, bx, false))) { const nose = digger(b, u); if (nose) { digs.set(u, nose); continue; } to = bx; dug = true; u.dug++; if (awake(u.c, 'eruption') && bx >= 0 && bx < CELLS) { u.under = block; u.first = true; } if (awake(u.c, 'fumes')) { block.sick = Math.max(block.sick, bite(u.c) * 3); fumes = block; call(u, 'fumes'); } if (awake(u.c, 'litter') && bx >= 0 && bx < CELLS) drops.push([u, 'litter']); if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
+          else { lane = sidestep(b, u, nx); if (lane < 0) { if (air && stops(u, block)) kicks.set(u, block); continue; } u.lane = lane; u.hops++; if (awake(u.c, 'whirl')) u.spun = true; if (awake(u.c, 'slalom')) { u.first = u.swing = true; call(u, 'slalom'); } if (awake(u.c, 'shadow')) nips.push([u, block, 'shadow']); if (u.dug + u.hops > 1 && awake(u.c, 'maze')) call(u, 'maze'); }
         }
         const from = u.x;
         if (to < 0 || to >= CELLS) {
@@ -415,75 +439,88 @@ const Logic = (() => {
           drop(b, t, dmg); if (t) b.through++;
           b.units.splice(b.units.indexOf(u), 1); if (!u.c.kid) b.bench[u.side].push(u.c); if (u.c.rare >= 2) u.c.hp = Math.min(u.c.max, u.c.hp + Math.ceil(u.c.max / 4));
           breaks.push({ u: u.u, from, dug, side: u.side, dmg, lp: b.lp[t] });
-        } else { u.x = to; if (air && awake(u.c, 'nightfly')) for (const x of [from, to]) { const w = at(b, u.lane, x, false); if (w && foeOf(u, w) && !nips.some(q => q[0] === u && q[1] === w)) nips.push([u, w]); } const below = awake(u.c, 'cloud') && at(b, u.lane, to, false); if (below && foeOf(u, below)) { below.sick = Math.max(below.sick, bite(u.c)); call(u, 'cloud'); } const spray = below && foeOf(u, below) ? { spray: below.u } : {}; moves.push(lane === undefined ? { u: u.u, from, to, dug, ...spray } : { u: u.u, from, to, dug, was, lane, ...spray }); }
+        } else { u.x = to; if (air && awake(u.c, 'nightfly')) for (const x of [from, to]) { const w = at(b, u.lane, x, false); if (w && foeOf(u, w) && !nips.some(q => q[0] === u && q[1] === w)) nips.push([u, w]); } const below = awake(u.c, 'cloud') && at(b, u.lane, to, false); if (below && foeOf(u, below)) { below.sick = Math.max(below.sick, bite(u.c)); call(u, 'cloud'); } if (air && awake(u.c, 'frostwing')) for (const x of [from, to]) { const w = at(b, u.lane, x, false); if (w && foeOf(u, w) && !w.ice && !w.iceNext) { w.iceNext = true; (frost ||= []).push(w.u); call(u, 'frostwing'); } }
+          if (air && awake(u.c, 'airmail') && !u.mailed) { const w = [from, to].map(x => at(b, u.lane, x, false)).find(q => q && foeOf(u, q)), x = w && w.x + d; if (w && x >= 0 && x < CELLS && !at(b, u.lane, x, false)) drops.push([u, 'airmail', x]); }
+          const spray = { ...(below && foeOf(u, below) ? { spray: below.u } : fumes ? { spray: fumes.u } : {}), ...(frost ? { frost } : {}) }; moves.push(lane === undefined ? { u: u.u, from, to, dug, ...spray } : { u: u.u, from, to, dug, was, lane, ...spray }); }
       }
       if (moves.length || breaks.length) steps.push(told({ t: 'move', moves, breaks }));
+      // a young one climbs out of the hole beside its mother, or is dropped behind the enemy
+      const down = []; for (const [u, k, x] of drops) if (b.units.includes(u)) for (const l of k === 'airmail' ? [u.lane] : [u.lane - 1, u.lane + 1].filter(q => q >= 0 && q < LANES).sort((p, q) => b.units.filter(v => v.lane === p && foeOf(u, v)).length - b.units.filter(v => v.lane === q && foeOf(u, v)).length)) { const to = x ?? u.x; if (at(b, l, to, false)) continue; if (k === 'airmail') u.mailed = true; const v = child(b, u, l, to); down.push({ u: v.u, from: u.u, lane: l, was: u.lane, x: to, unit: v }); call(u, k); break; } if (down.length) steps.push(told({ t: 'spawn', born: down }));
       if (b.lp[0] <= 0 || b.lp[1] <= 0) break;
     }
     if (b.lp[0] > 0 && b.lp[1] > 0) {
       if (kicks.size || nips.length || digs.size) inflight(b, steps, kicks, nips, digs, call, told);
-      if (b.mark) steps.push(strikeLane(b)); const hits = [], sips = new Map();
+      if (b.mark) steps.push(strikeLane(b)); const hits = [], sips = new Map(), bumped = new Map(), frozen = new Set(), wet = [], gorged = new Map();
       const cold = new Set(), chillIt = v => { if (!v.ice) { v.iceNext = true; cold.add(v.u); } }, kind = [];
       for (const u of b.units) {
         if (u.ice) continue;
         const t = target(b, u), up = u.under && b.units.includes(u.under) && u.under !== t ? u.under : null, spun = u.spun ? b.units.filter(v => foeOf(u, v) && v !== t && !isAir(v) && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.x - u.x) <= 1) : []; u.under = null; u.spun = false; if (!t && !up && !spun.length) continue;
-        const dmg = strength(b, u), again = !u.first && awake(u.c, 'chase'), vine = has(u.c, 'root') && !has(u.c, 'spit'); u.first = false;
+        const far = b.units.find(v => awake(v.c, 'skybells') && Math.abs(v.lane - u.lane) > 1 && hears(v, u)); if (far) call(far, 'skybells'); const dmg = strength(b, u), again = !u.first && awake(u.c, 'chase'), vine = has(u.c, 'root') && !has(u.c, 'spit'); u.first = u.swing = false;
         const add = (v, n) => {
-          if (v.c.hp * 2 <= v.c.max) { const k = nosy(b, u, call); if (k > 1) n = Math.round((n + (again ? ram(u.c) : 0)) * k); if (again) call(u, 'chase'); } if (v.ice && awake(u.c, 'iceshot')) { n *= 2; call(u, 'iceshot'); }
-          hits.push({ from: u.u, to: v.u, v, dmg: Math.max(1, n - armour(v.c, n)), ranged: has(u.c, 'spit'), jump: has(u.c, 'leap') && isAir(v) && !isAir(u), chill: has(u.c, 'chill'), deep: mighty(u.c, 'chill'), venom: has(u.c, 'venom') ? bite(u.c) : 0, leech: awake(u.c, 'leech'), fling: has(u.c, 'fling') && !awake(u.c, 'whip') ? awake(u.c, 'talon') ? CELLS : mighty(u.c, 'fling') ? 2 : 1 : 0, vine: vine && Math.abs(v.x - u.x) > 0, root: has(u.c, 'root') && !v.held, by: u });
+          const gore = v.c.hp * 2 <= v.c.max && awake(u.c, 'trail'); if (gore) call(u, 'trail');
+          if (v.c.hp * 2 <= v.c.max) { let k = nosy(b, u, call); if (awake(u.c, 'dive')) { k += .7; call(u, 'dive'); } if (k > 1) n = Math.round((n + (again ? ram(u.c) : 0)) * k); if (again) call(u, 'chase'); } if (v.ice && awake(u.c, 'iceshot')) { n *= 2; call(u, 'iceshot'); }
+          hits.push({ from: u.u, to: v.u, v, dmg: Math.max(1, n - armour(b, v, n, call)), gore, ranged: has(u.c, 'spit'), jump: has(u.c, 'leap') && isAir(v) && !isAir(u), chill: has(u.c, 'chill'), deep: mighty(u.c, 'chill'), venom: has(u.c, 'venom') ? bite(u.c) : 0, leech: awake(u.c, 'leech'), fling: has(u.c, 'fling') && !awake(u.c, 'whip') ? awake(u.c, 'talon') ? CELLS : mighty(u.c, 'fling') ? 2 : 1 : 0, vine: vine && Math.abs(v.x - u.x) > 0, root: has(u.c, 'root') && !v.held, acid: awake(u.c, 'acid'), by: u });
         };
         if (up) { add(up, dmg); u.first = true; call(u, 'eruption'); } if (spun.length) { spun.forEach(v => add(v, dmg * 2)); call(u, 'whirl'); } if (!t) continue;
-        add(t, vine && Math.abs(t.x - u.x) > 1 && !awake(u.c, 'whip') ? Math.ceil(dmg * .6) : up && has(u.c, 'charge') ? dmg - ram(u.c) : dmg);      // who comes up from below rams only the one it dug under
-        if (awake(u.c, 'hedge') && !t.held) for (const v of b.units) if (v !== t && v.side === t.side && Math.abs(v.lane - t.lane) <= 1 && Math.abs(v.x - t.x) <= 1) { const n = Math.max(1, u.c.atk); hits.push({ from: t.u, to: v.u, v, dmg: Math.max(1, n - armour(v.c, n)), prick: true }); call(u, 'hedge'); }
+        add(t, vine && Math.abs(t.x - u.x) > 1 && !awake(u.c, 'whip') ? Math.ceil(dmg * .6) : up && has(u.c, 'charge') ? dmg - ram(u.c) : awake(u.c, 'sniper') && Math.abs(t.x - u.x) > RANGE ? Math.round(dmg * 1.5) : dmg);      // who comes up from below rams only the one it dug under
+        if (awake(u.c, 'hedge') && !t.held) for (const v of b.units) if (v !== t && v.side === t.side && Math.abs(v.lane - t.lane) <= 1 && Math.abs(v.x - t.x) <= 1) { const n = Math.max(1, u.c.atk); hits.push({ from: t.u, to: v.u, v, dmg: Math.max(1, n - armour(b, v, n, call)), prick: true }); call(u, 'hedge'); }
         if (awake(u.c, 'volley')) for (const v of b.units) if (v !== t && foeOf(u, v) && v.lane === u.lane && (v.x - u.x) * dir(u.side) >= 0) { add(v, dmg); call(u, 'volley'); }
         if (awake(u.c, 'rain')) kind.push(u);
         if (awake(u.c, 'blizzard')) for (const v of b.units) if (foeOf(u, v) && v !== t && !v.ice && Math.abs(v.lane - u.lane) <= 1) { chillIt(v); call(u, 'blizzard'); }
         // the long neck comes down on everybody within its reach, a scythe on the lanes beside it too
         if (has(u.c, 'reach')) { const wide = awake(u.c, 'scythe'); for (const v of b.units) { const n = (v.x - u.x) * dir(u.side); if (v !== t && foeOf(u, v) && n >= 0 && n <= neck(u.c) && (v.lane === u.lane || (wide && Math.abs(v.lane - u.lane) <= 1))) { add(v, dmg); if (v.lane !== u.lane) call(u, 'scythe'); } } }
-        const close = Math.abs(t.x - u.x) <= 1;
+        if (awake(u.c, 'tentacle')) for (const v of b.units) if (foeOf(u, v) && v.lane === u.lane && (v.x - u.x) * dir(u.side) > neck(u.c)) { if (v !== t) add(v, Math.ceil(dmg * .6)); call(u, 'tentacle'); } if (awake(u.c, 'sniper') && Math.abs(t.x - u.x) > RANGE) call(u, 'sniper');
+        const close = Math.abs(t.x - u.x) <= 1; if (close && awake(t.c, 'bumper') && !has(u.c, 'spit')) { const n = Math.max(1, Math.round(t.c.atk * .5)); bumped.set(u, t); hits.push({ from: t.u, to: u.u, v: u, dmg: Math.max(1, n - armour(b, u, n, call)), prick: true }); }
         if (awake(t.c, 'icemail') && !has(u.c, 'spit') && close && !u.ice) { chillIt(u); call(t, 'icemail'); }
-        const held = awake(t.c, 'fortress') ? 2 * armour(t.c, dmg) : 0; if (held) call(t, 'fortress');
-        if (has(t.c, 'thorns') && ((!has(u.c, 'spit') && close) || held)) { const n = held + (has(u.c, 'spit') || !close ? 0 : Math.max(1, Math.round(t.c.atk * (mighty(t.c, 'thorns') ? 1 : .5)))); hits.push({ from: t.u, to: u.u, v: u, dmg: Math.max(1, n - armour(u.c, n)), prick: true }); }
+        const held = awake(t.c, 'fortress') ? 2 * shellOf(t, dmg) : 0; if (held) call(t, 'fortress');
+        if (has(t.c, 'thorns') && ((!has(u.c, 'spit') && close) || held)) { const n = held + (has(u.c, 'spit') || !close ? 0 : Math.max(1, Math.round(t.c.atk * (mighty(t.c, 'thorns') ? 1 : .5)))); hits.push({ from: t.u, to: u.u, v: u, dmg: Math.max(1, n - armour(b, u, n, call)), prick: true }); }
         if (has(u.c, 'sweep') && !awake(u.c, 'scythe')) for (const l of [u.lane - 1, u.lane + 1])
-          for (const v of b.units) if (v.side !== u.side && v.lane === l && Math.abs(v.x - t.x) <= 1 && !isAir(v)) add(v, mighty(u.c, 'sweep') ? dmg : Math.ceil(dmg / 2));
+          for (const v of b.units) { const hunt = awake(u.c, 'roundup') && v.c.hp * 2 <= v.c.max; if (v.side === u.side || v.lane !== l || isAir(v) || (!hunt && Math.abs(v.x - t.x) > 1)) continue; if (hunt) call(u, 'roundup'); add(v, hunt ? Math.round(dmg * (mighty(u.c, 'sweep') ? 2 : 1.5)) : mighty(u.c, 'sweep') ? dmg : Math.ceil(dmg / 2)); }
       }
       if (hits.length) {
         for (const h of hits) {
+          if (!h.prick && !h.ranged && !h.vine && h.dmg && awake(h.v.c, 'boxer') && !h.v.boxed && Math.abs(h.v.x - h.by.x) <= 1 && !h.v.ice && !h.v.held) { const v = h.v, n = strength(b, v); v.boxed = true; h.dmg = 0; h.chill = h.root = false; h.venom = h.fling = 0; call(v, 'boxer'); hits.push({ from: v.u, to: h.by.u, v: h.by, dmg: Math.max(1, n - armour(b, h.by, n, call)), prick: true }); continue; }
           if (!h.prick && mighty(h.v.c, 'fly') && !h.v.dodged) { h.v.dodged = true; h.dmg = 0; h.chill = h.root = false; h.venom = h.fling = 0; continue; }
           h.v.c.hp -= h.dmg; if (h.chill && !h.v.ice) h.v.iceNext = true; if (h.venom) { h.v.sick = Math.max(h.v.sick, h.venom); if (h.leech) h.v.leech = true; }
-          if (h.root) { h.v.heldNext = true; if (awake(h.by.c, 'strangle')) h.v.choke = h.by.u; }
+          if (h.acid) for (const w of b.units) if (w.side === h.v.side && !w.sour && Math.abs(w.lane - h.v.lane) <= 1 && Math.abs(w.x - h.v.x) <= 1) { w.sour = true; wet.push(w.u); call(h.by, 'acid'); }
+          if (h.root) { h.v.heldNext = awake(h.by.c, 'permafrost') ? 2 : true; if (awake(h.by.c, 'permafrost')) { call(h.by, 'permafrost'); for (const w of b.units) if (w !== h.v && w.side === h.v.side && !w.held && Math.abs(w.lane - h.v.lane) <= 1 && Math.abs(w.x - h.v.x) <= 1) { w.heldNext ||= true; frozen.add(w.u); } } if (awake(h.by.c, 'offshoot')) h.v.seed = h.by.u; if (awake(h.by.c, 'strangle')) h.v.choke = h.by.u; }
           if (h.deep) for (const w of b.units) if (w.side === h.v.side && w.lane === h.v.lane && w.x === h.v.x - dir(w.side) && !w.ice) w.iceNext = true;
         }
-        for (const h of hits) if (h.by && h.dmg > 0) sips.set(h.by, (sips.get(h.by) || 0) + h.dmg);
-        const end = clear(b); steps.push(told({ t: 'hit', hits: hits.map(({ v, by, ...h }) => ({ ...h, hp: v.c.hp })), cold: [...cold], ...end }));
+        for (const h of hits) if (h.by && h.dmg > 0) { sips.set(h.by, (sips.get(h.by) || 0) + h.dmg * (h.gore ? 1 / thirst(b, h.by) : 1)); if (h.gore) gorged.set(h.by, (gorged.get(h.by) || 0) + h.dmg); }
+        const end = clear(b); steps.push(told({ t: 'hit', hits: hits.map(({ v, by, gore, acid, ...h }) => ({ ...h, hp: v.c.hp })), cold: [...cold], ...(frozen.size ? { bound: [...frozen] } : {}), ...(wet.length ? { wet } : {}), ...end }));
         const slides = hits.filter(h => h.fling && h.v.c.hp > 0 && awake(h.by.c, 'avalanche')); for (const h of slides) if (b.units.includes(h.v)) { const q = sweepAlong(b, h.v, h.fling, h.by.c.atk); if (q.hits.length) call(h.by, 'avalanche'); if (q.pushed.length || q.hits.length) steps.push(told({ t: 'push', ...q, ...clear(b) })); }
         const thrown = new Map(); for (const h of hits) if (h.fling && h.v.c.hp > 0 && !awake(h.by.c, 'avalanche')) { if (h.fling === CELLS) call(h.by, 'talon'); thrown.set(h.v, Math.max(h.fling, thrown.get(h.v) || 0)); }
-        const pushed = [...thrown].sort(([p], [q]) => p.side ? q.x - p.x : p.x - q.x).map(([v, n]) => shove(b, v, n)).filter(Boolean); if (pushed.length) steps.push(told({ t: 'push', pushed, hits: [], dead: [], risen: [] })); else calls = calls.filter(q => q.k !== 'talon');
+        for (const [v, t] of bumped) if (b.units.includes(v)) { thrown.set(v, (thrown.get(v) || 0) + 1); }
+        const pushed = [...thrown].sort(([p], [q]) => p.side ? q.x - p.x : p.x - q.x).map(([v, n]) => { const q = shove(b, v, n); if (q && bumped.has(v)) call(bumped.get(v), 'bumper'); return q; }).filter(Boolean); if (pushed.length) steps.push(told({ t: 'push', pushed, hits: [], dead: [], risen: [] })); else calls = calls.filter(q => q.k !== 'talon');
         // the whip: drawn close, and struck once more
         for (const h of hits) if (h.by && h.dmg > 0 && awake(h.by.c, 'whip') && b.units.includes(h.v) && b.units.includes(h.by) && h.v.lane === h.by.lane) {
           const v = h.v, from = v.x, d = Math.sign(h.by.x - v.x); while (Math.abs(v.x - h.by.x) > 1 && !at(b, v.lane, v.x + d, isAir(v))) v.x += d; if (v.x === from) continue;
-          const n = Math.max(1, h.by.c.atk - armour(v.c, h.by.c.atk)); v.c.hp -= n; call(h.by, 'whip'); steps.push(told({ t: 'push', pushed: [{ u: v.u, from, to: v.x }], hits: [{ to: v.u, dmg: n, hp: Math.max(0, v.c.hp) }], ...clear(b) }));
+          const n = Math.max(1, h.by.c.atk - armour(b, v, h.by.c.atk, call)); v.c.hp -= n; call(h.by, 'whip'); steps.push(told({ t: 'push', pushed: [{ u: v.u, from, to: v.x }], hits: [{ to: v.u, dmg: n, hp: Math.max(0, v.c.hp) }], ...clear(b) }));
         }
       }
       const heals = []; for (const [u, n] of sips) if (b.units.includes(u)) sip(b, u, n, heals, call);
+      for (const [u, n] of gorged) { const v = b.units.filter(w => w !== u && w.side === u.side && w.c.hp > 0 && w.c.hp < w.c.max).sort((p, q) => p.c.hp / p.c.max - q.c.hp / q.c.max)[0]; if (v) { const k = Math.min(n, v.c.max - v.c.hp); v.c.hp += k; heals.push({ from: u.u, to: v.u, n: k, hp: v.c.hp }); } }
       for (const u of b.units) if (has(u.c, 'heal') && !u.ice) for (const v of b.units)
         if (v !== u && v.side === u.side && Math.abs(v.lane - u.lane) <= 1 && (Math.abs(v.x - u.x) <= 1 || awake(u.c, 'canopy')) && v.c.hp < v.c.max) {
           if (Math.abs(v.x - u.x) > 1) call(u, 'canopy');
           const n = Math.min(Math.ceil(u.c.atk * (mighty(u.c, 'heal') ? 1.5 : 1) * (awake(u.c, 'canopy') ? 1.5 : 1)), v.c.max - v.c.hp); v.c.hp += n; heals.push({ from: u.u, to: v.u, n, hp: v.c.hp });
         }
+      for (const u of b.units) if (awake(u.c, 'revel') && !u.ice) for (const v of b.units) if (hears(u, v) && v.c.hp < v.c.max) { const n = Math.min(Math.ceil(u.c.atk * .5), v.c.max - v.c.hp); v.c.hp += n; heals.push({ from: u.u, to: v.u, n, hp: v.c.hp }); call(u, 'revel'); }
       const weak = side => b.units.filter(v => v.side === side && v.c.hp > 0 && v.c.hp < v.c.max).sort((p, q) => p.c.hp / p.c.max - q.c.hp / q.c.max);
       for (const u of kind) if (b.units.includes(u)) for (const v of weak(u.side).slice(0, 2)) { const n = Math.min(u.c.atk, v.c.max - v.c.hp); v.c.hp += n; heals.push({ from: u.u, to: v.u, n, hp: v.c.hp }); call(u, 'rain'); }
       // A healer beside it draws the poison out.
       for (const u of b.units) if (has(u.c, 'heal') && !u.ice) for (const v of b.units) if (v !== u && v.side === u.side && v.sick && Math.abs(v.lane - u.lane) <= 1 && Math.abs(v.x - u.x) <= 1) { v.sick = 0; v.leech = false; }
       if (heals.length) steps.push(told({ t: 'heal', heals }));
       const ill = b.units.filter(u => u.sick); if (ill.length) { const was = new Map(ill.map(u => [u, u.sick])); ill.forEach(u => { if (u.choke && (u.held || u.heldNext)) { u.sick *= 2; const q = b.units.find(v => v.u === u.choke); if (q) call(q, 'strangle'); } u.c.hp -= u.sick; }); const hits = ill.map(u => ({ to: u.u, dmg: u.sick, hp: Math.max(0, u.c.hp) })); const drunk = []; for (const u of ill) if (u.leech) { const v = weak(1 - u.side)[0]; if (v) { const n = Math.min(u.sick, v.c.max - v.c.hp); v.c.hp += n; drunk.push({ to: v.u, n, hp: v.c.hp }); call(v, 'leech'); } } was.forEach((n, u) => { u.sick = n; }); steps.push(told({ t: 'venom', hits, drunk, ...clear(b) })); }
-      b.units.forEach(u => { u.ice = u.iceNext; u.iceNext = false; u.held = !!u.heldNext; u.heldNext = false; if (!u.held) u.choke = 0; });
+      b.units.forEach(u => { u.ice = u.iceNext; u.iceNext = false; u.held = !!u.heldNext; u.heldNext = u.heldNext === 2; if (!u.held) u.choke = u.seed = 0; });
       if (b.round >= b.dusk) {
         drop(b, 0, b.night); drop(b, 1, b.night); steps.push({ t: 'dusk', n: b.night, lp: b.lp.slice() });
       }
     }
-    // somebody was still in the pouch
-    if (b.joeys) { const born = []; if (b.lp[0] > 0 && b.lp[1] > 0) for (const u of b.joeys) if (!at(b, u.lane, u.x, false)) { const v = { u: b.uid++, c: young(u), side: u.side, lane: u.lane, x: u.x, first: true, dug: 0, hops: 0, sick: 0, leech: false, under: null, spun: false, dodged: false, ice: false, iceNext: false, fresh: false, bred: true }; b.units.push(v); born.push({ u: v.u, from: u.u, lane: u.lane, was: u.lane, x: u.x, unit: v }); call(v, 'pouch'); } delete b.joeys; if (born.length) steps.push(told({ t: 'spawn', born })); }
+    // somebody was still in the pouch, and where a rooted one fell something grows
+    const late = [], alive = b.lp[0] > 0 && b.lp[1] > 0; for (const u of b.joeys || []) if (alive && !at(b, u.lane, u.x, false)) { const v = child(b, u, u.lane, u.x); late.push({ u: v.u, from: u.u, lane: u.lane, was: u.lane, x: u.x, unit: v }); call(v, 'pouch'); }
+    for (const u of b.sprouts || []) { const m = alive && b.units.find(v => v.u === u.seed); if (m && !at(b, u.lane, u.x, false)) { const v = child(b, m, u.lane, u.x); late.push({ u: v.u, from: m.u, lane: u.lane, was: u.lane, x: u.x, unit: v }); call(m, 'offshoot'); } }
+    delete b.joeys; delete b.sprouts; if (late.length) steps.push(told({ t: 'spawn', born: late }));
     check(b); return steps;
   }
   function check(b) {
@@ -504,7 +541,7 @@ const Logic = (() => {
       for (const c of b.bench[s]) for (let lane = 0; lane < LANES; lane++) for (const x of zone(s)) {
         if (!canPlace(b, s, c, lane, x)) continue;
         const foes = b.units.filter(u => u.lane === lane && u.side !== s), own = b.units.filter(u => u.lane === lane && u.side === s);
-        const air = has(c, 'fly'), reach = air || has(c, 'spit') || has(c, 'reach') || has(c, 'leap') || mighty(c, 'root'), far = has(c, 'spit') || has(c, 'root');
+        const air = has(c, 'fly'), reach = air || has(c, 'spit') || has(c, 'reach') || has(c, 'leap') || mighty(c, 'root') || awake(c, 'tentacle'), far = has(c, 'spit') || has(c, 'root');
         let v = 0;
         for (const f of foes) {
           const fa = isAir(f), p = prog(f);
@@ -516,7 +553,7 @@ const Logic = (() => {
         if (far) v += (x === zone(s)[0] ? 1.2 : 0) + own.length;
         else if (!air) v += x === zone(s)[1] ? .5 : 0;
         if (has(c, 'heal')) v += b.units.filter(u => u.side === s && Math.abs(u.lane - lane) <= 1 && prog(u) <= 2).length * 1.6 - 2;
-        if (has(c, 'rally')) v += b.units.filter(u => u.side === s && Math.abs(u.lane - lane) <= 1).length * 1.3 - 1; else if (b.units.some(u => u.side === s && Math.abs(u.lane - lane) <= 1 && has(u.c, 'rally'))) v += .9;
+        if (has(c, 'rally')) v += b.units.filter(u => u.side === s && (Math.abs(u.lane - lane) <= 1 || awake(c, 'skybells'))).length * 1.3 - 1; else if (b.units.some(u => u.side === s && Math.abs(u.lane - lane) <= 1 && has(u.c, 'rally'))) v += .9;
         if (has(c, 'brood')) v += [lane - 1, lane + 1].some(l => l >= 0 && l < LANES && !at(b, l, x, false)) ? 1.4 : -.6;
         if (c.hp * 2 < c.max) v -= 2;
         if (struck(b, s, c, lane)) v -= 5;
@@ -843,7 +880,7 @@ const Logic = (() => {
   function beastOf(s, n) {
     const r = rnd(s.world * 5 + n * 733), land = biomeAt(s.world, n), nth = (grounds({ world: s.world, region: n })[land] || []).length, won = (s.trophies || []).find(q => q.n === n), g = n % GIANT ? null : won ? { sp: won.sp, traits: [SPECIES[won.sp].trait, won.t], hue: won.hue, look: { p: 'runes', w: 1.04, z: 1, ...won.look } } : giantAt(s.world, n).c, sp = g ? g.sp : pick((!nth && FIRST[land]) || NATIVE[land], r), c = make(sp, r, Math.min(100, warLvl(s) + 2), true), f = folk(s.world + n * 57 + 3)[sp];
     if (g) { c.traits = g.traits.slice(); c.hue = g.hue.slice(); c.look = { ...g.look, m: g.look.m.slice() }; }
-    else { const q = pick(Object.keys(COMBOS).slice(0, nth ? 99 : FIRSTC).filter(k => COMBOS[k].includes(c.traits[0])), r); c.traits.push(COMBOS[q].find(t => t !== c.traits[0])); c.hue = f.hue.slice(); c.look = { h: KINDS.find(k => SPECIES[k].trait === c.traits[1]), p: 'plain', m: f.m.slice(), w: 1.04, z: 1 }; mutateFur(c, r); c.nick = [land, nth]; }
+    else { const q = pick(Object.keys(COMBOS).slice(0, [FIRSTC, 30][nth] || 99).filter(k => COMBOS[k].includes(c.traits[0])), r); c.traits.push(COMBOS[q].find(t => t !== c.traits[0])); c.hue = f.hue.slice(); c.look = { h: KINDS.find(k => SPECIES[k].trait === c.traits[1]), p: 'plain', m: f.m.slice(), w: 1.04, z: 1 }; mutateFur(c, r); c.nick = [land, nth]; }
     c.look.z = 1.14; c.cost = costOf(c); setRare(c, beastRare(s, n)); c.wild += ALPHA.lift; c.alpha = c.den = 1; fit(c); c.hp = c.max; return c;
   }
   const beastKind = (s, n) => n % GIANT ? BLOWS[(s.world + n) % BLOWS.length] : giantAt(s.world, n).kind;
