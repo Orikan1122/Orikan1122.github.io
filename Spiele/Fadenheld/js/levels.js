@@ -2,7 +2,7 @@
 /* Fadenheld: all levels, seven to a chapter. Metres, y points down, the ground is y = 0. x and y of a thing are its middle.
    walk: a fly patrols between two x. hat: it wears a thimble, a needle cannot hurt it.
    air: a hovering fly, only a tight thread or a falling thing catches it. iron: no needle holds.
-   coach: the lesson of the level (coach.js), it has no hints of its own. solo: every shot starts a new thread. min: the thread gets no shorter. hang: how much a hanging sack is calmed. */
+   coach: the lesson of the level (coach.js), it has no hints of its own. solo: every shot starts a new thread. min: the thread gets no shorter. hang: how much a hanging sack is calmed. eye: how close a needle must pass an eyelet. */
 const LEVELS = [
   { name: 'Das Marmeladenbrot', place: 'hof', coach: 'ziehen', solo: 1, needles: 5, par: 1, hero: [1.1, 0],
     things: [{ k: 'pfosten', x: 5, y: -1.5, w: .6, h: 3 }, { k: 'pfosten', x: 8.6, y: -1.5, w: .6, h: 3 }, { k: 'brett', x: 6.8, y: -3.16, w: 4.6, h: .3 }, { k: 'topf', x: 6.8, y: -4.07, w: 1.7, h: 1.5 }],
@@ -16,8 +16,8 @@ const LEVELS = [
     things: [{ k: 'spule', x: 4.1, y: -1, r: 1 }, { k: 'baum', x: 9.3, y: -3, w: .9, h: 6 }],
     flies: [{ x: 5.8, y: 0, hat: 1 }, { x: 6.5, y: 0, hat: 1 }, { x: 7.2, y: 0, hat: 1 }, { x: 7.9, y: 0, hat: 1 }],
     hints: {} },
-  { name: 'Der Kran', place: 'dorf', coach: 'kran', solo: 1, min: 8.9, hang: 2.5, sight: 54, needles: 6, par: 1, hero: [1.1, 0], rings: [[5.2, -8]], arm: [9.5, 5.2, -8.9],
-    things: [{ k: 'stein', x: 5.1, y: -.9, w: 2.8, h: 1.8 }, { k: 'sack', x: 7.6, y: -.8, w: 1.7, h: 1.6 }],
+  { name: 'Der Kran', place: 'dorf', coach: 'kran', solo: 1, min: 8.9, hang: 2.5, eye: .75, sight: 54, needles: 6, par: 1, hero: [1.1, 0], rings: [[5.2, -8]], arm: [9.5, 5.2, -8.9],
+    things: [{ k: 'stein', x: 5.1, y: -.9, w: 2.8, h: 1.8 }, { k: 'sack', x: 7.65, y: -.8, w: 1.9, h: 1.6 }],
     flies: [{ x: 4.3, y: -1.8, hat: 1, walk: [4.1, 5.1], v: .5 }, { x: 5, y: -1.8, hat: 1, walk: [4.75, 5.75], v: .5 }, { x: 5.6, y: -1.8, hat: 1, walk: [5.3, 6.3], v: .5 }],
     hints: {} },
   { name: 'Dosenwerfen', place: 'wood', coach: 'schwung', solo: 1, needles: 5, par: 1, hero: [1.1, 0],
@@ -76,7 +76,7 @@ const LEVELS = [
     flies: [{ x: 7, y: 0, hat: 1 }, { x: 7.65, y: 0, hat: 1 }, { x: 8.3, y: 0, hat: 1 }],
     hints: { start: 'Im hohen Bogen über die Mauer!', stick: 'Und ziehen!' } },
   { name: 'Das Fallgitter', place: 'dorf', needles: 4, par: 1, hero: [1.1, 0],
-    things: [{ k: 'stein', x: 5.4, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'stein', x: 8.6, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'brett', x: 7, y: -5, w: 3.8, h: .3 }, { k: 'gitter', x: 7, y: -6.06, w: 2, h: 1.8 }, { k: 'stein', x: 5.75, y: -6.4, w: .36, h: 2 }, { k: 'stein', x: 8.25, y: -6.4, w: .36, h: 2 }],
+    things: [{ k: 'stein', x: 5.4, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'stein', x: 8.6, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'brett', x: 7, y: -5.05, w: 3.8, h: .4, f: .02 }, { k: 'gitter', x: 7, y: -6.16, w: 2, h: 1.8, f: .02 }, { k: 'stein', x: 5.75, y: -6.4, w: .36, h: 2, f: .02 }, { k: 'stein', x: 8.25, y: -6.4, w: .36, h: 2, f: .02 }],
     flies: [{ x: 5, y: 0, hat: 1, walk: [4.4, 7.2], v: .8 }, { x: 5.7, y: 0, hat: 1, walk: [5.1, 7.9], v: .8 }, { x: 6.4, y: 0, hat: 1, walk: [5.8, 8.6], v: .8 }],
     hints: { start: 'Der Riegel ist aus Holz, das Gitter aus Eisen.', stick: 'Zieh den Riegel weg, wenn sie darunter sind!' } },
   { name: 'Domino', place: 'hof', needles: 5, par: 1, hero: [1.1, 0],
@@ -95,9 +95,9 @@ const LEVELS = [
     things: [{ k: 'sims', x: 8.1, y: -5, w: 3.6, h: .4 }, { k: 'kiste', x: 7.2, y: -6.11, w: 1.8, h: 1.8 }, { k: 'kiste', x: 9.05, y: -5.96, w: 1.5, h: 1.5 }],
     flies: [{ x: 3.6, y: 0, hat: 1, walk: [2.6, 5.6], v: .9 }, { x: 4.3, y: 0, hat: 1, walk: [3.3, 6.3], v: .9 }, { x: 5, y: 0, hat: 1, walk: [4, 7], v: .9 }],
     hints: { start: 'Der Wind bläst dir entgegen. Ziel weiter!', stick: 'Der richtige Moment …' } },
-  { name: 'Aufwind', place: 'herbst', needles: 5, par: 1, hero: [1.1, 0], sight: 40, wind: [{ x0: 2.5, x1: 4.5, y0: -11, y1: 0, ay: -36 }],
-    things: [{ k: 'stein', x: 4.9, y: -3.2, w: .7, h: 6.4 }, { k: 'ast', x: 8.4, y: -4.8, w: 2.6, h: .34, seil: 1 }, { k: 'sack', x: 7.9, y: -5.72, w: 1.5, h: 1.5 }],
-    flies: [{ x: 5.7, y: 0, hat: 1 }, { x: 6.35, y: 0, hat: 1 }],
+  { name: 'Aufwind', place: 'herbst', needles: 5, par: 1, hero: [1.1, 0], sight: 66, wind: [{ x0: 2.5, x1: 4.5, y0: -11, y1: 0, ay: -10 }],
+    things: [{ k: 'stein', x: 4.9, y: -2.7, w: .7, h: 5.4 }, { k: 'ast', x: 8.9, y: -4.8, w: 2.4, h: .34, seil: 1 }, { k: 'sack', x: 8.15, y: -5.72, w: 1.5, h: 1.5 }],
+    flies: [{ x: 5.95, y: 0, hat: 1 }, { x: 6.6, y: 0, hat: 1 }],
     hints: { start: 'Der Aufwind trägt deine Nadel über die Mauer.', stick: 'Herunter mit dem Sack!' } },
   { name: 'Die Mühle zieht mit', place: 'mill', needles: 5, par: 2, hero: [1.1, 0],
     things: [{ k: 'sack', x: 3.5, y: -.7, w: 1.4, h: 1.4 }, { k: 'fluegel', x: 7.5, y: -5.4, r: 2.6, om: .8 }],
@@ -176,10 +176,10 @@ const LEVELS = [
     hints: { start: 'Sie fliehen im Ballonkorb! Hol sie herunter.', stick: 'Ein straffer Faden trifft mehrere Ballons.' } },
   // ---- chapter 7: everything together
   { name: 'Das Burgtor', place: 'burg', needles: 5, par: 1, hero: [1.1, 0],
-    things: [{ k: 'stein', x: 5.6, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'stein', x: 9.2, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'brett', x: 7.4, y: -5, w: 4.2, h: .3 }, { k: 'gitter', x: 7.5, y: -6.06, w: 2.4, h: 1.8 }, { k: 'stein', x: 6.05, y: -6.4, w: .36, h: 2 }, { k: 'stein', x: 8.95, y: -6.4, w: .36, h: 2 }],
+    things: [{ k: 'stein', x: 5.6, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'stein', x: 9.2, y: -4.6, w: .6, h: .5, f: .02 }, { k: 'brett', x: 7.4, y: -5.05, w: 4.2, h: .4, f: .02 }, { k: 'gitter', x: 7.5, y: -6.16, w: 2.4, h: 1.8, f: .02 }, { k: 'stein', x: 6.05, y: -6.4, w: .36, h: 2, f: .02 }, { k: 'stein', x: 8.95, y: -6.4, w: .36, h: 2, f: .02 }],
     flies: [{ x: 6.7, y: 0, hat: 1 }, { x: 7.35, y: 0, hat: 1 }, { x: 8, y: 0, hat: 1 }, { hat: 1, air: [3.2, -1.6, 3.2, -3.8], beat: 3 }, { hat: 1, air: [4.3, -2.2, 4.3, -4.8], beat: 3, off: .4 }],
     hints: { start: 'Das Tor ist zu. Der Riegel ist wieder aus Holz.', stick: 'Zieh!' } },
-  { name: 'Die lange Leine', place: 'burg', needles: 6, par: 1, hero: [1.1, 0], sight: 44, rings: [[4, -5.1], [6.5, -7.4]], hook: 1,
+  { name: 'Die lange Leine', place: 'burg', eye: .75, needles: 6, par: 1, hero: [1.1, 0], sight: 44, rings: [[4, -5.1], [6.5, -7.4]], hook: 1,
     things: [{ k: 'baum', x: 9.6, y: -4.8, w: .9, h: 9.6 }],
     flies: [{ hat: 1, air: [1.8, -3.4, 3.6, -3.4], beat: 4 }, { hat: 1, air: [3.8, -4.4, 2.4, -4.4], beat: 4, off: .3 }, { hat: 1, air: [5.2, -4.6, 5.2, -8], beat: 4 }, { hat: 1, air: [5.9, -8.4, 5.9, -5.6], beat: 4, off: .2 }, { hat: 1, air: [7.6, -5.4, 7.6, -9], beat: 4 }, { hat: 1, air: [8.5, -5.4, 8.5, -9], beat: 4, off: .4 }],
     hints: { start: 'Zwei Ösen, ein Bogen. Lies die Punkte!', stick: 'Straff ziehen!' } },

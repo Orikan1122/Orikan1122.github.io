@@ -19,16 +19,16 @@
   const maxStars = i => (save.stars[i] || []).filter(Boolean).length;
   const stars = c => { let n = 0; for (let i = c.from; i < c.to; i++) n += maxStars(i); return n; };
   function title() {
-    sim = null; id = -1; C = null; $('finger').hidden = true; document.body.dataset.screen = 'title'; $('veil').hidden = true; bits = []; words = []; talk = []; Sound.mood('calm');
+    sim = null; id = -1; C = null; show = null; $('finger').hidden = true; document.body.dataset.screen = 'title'; $('veil').hidden = true; bits = []; words = []; talk = []; Sound.mood('calm');
     const next = LEVELS.findIndex((l, i) => !maxStars(i)); if (chapter < 0) chapter = Math.max(0, CHAPTERS.findIndex(c => next >= c.from && next < c.to)); const part = CHAPTERS[chapter], mine = next >= part.from && next < part.to;
     $('chap').innerHTML = `${chapter + 1}. ${Text.part(chapter)}<small>${STAR(true)}${stars(part)}/${(part.to - part.from) * 3}</small>`; $('prev').disabled = chapter < 1; $('next').disabled = chapter > CHAPTERS.length - 2;
     $('levels').innerHTML = LEVELS.map((l, i) => i < part.from || i >= part.to ? '' : `<button data-i="${i}" class="${maxStars(i) ? 'won' : ''}${l.giants || l.unicorn || l.boss ? ' boss' : ''}${i === next ? ' next' : ''}" aria-label="${t_('levelLabel', i + 1, Text.level(i), maxStars(i))}"><i>${i + 1}</i><span>${[0, 1, 2].map(k => STAR((save.stars[i] || [])[k])).join('')}</span></button>`).join('');
     $('play').dataset.i = mine ? next : part.from; $('play').textContent = t_(mine && next > part.from ? 'on' : 'go'); layout();
   }
-  function start(i) {
+  function start(i, watch) {
     later(() => {
       if (i !== id) tries = 0; id = i; chapter = CHAPTERS.findIndex(c => i >= c.from && i < c.to); document.body.dataset.screen = 'game'; $('veil').hidden = true; sim = Sim.make(LEVELS[i]); layout(); warm();
-      const h = $('name').firstElementChild; h.style.fontSize = ''; h.textContent = `${i + 1}. ${Text.level(i)}`; if (h.scrollWidth > h.clientWidth) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) * h.clientWidth / h.scrollWidth * 10) / 10 - .3}px`; bits = []; words = []; talk = []; aim = null; endT = 0; shown = false; slow = freeze = shake = 0; face = 'ok'; bang = null; hintKey = ''; didPull = false; if (tries === 0) trail = null; $('hint').hidden = true; const L = sim.level, goal = L.unicorn ? 'einhorn' : L.boss && L.boss.k; if (tipsOn()) tip('start'); else if (goal) hint('goal', t_('goal')[goal]); C = null; miss = ''; wrongT = pulledT = cool = idle = demoT = 0; $('finger').hidden = true; hud(); Sound.mood('fight'); acc = 0; lastT = performance.now();
+      const h = $('name').firstElementChild; h.style.fontSize = ''; h.textContent = `${i + 1}. ${Text.level(i)}`; if (h.scrollWidth > h.clientWidth) h.style.fontSize = `${Math.floor(parseFloat(getComputedStyle(h).fontSize) * h.clientWidth / h.scrollWidth * 10) / 10 - .3}px`; bits = []; words = []; talk = []; aim = null; endT = 0; shown = false; slow = freeze = shake = 0; face = 'ok'; bang = null; hintKey = ''; didPull = false; if (tries === 0) trail = null; $('hint').hidden = true; const L = sim.level, goal = L.unicorn ? 'einhorn' : L.boss && L.boss.k; if (tipsOn()) tip('start'); else if (goal) hint('goal', t_('goal')[goal]); C = null; miss = ''; wrongT = pulledT = cool = idle = demoT = 0; $('finger').hidden = true; show = watch ? { run: script(SOLUTIONS[i]), aim: null, press: '' } : null; if (show) { C = { marks: [] }; hintKey = ''; hint('show', t_('showing')); } hud(); Sound.mood(L.boss || L.unicorn || L.giants ? 'fight' : 'calm', chapter); acc = 0; lastT = performance.now();
     });
   }
   // paint everything once before the level starts
@@ -37,25 +37,40 @@
   /* A tip gives away a good part of the solution. The first chapter shows them at once, because it teaches the game; after that a level keeps its tips to itself until one attempt has failed. */
   const tipsOn = () => id < CHAPTERS[0].to || !!(save.fail && save.fail[id]);
   const tip = (k, other) => { if (tipsOn() && !sim.level.coach) hint(k, Text.hint(id, k) || other); };
-  function failed() { if (tipsOn()) return false; save.fail = { ...save.fail, [id]: 1 }; Platform.save(save); return true; }
-  const leave = () => { if (sim && sim.over !== 'win' && sim.used > 0) failed(); };
+  const fails = () => save.fail && save.fail[id] || 0;
+  function failed() { const n = fails() + 1; save.fail = { ...save.fail, [id]: n }; Platform.save(save); return n === 1 && id >= CHAPTERS[0].to; }
+  const leave = () => { if (sim && !show && sim.over !== 'win' && sim.used > 0) failed(); };
   function hint(k, s, calm) { if (!s || hintKey === k + s) return; hintKey = k + s; const e = $('hint'); e.textContent = s; e.hidden = false; e.classList.remove('now'); if (calm) return; void e.offsetWidth; e.classList.add('now'); }
+
+  /* The solution: the level plays itself once, with a plan from solutions.js that wins it. Every step of the plan is counted in steps of the physics, so it comes out the same every time.
+     After two failed attempts the player may ask for it. On YouTube that is the reward for an ad, elsewhere it is free. It never brings stars. */
+  let show = null;
+  function* script(plan) {
+    const wait = function* (n) { for (let i = 0; i < n; i++) yield; };
+    for (let k = 0; k < plan.length; k++) { const [q, a, v] = plan[k], next = plan[k + 1] || [], n = Math.round(a / DT);
+      if (q === 's') { show.aim = null; if (sim.shoot(v * Math.cos(a), -v * Math.sin(a))) { face = 'ziel'; faceT = T + .5; hud(); } for (let i = 0; i < 900 && sim.last.fly; i++) yield; }
+      else if (q === 'w') for (let i = 0; i < n; i++) { const left = (n - i) * DT; if (next[0] === 's') show.aim = left < 1.300 ? { a: next[1], v: next[2], q: 1 - left / 1.300 } : null; else if (next[0] === 'p' && left < .6) show.press = 'pull'; else if (next[0] === 'x' && left < .5) show.press = 'snip'; yield; }
+      else if (q === 'p') { if (sim.pull(true)) { show.press = 'pull'; show.down = true; $('pull').classList.add('held'); yield* wait(n); sim.pull(false); } show.press = ''; show.down = false; $('pull').classList.remove('held'); }
+      else { show.press = 'snip'; show.down = true; show.clear = 30; sim.snip(); hud(); }
+    }
+  }
+  const watch = async b => { const n = id; b.disabled = true; const r = await Platform.reward('show-solution'); if (id !== n || $('veil').hidden) return; if (r) { tries++; start(n, true); return; } const p = $('sheet').querySelector('p'); if (p) p.textContent = t_(r === null ? 'showNone' : 'showNo'); b.disabled = false; };
 
   // ---- the lessons of the first levels (coach.js): words, circles to aim at, and a finger that shows how
   let C = null, miss = '', wrongT = 0, pulledT = 0, cool = 0, idle = 0, demoT = 0, grounds = 0; const DEMO = { press: .45, drag: 1.5, hold: 2.1, end: 4.1 };
   function lesson(dt) {
-    const L = sim.level; if (!L.coach) return; const flying = sim.needles.some(n => n.fly); if (sim.pulling) pulledT += dt; idle = aim || flying ? 0 : idle + dt; cool = flying ? 0 : Math.max(0, cool - dt);
+    const L = sim.level; if (show) { finger(); return; } if (!L.coach) return; const flying = sim.needles.some(n => n.fly); if (sim.pulling) pulledT += dt; idle = aim || flying ? 0 : idle + dt; cool = flying ? 0 : Math.max(0, cool - dt);
     if (flying) { if (C) C = { marks: C.marks }; } else { C = Coach.look(sim, miss, pulledT); if (C && C.wrong) { miss = C.wrong; if ((wrongT += dt) > .35) { wrongT = 0; sim.undo(); } hint('c', t_(miss)); C.say = miss; } else wrongT = 0; if (cool > 0 && !sim.active()) C = null; }
     if (!flying) { if (!C || !C.say || sim.over || cool > 0 && !sim.active()) { if (hintKey[0] === 'c') { $('hint').hidden = true; hintKey = ''; } } else { const on = aim && vec(aim).d > 16, lit = on && lesson.lit; hint('c', t_(lit ? 'cLet' : on && C.first ? 'cAim' : C.say), !!aim); } }
     demoT = C && C.demo && !aim && idle > C.wait && sim.canShoot() && cool <= 0 ? demoT + dt : 0; finger();
   }
   // the shot that the finger shows at this moment, in the shape that vec() gives
-  function demo() { if (!demoT || !C || !C.demo) return null; const [a, v] = C.demo, t = demoT % DEMO.end, q = Math.max(0, Math.min(1, (t - DEMO.press) / (DEMO.drag - DEMO.press))), e = q * q * (3 - 2 * q), K = (v - 5) / (Sim.VMAX - 5), k = K * e, w = 5 + (Sim.VMAX - 5) * k; return { t, d: t < DEMO.press || t > DEMO.hold ? 0 : 99, k, a: -a, vx: Math.cos(a) * w, vy: -Math.sin(a) * w, r: k * Math.min(170, Math.min(W, H) * .36), full: [Math.cos(a) * v, -Math.sin(a) * v] }; }
+  function demo() { const s = show && show.aim; if (!s && (!demoT || !C || !C.demo)) return null; const [a, v] = s ? [s.a, s.v] : C.demo, t = s ? DEMO.press * .9 + s.q * 1.200 : demoT % DEMO.end, q = Math.max(0, Math.min(1, (t - DEMO.press) / ((s ? 1.200 : DEMO.drag) - DEMO.press))), e = q * q * (3 - 2 * q), K = (v - 5) / (Sim.VMAX - 5), k = K * e, w = 5 + (Sim.VMAX - 5) * k; return { t, d: t < DEMO.press || t > DEMO.hold ? 0 : 99, k, a: -a, vx: Math.cos(a) * w, vy: -Math.sin(a) * w, r: k * Math.min(170, Math.min(W, H) * .36), full: [Math.cos(a) * v, -Math.sin(a) * v] }; }
   const demoAt = () => { const r = $('field').getBoundingClientRect(); return [Math.min(W - 60, OX + 6.6 * S), r.top + r.height * .36]; };
   function finger() {
-    const e = $('finger'), d = demo(), b = C && !sim.over && C.press && !aim && !(C.press === 'pull' && sim.pulling); let x, y, a = 0, down = false;
+    const e = $('finger'), d = demo(), key = show ? show.press : C && C.press, b = !sim.over && key && !aim && (show || !(key === 'pull' && sim.pulling)); let x, y, a = 0, down = false;
     if (d && d.t < DEMO.hold + .35) { const [x0, y0] = demoAt(); x = x0 - Math.cos(d.a) * d.r; y = y0 - Math.sin(d.a) * d.r; a = d.t < DEMO.press ? d.t / DEMO.press : d.t > DEMO.hold ? 1 - (d.t - DEMO.hold) / .35 : 1; down = d.t > DEMO.press * .8 && d.t < DEMO.hold; }
-    else if (b) { const r = $(C.press).getBoundingClientRect(), q = still ? .5 : T % 1.6 / 1.6; x = r.left + r.width * (C.press === 'pull' ? .84 : .17); y = r.top + r.height * (C.press === 'pull' ? .42 : .55); a = 1; down = C.press === 'pull' ? q > .25 : q > .4 && q < .6; if (!down) y += 7; }
+    else if (b) { const r = $(key).getBoundingClientRect(), q = still ? .5 : T % 1.6 / 1.6; x = r.left + r.width * (key === 'pull' ? .84 : .17); y = r.top + r.height * (key === 'pull' ? .42 : .55); a = 1; down = show ? !!show.down : key === 'pull' ? q > .25 : q > .4 && q < .6; if (!down) y += 7; }
     e.hidden = !a; if (a) { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; e.style.opacity = a.toFixed(2); e.classList.toggle('down', down); }
   }
 
@@ -63,12 +78,13 @@
 
   function finish() {
     if (shown) return; shown = true; const L = sim.level, win = sim.over === 'win', sheet = $('sheet'); $('hint').hidden = true;
+    if (show) { Sound.play(win ? 'win' : 'tap'); sheet.innerHTML = `<h2>${t_('showTitle')}</h2><p>${t_('showText')}</p><button class="main" data-go="${id}">${t_('mine')}</button><button data-go="home">${t_('overview')}</button>`; $('veil').hidden = false; sheet.focus({ preventScroll: true }); return; }
     if (win) {
       const all = L.sec ? sim.t <= L.sec : L.unicorn ? sim.horn.ran === 0 : L.giants ? sim.order.every((v, i) => !i || v !== sim.order[i - 1]) : sim.best >= L.flies.length, got = [true, sim.used <= L.par, all], old = save.stars[id] || []; save.stars[id] = got.map((v, i) => v || !!old[i]); if (save.fail) delete save.fail[id]; Platform.save(save); Platform.score(LEVELS.reduce((s, l, i) => s + maxStars(i), 0)); Sound.play('win');
       const bn = L.boss && t_('boss')[L.boss.k];
       const text = L.sec ? [bn ? bn[1] : t_('tAll'), t_('tPar', L.par), t_('tSec', L.sec)] : L.unicorn ? [t_('tUni'), t_('tPar', L.par), t_('tUniStar')] : L.giants ? [t_('tGiants'), t_('tPar', L.par), t_('tGiantsStar')] : [t_('tAll'), L.par === 1 ? t_('tOne') : t_('tPar', L.par), t_('tStreak')], last = id === LEVELS.length - 1, end = CHAPTERS.findIndex(c => c.to === id + 1);
       sheet.innerHTML = `<h2 class="up">${bn ? bn[0] : L.unicorn ? t_('wUni') : L.giants ? t_('wGiants') : sim.best >= L.flies.length ? t_('wStreak', L.flies.length) : t_('wDone')}</h2><div class="stars">${got.map(STAR).join('')}</div><ul class="tasks">${text.map((s, i) => `<li class="${got[i] ? '' : 'no'}">${STAR(got[i])}${s}</li>`).join('')}</ul>${end < 0 ? '' : `<p>${last ? t_('allDone', LEVELS.length, CHAPTERS.reduce((s, c) => s + stars(c), 0), LEVELS.length * 3) : t_('chapterDone', end + 1, Text.part(end + 1))}</p>`}<button class="main" data-go="${last ? 'home' : id + 1}">${t_(last ? 'home' : 'nextLevel')}</button>${last ? `<button data-go="${id}">${t_('replay')}</button>` : `<div class="two"><button data-go="${id}">${t_('replay')}</button><button data-go="home">${t_('overview')}</button></div>`}`;
-    } else { const fresh = failed(); Sound.play('lose'); sheet.innerHTML = `<h2>${t_('lost')}</h2><p>${t_(L.boss ? 'lBoss' : L.unicorn ? 'lUni' : L.giants ? 'lGiants' : 'lFlies')}${fresh ? `<br>${t_('tipNext')}` : ''}</p><button class="main" data-go="${id}">${t_('again')}</button><button data-go="home">${t_('overview')}</button>`; }
+    } else { const fresh = failed(); Sound.play('lose'); sheet.innerHTML = `<h2>${t_('lost')}</h2><p>${t_(L.boss ? 'lBoss' : L.unicorn ? 'lUni' : L.giants ? 'lGiants' : 'lFlies')}${fresh ? `<br>${t_('tipNext')}` : ''}</p><button class="main" data-go="${id}">${t_('again')}</button>${fails() > 1 ? `<button data-show>${t_(Platform.real ? 'showAd' : 'show')}</button>` : ''}<button data-go="home">${t_('overview')}</button>`; }
     $('veil').hidden = false; sheet.focus({ preventScroll: true });
   }
 
@@ -109,18 +125,18 @@
 
   // ---- input: pull back anywhere, let go
   const vec = a => { const dx = a.x0 - a.x, dy = a.y0 - a.y, d = Math.hypot(dx, dy), k = Math.min(1, d / Math.min(170, Math.min(W, H) * .36)), v = 5 + (Sim.VMAX - 5) * k; return { d, k, a: Math.atan2(dy, dx), vx: dx / (d || 1) * v, vy: dy / (d || 1) * v }; };
-  cv.addEventListener('pointerdown', e => { Sound.wake(); if (!sim || sim.over || aim) return; if (!sim.canShoot()) { if (sim.left < 1) { Sound.play('no'); hint('leer', t_(sim.active() ? 'emptyPull' : 'empty')); } return; } aim = { p: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* fine without */ } });
+  cv.addEventListener('pointerdown', e => { Sound.wake(); if (!sim || sim.over || aim || show) return; if (!sim.canShoot()) { if (sim.left < 1) { Sound.play('no'); hint('leer', t_(sim.active() ? 'emptyPull' : 'empty')); } return; } aim = { p: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (_) { /* fine without */ } });
   cv.addEventListener('pointermove', e => { if (aim && e.pointerId === aim.p) { aim.x = e.clientX; aim.y = e.clientY; } });
   const loose = (e, fire) => { if (!aim || e.pointerId !== aim.p) return; aim.x = e.clientX || aim.x; aim.y = e.clientY || aim.y; const v = vec(aim); aim = null; if (fire && v.d > 16 && sim && sim.shoot(v.vx, v.vy)) { face = 'ziel'; faceT = T + .5; didPull = false; $('pull').classList.remove('call'); } };
   cv.addEventListener('pointerup', e => loose(e, true)); cv.addEventListener('pointercancel', e => loose(e, false)); cv.addEventListener('contextmenu', e => e.preventDefault());
-  function pull(on) { if (!sim || sim.over) on = false; if (on && (!sim.active() || C && C.lock)) return; if (sim) { if (on) { sim.pull(true); didPull = true; } else if (sim.pulling) { sim.pull(false); tip('pulled'); } } $('pull').classList.toggle('held', !!on); }
+  function pull(on) { if (show) return; if (!sim || sim.over) on = false; if (on && (!sim.active() || C && C.lock)) return; if (sim) { if (on) { sim.pull(true); didPull = true; } else if (sim.pulling) { sim.pull(false); tip('pulled'); } } $('pull').classList.toggle('held', !!on); }
   $('pull').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); try { $('pull').setPointerCapture(e.pointerId); } catch (_) { /* fine without */ } pull(true); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pull').addEventListener(t, () => pull(false)); $('pull').addEventListener('contextmenu', e => e.preventDefault());
-  const snip = () => { if (sim && !sim.over && sim.snip()) { pull(false); hud(); } }; $('snip').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); snip(); });
+  const snip = () => { if (sim && !show && !sim.over && sim.snip()) { pull(false); hud(); } }; $('snip').addEventListener('pointerdown', e => { e.preventDefault(); Sound.wake(); snip(); });
   const again = () => { if (sim) { leave(); tries++; start(id); } }; $('again').onclick = () => { Sound.wake(); Sound.play('tap'); again(); }; $('home').onclick = () => { Sound.play('tap'); leave(); later(title); };
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('#sheet')) return; if (!sim || !$('veil').hidden) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { Sound.wake(); pull(true); } } if (e.code === 'KeyX' || e.code === 'KeyS') snip(); if (e.code === 'KeyR') again(); }); addEventListener('keyup', e => { if (e.code === 'Space') pull(false); }); addEventListener('blur', () => { pull(false); aim = null; });
   const leaf = d => () => { Sound.wake(); Sound.play('tap'); chapter = Math.max(0, Math.min(CHAPTERS.length - 1, chapter + d)); title(); }; $('prev').onclick = leaf(-1); $('next').onclick = leaf(1);
   $('levels').onclick = e => { const b = e.target.closest('button'); if (b) { Sound.wake(); Sound.play('tap'); start(+b.dataset.i); } }; $('play').onclick = e => { Sound.wake(); Sound.play('go'); start(+e.currentTarget.dataset.i); };
-  $('sheet').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; Sound.play('tap'); if (b.dataset.go === 'home') { Platform.breakAd(); later(title); } else { const n = +b.dataset.go; if (n === id) tries++; else { trail = null; Platform.breakAd(); } start(n); } };
+  $('sheet').onclick = async e => { const w = e.target.closest('[data-show]'); if (w) { Sound.play('tap'); watch(w); return; } const b = e.target.closest('[data-go]'); if (!b || going) return; going = true; Sound.play('tap'); const n = b.dataset.go === 'home' ? -1 : +b.dataset.go; if (n === id) tries++; else { trail = null; await Platform.breakAd(); } going = false; if (n < 0) later(title); else start(n); }; let going = false;
   $('lang').onclick = () => { Sound.wake(); Sound.play('tap'); save.lang = Text.lang === 'de' ? 'en' : 'de'; Platform.save(save); Text.set(save.lang); try { if (Text.asked()) history.replaceState(null, '', location.pathname); } catch (_) { /* the address may stay as it is */ } title(); };
   const sndIcon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/>${Sound.on ? '<path d="M15.500 9q2.500 3 0 6M18.500 6.500q4.500 5.500 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`; }; $('snd').onclick = () => { Sound.wake(); Sound.toggle(); sndIcon(); }; sndIcon();
 
@@ -261,18 +277,19 @@
   function tick(dt) {
     T += dt; shake *= Math.exp(-dt * 9); for (const b of bits) { b.t -= dt; if (b.k === 'strand') { b.vy += 9 * dt; b.y += b.vy * dt; continue; } b.x += b.vx * dt; b.y += b.vy * dt; if (b.k === 'platt') { b.vy = Math.min(.9, b.vy + 9 * dt); b.vx *= 1 - dt * 2; } else if (b.k !== 'puff') b.vy += 12 * dt; if (b.va) b.a += b.va * dt; if (b.y > -.04 && b.vy > 0 && b.k !== 'puff') { b.y = -.04; b.vx *= .6; b.vy *= -.2; b.va *= .5; } } bits = bits.filter(b => b.t > 0); for (const w of words) w.t += dt; words = words.filter(w => w.t < 2);
     if (!sim) return; if (freeze > 0) { freeze -= dt; return; } if (slow > 0) { slow -= dt; dt *= still ? 1 : .35; }
-    acc = Math.min(.1, acc + dt); while (acc >= DT) { acc -= DT; sim.step(); } if (sim.events.length) { for (const e of sim.events.splice(0)) event(e); }
-    if (sim.last) trail = sim.last; if (sim.pulling && (reelT -= dt) < 0) { reelT = .055; Sound.play('reel'); } const t = sim.active(); lesson(dt); const call = sim.level.coach ? C && !sim.over && C.press : t && !didPull && !sim.over && (t.b || !sim.level.hints.two) && 'pull'; for (const k of ['pull', 'snip']) $(k).classList.toggle('call', call === k); hud();
-    if (sim.over) { $('finger').hidden = true; if (sim.pulling) pull(false); endT += dt; if (endT > (sim.over === 'win' ? 1.500 : .4)) finish(); }
+    acc = Math.min(.1, acc + dt); while (acc >= DT) { acc -= DT; if (show && show.clear && !--show.clear) { show.press = ''; show.down = false; } if (show && !sim.over && show.run.next().done) show.rest = (show.rest || 0) + DT; sim.step(); } if (sim.events.length) { for (const e of sim.events.splice(0)) event(e); }
+    if (sim.last) trail = sim.last; if (sim.pulling && (reelT -= dt) < 0) { reelT = .055; Sound.play('reel'); } const t = sim.active(); lesson(dt); const call = show ? '' : sim.level.coach ? C && !sim.over && C.press : t && !didPull && !sim.over && (t.b || !sim.level.hints.two) && 'pull'; for (const k of ['pull', 'snip']) $(k).classList.toggle('call', call === k); hud();
+    if (show && show.rest > 14 && !sim.over) { $('finger').hidden = true; finish(); }
+    if (sim.over) { $('finger').hidden = true; if (sim.pulling) { sim.pull(false); pull(false); $('pull').classList.remove('held'); } endT += dt; if (endT > (sim.over === 'win' ? 1.500 : .4)) finish(); }
   }
   function frame(now) { requestAnimationFrame(frame); if (Platform.paused) { lastT = now; return; } const dt = Math.max(0, Math.min(.05, (now - lastT) / 1000)) || 0; lastT = now; tick(dt); draw(); }
   const draw = () => sim ? world() : front();
   let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); if (sim) warm(); }, 120); });
-  Platform.pause(() => Sound.pause()); Platform.resume(() => { Sound.resume(); lastT = performance.now(); }); Platform.onAudio(v => Sound.allow(v)); document.addEventListener('visibilitychange', () => { pull(false); if (document.hidden) Sound.pause(); else { Sound.resume(); lastT = performance.now(); } });
+  Platform.pause(() => { pull(false); aim = null; Sound.pause(); Platform.save(save); }); Platform.resume(() => { Sound.resume(); lastT = performance.now(); }); Platform.onAudio(v => Sound.allow(v)); if (!Platform.real) document.addEventListener('visibilitychange', () => { pull(false); if (document.hidden) Sound.pause(); else { Sound.resume(); lastT = performance.now(); } });
   async function boot() {
-    await Promise.all([document.fonts.load('30px "Caveat Brush"'), document.fonts.load('18px "Patrick Hand"')]).catch(() => {}); Platform.firstFrame(); Sound.allow(Platform.audio()); const d = await Platform.load(); if (d && d.stars) save = d; const l = await Platform.language(); $('lang').hidden = !!l; Text.set(l || Text.asked() || save.lang || Text.lang); title(); draw(); lastT = performance.now(); requestAnimationFrame(frame); Platform.ready();
+    $('load').hidden = false; $('snd').hidden = Platform.real; await Promise.all([document.fonts.load('30px "Caveat Brush"'), document.fonts.load('18px "Patrick Hand"')]).catch(() => {}); Platform.firstFrame(); Sound.allow(Platform.audio()); const d = await Platform.load(); if (d && d.stars) save = d; const l = await Platform.language(); $('lang').hidden = !!l; Text.set(l || Text.asked() || save.lang || Text.lang); title(); draw(); $('load').hidden = true; lastT = performance.now(); requestAnimationFrame(frame); Platform.ready();
     const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ id })); if (hot && hot.data && hot.data.id >= 0) start(hot.data.id);
   }
-  window.Fadenheld = { get sim() { return sim; }, get coach() { return C; }, start, tick, draw, X, Y, view: () => ({ S, G, OX, Z }) };
+  window.Fadenheld = { get sim() { return sim; }, get coach() { return C; }, get show() { return show; }, start, tick, draw, X, Y, view: () => ({ S, G, OX, Z }) };
   boot();
 }

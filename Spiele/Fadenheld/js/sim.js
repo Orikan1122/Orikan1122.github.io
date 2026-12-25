@@ -110,7 +110,7 @@ const Sim = (() => {
     function fly(n) {
       const x0 = n.x, y0 = n.y, [ax, ay] = bend(x0, y0); n.vx += ax * DT; n.vy += ay * DT; const x1 = x0 + n.vx * DT, y1 = y0 + n.vy * DT; n.a = Math.atan2(n.vy, n.vx); n.age += DT;
       let best = null; world.rayCast(V(x0, y0), V(x1, y1), (f, p, no, fr) => { const u = f.getBody().getUserData(); if (u && u.k === 'held') return -1; if (u && (u.k === 'fliege' && (u.ko || !u.hat && u.stung) || u.k === 'zapfen' && u.fell || u.k === 'drache' || n.skip === f.getBody())) return -1; best = { b: f.getBody(), u, x: p.x, y: p.y, nx: no.x, ny: no.y }; return fr; });
-      for (const r of S.rings) if (!n.way.includes(r)) { const dx = x1 - x0, dy = y1 - y0, q = Math.max(0, Math.min(1, ((r.x - x0) * dx + (r.y - y0) * dy) / (dx * dx + dy * dy || 1))); if (hyp(x0 + dx * q - r.x, y0 + dy * q - r.y) < .62) { n.way.push(r); r.lit = 1; say('ring', { x: r.x, y: r.y }); } }
+      for (const r of S.rings) if (!n.way.includes(r)) { const dx = x1 - x0, dy = y1 - y0, q = Math.max(0, Math.min(1, ((r.x - x0) * dx + (r.y - y0) * dy) / (dx * dx + dy * dy || 1))); if (hyp(x0 + dx * q - r.x, y0 + dy * q - r.y) < (level.eye || .62)) { n.way.push(r); r.lit = 1; say('ring', { x: r.x, y: r.y }); } }
       for (const f of S.flies) if (f.bal && !f.ko && near({ x: x0, y: y0 }, { x: x1, y: y1 }, f.x, f.y - 1) < .46) popFly(f);
       if (S.boss && S.boss.bal) for (const q of S.boss.bal) if (!q.gone && near({ x: x0, y: y0 }, { x: x1, y: y1 }, S.boss.x + q.bx, S.boss.y + q.by) < .55) popBoss(q);
       if (best) {

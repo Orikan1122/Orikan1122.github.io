@@ -5,7 +5,8 @@
 <title>Fadenheld</title>
 <meta name="description" content="Fadenheld (Thread Hero): Schiess die Nadel, zieh am Faden. Ein Physik-Knobelspiel um das tapfere Schneiderlein mit 49 Levels in sieben Kapiteln, auf Deutsch und Englisch. A physics puzzle game about the brave little tailor.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
+<!-- YouTube Playables SDK: must load before any game code. Outside YouTube it does nothing. -->
+<script src="https://www.youtube.com/game_api/v1"></script>
 <link rel="stylesheet" href="css/style.css?v=d9bc8172">
 </head>
 <body data-screen="title">
@@ -39,15 +40,16 @@
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
 <script src="js/planck.min.js?v=c16edf1b"></script>
-<script src="js/levels.js?v=c69ee284"></script>
-<script src="js/text.js?v=35ba8285"></script>
-<script src="js/sim.js?v=c07d4cbc"></script>
+<script src="js/levels.js?v=9269f7ef"></script>
+<script src="js/text.js?v=a46aa4d9"></script>
+<script src="js/sim.js?v=d6c30305"></script>
 <script src="js/coach.js?v=2506d9d7"></script>
+<script src="js/solutions.js?v=8c2f716f"></script>
 <script src="js/paint.js?v=2a0e49a8"></script>
 <script src="js/art.js?v=e30993bc"></script>
 <script src="js/scene.js?v=29436f42"></script>
-<script src="js/platform.js?v=b436f0c5"></script>
-<script src="js/sound.js?v=51e784ed"></script>
-<script src="js/game.js?v=50313d5a"></script>
+<script src="js/platform.js?v=d4c2e145"></script>
+<script src="js/sound.js?v=1dba2199"></script>
+<script src="js/game.js?v=c0dab7b3"></script>
 </body>
 </html>

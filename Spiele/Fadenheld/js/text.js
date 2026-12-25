@@ -18,6 +18,7 @@ const Text = (() => {
     c3a: 'Neu: Zwei Nadeln teilen sich einen Faden. Nadel 1 kommt in die Spule.', c3b: 'Noch nicht ziehen! Schiess Nadel 2 in den Baum.', c3c: 'Noch nicht ziehen! Schiess Nadel 2 in die Spule.', c3d: 'Der Faden verbindet jetzt beide. Halte «Ziehen», dann rollt die Spule zum Baum!', c3high: 'Zu hoch am Baum. Ziel tiefer, in den Kreis!', lock: 'zuerst Nadel 2',
     c4miss: 'Daneben! Erst durch Kreis 1, dann in Kreis 2.', c4: 'Neu: die Öse. Schiess steil nach oben, durch die Öse in den Mehlsack!', c4ring: 'Der Faden muss zuerst durch die Öse. Nochmal!', c4pull: 'Halte «Ziehen», bis der Sack oben hängt.', c4snip: 'Jetzt «Schnipp» tippen, dann fällt er!',
     c5: 'Dosen sind aus Blech, da hält keine Nadel. Triff den Baumstamm!', c5pull: 'Halte «Ziehen» und hol ihn weit zu dir herüber.', c5snip: 'Jetzt «Schnipp» tippen, dann schwingt er zurück!',
+    showAd: '▶ Werbung ansehen und Lösung sehen', show: 'Lösung ansehen', showNo: 'Kein Problem. Versuch es einfach nochmal!', showNone: 'Gerade ist keine Werbung da. Versuch es später.', showing: 'Schau zu, so geht es …', showTitle: 'So geht das!', showText: 'Jetzt bist du dran.', mine: 'Jetzt ich!',
     ground: 'Im Boden! «Schnipp» löst den Faden. Sonst hängt die nächste Nadel mit daran.',
     ouch: ['Aua! Warst du das?', 'Schon wieder du!'], huh: ['Hä? Ich schlafe doch!', 'Ich war das nicht!'],
   };
@@ -38,6 +39,7 @@ const Text = (() => {
     c3a: 'New: two needles share one thread. Needle 1 goes into the spool.', c3b: 'Don’t pull yet! Shoot needle 2 into the tree.', c3c: 'Don’t pull yet! Shoot needle 2 into the spool.', c3d: 'The thread now joins the two. Hold “Pull”, and the spool rolls to the tree!', c3high: 'Too high on the tree. Aim lower, into the circle!', lock: 'needle 2 first',
     c4miss: 'Missed! First through circle 1, then into circle 2.', c4: 'New: the eyelet. Shoot steeply upwards, through the eyelet into the flour sack!', c4ring: 'The thread has to go through the eyelet first. Try again!', c4pull: 'Hold “Pull” until the sack hangs up high.', c4snip: 'Now tap “Snip” and it drops!',
     c5: 'Cans are made of tin, so no needle sticks. Hit the log!', c5pull: 'Hold “Pull” and bring it all the way over to you.', c5snip: 'Now tap “Snip” and it swings back!',
+    showAd: '▶ Watch an ad to see the solution', show: 'Show me the solution', showNo: 'No problem. Just give it another go!', showNone: 'There is no ad right now. Try again later.', showing: 'Watch, this is how it goes …', showTitle: 'That’s how!', showText: 'Now it’s your turn.', mine: 'My turn!',
     ground: 'In the ground! “Snip” frees the thread. If not, the next needle joins it.',
     ouch: ['Ouch! Was that you?', 'You again!'], huh: ['Huh? I was asleep!', 'It wasn’t me!'],
   };
