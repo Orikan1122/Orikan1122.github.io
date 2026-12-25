@@ -207,3 +207,5 @@ button[hidden]{display:none}
 @media(max-height:520px){#task{top:4px;font-size:16px;min-height:40px;padding:4px 12px}}@media(prefers-reduced-motion:reduce){#task.pop{animation:none}}
 .foot:has(.gift){flex-wrap:wrap}.foot .gift{flex:1 1 100%}.gift{max-width:none;display:flex;align-items:center;justify-content:center;gap:8px;text-align:left;line-height:1.05}.gift .i{font-size:24px;flex:none}.gift small{display:block;font:400 14px/1.1 "Patrick Hand",sans-serif;opacity:.8}.gift.done{margin:0;color:#2f6b37}.gift.done span .i{font-size:1.1em;vertical-align:-.15em}
 .gild{width:100%;display:flex;align-items:center;gap:10px;text-align:left;line-height:1.1;margin:0 0 10px;padding:8px 14px}.gild span{flex:1}.gild small{display:block;font:400 15px/1.15 "Patrick Hand",sans-serif;opacity:.85}.gild b{font-weight:400}.gild em{font-style:normal;white-space:nowrap}.gild .i{font-size:22px;flex:none}.gild.on{background:#e6eefb;border-color:var(--blue)}
+/* until the saved game has arrived nothing on the title can be pressed */
+#title[inert]>:not(h1,#load),#title:not([inert])>#load{display:none}

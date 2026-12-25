@@ -6,14 +6,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- YouTube Playables SDK: must load before any game code -->
 <script src="https://www.youtube.com/game_api/v1"></script>
-<link rel="stylesheet" href="css/style.css?v=193183f5">
+<link rel="stylesheet" href="css/style.css?v=a6d9da28">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Wolperlings"></canvas>
 
-<main id="title">
+<main id="title" inert>
   <h1>Wolperlings</h1>
   <p id="lead"></p>
+  <p id="load" role="status">Loading …</p>
   <button id="play" class="main"></button>
   <button id="fresh" class="quiet"></button>
   <button id="bring" class="quiet" hidden></button>
@@ -43,8 +44,8 @@
 <script src="js/captains.js?v=9d81fe61"></script>
 <script src="js/draw.js?v=c722e769"></script>
 <script src="js/text.js?v=0926d74e"></script>
-<script src="js/platform.js?v=2b244ee9"></script>
+<script src="js/platform.js?v=9be13efe"></script>
 <script src="js/sound.js?v=4bfd1a34"></script>
-<script src="js/game.js?v=f6bdf86e"></script>
+<script src="js/game.js?v=8b572e57"></script>
 </body>
 </html>

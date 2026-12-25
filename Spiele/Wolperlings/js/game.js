@@ -880,7 +880,7 @@
   async function boot(hot) {
     await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1200))]); resize(); paint(); Platform.firstFrame();
     const d = hot && hot.s ? hot : await Platform.load(); if (d && d.v === 1) { Object.assign(opt, d.opt); S = d.s ? L.migrate(d.s) : null; if (S) opt.open = { ...opt.open, ...S.open }; } else if (document.documentElement.dataset.auto) opt.lang = /^de/i.test(navigator.language) ? 'de' : 'en'; const l = await Platform.language(); if (l) opt.lang = l;      // on YouTube the language always comes from there
-    Sound.set({ sfx: opt.sfx, music: opt.music }); words(); start(); Platform.ready();
+    Sound.set({ sfx: opt.sfx, music: opt.music }); words(); $('#title').inert = false; start(); Platform.ready();
     if (isFlat()) cold = true; else warmUp();
   }
   // The first map is painted while the title is still on screen. In a hidden frame that has to wait until it is shown.
