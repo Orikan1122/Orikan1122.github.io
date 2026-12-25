@@ -21,14 +21,14 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 [data-screen=title] #title,[data-screen=game] #game,[data-screen=fight] #fight{display:flex}
 .gap{flex:1;pointer-events:none!important}.hole{flex:1;position:relative}
 
-#title{align-items:center;text-align:center;padding:max(4vh,16px) 14px max(3vh,16px);gap:10px}
+#title{align-items:center;text-align:center;padding:max(5vh,46px) 14px max(3vh,16px);gap:10px}
 #title h1{font-size:clamp(46px,min(17vw,14vh),128px);color:#fff;-webkit-text-stroke:12px #46306e;paint-order:stroke fill;text-shadow:0 4px 0 #46306e;line-height:.95}
 #lead{font-size:clamp(17px,2.4vh,21px);max-width:19em;padding:5px 16px 6px;background:#fffaf0f0;border-radius:var(--w1);text-wrap:balance;line-height:1.2}
 #pick{background:#fffaf0f2;border-radius:var(--w2);padding:10px 12px 12px;display:grid;gap:8px;width:min(400px,100%)}#pick h2{font-size:25px}
 #caps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 #caps button{padding:4px 2px 5px;display:grid;justify-items:center;line-height:1.05;border-color:var(--line);font-size:18px}#caps img{height:86px;max-width:100%;object-fit:contain}
 #caps [aria-checked=true]{border:3px solid var(--blue);background:#e6edf9;padding:3px 1px 4px}
-#guide{min-height:44px}#title .main{min-width:230px;font-size:30px;min-height:60px}#title .quiet{background:#fffaf0f0;min-height:44px}
+#title #lang{position:absolute;top:8px;right:8px;width:46px;padding:0;font:400 20px/1 "Caveat Brush",cursive;z-index:1}#guide{min-height:44px}#title .main{min-width:230px;font-size:30px;min-height:60px}#title .quiet{background:#fffaf0f0;min-height:44px}
 #load{background:var(--paper);border-radius:var(--w1);padding:9px 20px 13px;border:2px solid var(--blue);font-size:19px}
 #load i{display:block;height:9px;border-radius:6px;background:var(--paper2);overflow:hidden;margin-top:4px}#load s{display:block;height:100%;width:0;background:var(--blue)}
 
