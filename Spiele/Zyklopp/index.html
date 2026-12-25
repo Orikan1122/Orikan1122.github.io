@@ -5,8 +5,9 @@
 <title>Zyklopp</title>
 <meta name="description" content="Zyklopp (Cyclopop): Zieh den Ball am Gummi, beschütz die Stadt vor Banditen und Drachen und entscheide mit deinem Karma, ob der Zyklop zum Volkshelden oder zum Ungeheuer wird. Schleuderspiel mit neun Bällen, neun Karma-Stufen und Werkstatt, auf Deutsch und Englisch. Prototyp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css?v=676dd1e7">
+<!-- The YouTube Playables SDK. It has to come before every other script. Outside YouTube it does nothing. -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<link rel="stylesheet" href="css/style.css?v=6d1578ca">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Zyklopp"></canvas>
@@ -14,6 +15,7 @@
 <main id="title">
   <h1 data-t="title">Zyklopp</h1>
   <p data-t="tagline"></p>
+  <div id="ends" hidden></div>
   <span class="gap"></span>
   <button id="play" class="main"></button>
   <div class="low2"><button id="anew" class="quiet" data-t="anew" hidden></button><button id="lang" class="quiet" data-t="other"></button></div>
@@ -47,13 +49,13 @@
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <img id="finger" alt="" hidden>
 
-<script src="js/text.js?v=9b53a4e9"></script>
+<script src="js/text.js?v=b7bbeee2"></script>
 <script src="js/paint.js?v=9c295e4f"></script>
 <script src="js/figur.js?v=0108da70"></script>
-<script src="js/logic.js?v=f14f6676"></script>
-<script src="js/art.js?v=7dea9613"></script>
-<script src="js/platform.js?v=c85c45fe"></script>
-<script src="js/sound.js?v=1b8493a5"></script>
-<script src="js/game.js?v=06631c57"></script>
+<script src="js/logic.js?v=55a6236d"></script>
+<script src="js/art.js?v=ff624777"></script>
+<script src="js/platform.js?v=6ba314c7"></script>
+<script src="js/sound.js?v=a20ba8f4"></script>
+<script src="js/game.js?v=ce93b7ce"></script>
 </body>
 </html>
