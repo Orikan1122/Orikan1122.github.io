@@ -3,7 +3,7 @@
 (async () => {
   const $ = s => document.querySelector(s), T = Text, L = Logic, { POS, MID, SIZE, TEAM } = Art, TAU = Math.PI * 2, cv = $('#stage'), g = cv.getContext('2d'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const k in o) if (k === 'on') e.onclick = o.on; else if (k === 'css') e.style.cssText = o.css; else if (k in e && k !== 'list') e[k] = o[k]; else e.setAttribute(k, o[k]); e.append(...kids.filter(x => x != null)); return e; }, img = (src, c = '') => el('img', { src, className: c, alt: '' });
-  let W = 0, H = 0, dpr = 1, S = null, keepS = null, seen = {}, best = 0, isle = null, sea = null, t = 0, last = 0, screen = 'title', fast = false, run = 0, hero = 'ladina', mode = 'long', target = null, lang = null, atHome = null, CZ = 1.5, HZ = 2, showMap = false;
+  let W = 0, H = 0, dpr = 1, S = null, keepS = null, seen = {}, best = 0, isle = null, sea = null, t = 0, last = 0, screen = 'title', fast = false, run = 0, hero = 'ladina', mode = 'short', target = null, lang = null, atHome = null, CZ = 1.5, HZ = 2, showMap = false;
   const speed = () => fast && S && !(S.players[S.turn] || {}).human ? 3 : 1, never = new Promise(() => {}), resting = [], wait = async ms => { const r = run; await new Promise(k => setTimeout(k, ms / speed())); while (Platform.paused) await new Promise(k => resting.push(k)); return r === run ? 0 : never; }, frame = () => new Promise(k => requestAnimationFrame(k)), sfx = n => Sound.play(n);
   const nameOf = p => p.human ? '' : T.cap[p.cap], bn = f => T.beast[f.r][f.j], landOf = r => T.land[L.LANDS[r]];
 
