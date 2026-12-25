@@ -19,7 +19,7 @@
     atk: ic('<path d="M20 3l-1 6l-9 9l-4-4l9-9zM5 13l6 6M7 17l-4 4"/>', '#c9d2e6'), hp: ic('<path d="M12 21C2 14 3 5 8 5q3 0 4 3q1-3 4-3c5 0 6 9-4 16z"/>', '#ef5b72'), spd: ic('<path d="M4 5l7 7l-7 7M12 5l7 7l-7 7" fill="none" stroke-width="3"/>'),
     star: '<svg class="i" viewBox="0 0 24 24" fill="var(--sc,#ffd35c)" stroke="var(--so,#4b3524)" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 7l7.500 .6l-5.700 4.900l1.800 7.400L12 18l-6.600 3.900l1.800-7.400L1.500 9.600L9 9z"/></svg>',
     dust: '<svg class="i" viewBox="0 0 24 24" fill="#9fd8ee" stroke="#3b6f8c" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M10 2q1.500 7 8 8.500q-6.500 1.500-8 8.500q-1.500-7-8-8.500q6.500-1.500 8-8.500zM19 14q.7 3 3.500 3.700q-2.800 .7-3.500 3.800q-.7-3-3.500-3.800q2.800-.7 3.500-3.700z"/></svg>',
-    ok: ic('<path d="M4 13l5 6L20 5" fill="none" stroke-width="3"/>'), no: ic('<circle cx="12" cy="12" r="7" fill="none" stroke-width="2.200"/>'),
+    play: ic('<circle cx="12" cy="12" r="10"/><path d="M10 8l6 4l-6 4z" fill="#fff"/>', '#3f63b5'), ok: ic('<path d="M4 13l5 6L20 5" fill="none" stroke-width="3"/>'), no: ic('<circle cx="12" cy="12" r="7" fill="none" stroke-width="2.200"/>'),
     book: ic('<path d="M12 6Q8 3 2.500 4V19Q8 18 12 21Q16 18 21.500 19V4Q16 3 12 6zM12 6V21"/>', '#fffaf0'),
     up: ic('<path d="M12 4l8 9h-5v7H9v-7H4z"/>', '#fff'), combo: '<svg class="i" viewBox="0 0 24 24" fill="#b58be0" stroke="#5b3487" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 3q1.300 6.700 7.500 8q-6.200 1.300-7.500 8q-1.300-6.700-7.500-8q6.200-1.300 7.500-8z"/><path d="M18 12q.8 3.700 4.300 4.500q-3.500 .8-4.300 4.500q-.8-3.700-4.300-4.500q3.500-.8 4.300-4.500z"/></svg>', pow: ic('<path d="M12 2q1 5 5 8q3 3 2 7a7.200 7 0 0 1-14 0q0-4 3-6q0 3 2 4q3-5 2-13z"/>', '#f0803c'), back: ic('<path d="M15 4l-8 8l8 8" fill="none" stroke-width="3.200"/>'), fwd: ic('<path d="M9 4l8 8l-8 8" fill="none" stroke-width="3.200"/>'), bell: ic('<path d="M12 3q6 0 6 8q0 5 3 7H3q3-2 3-7q0-8 6-8zM12 3V1.500"/><circle cx="12" cy="20.500" r="2" fill="#8a5a1c"/>', '#f3c04a'),
     crown: ic('<path d="M3 18.500L1.500 7l6 4.500L12 4l4.500 7.500l6-4.500L21 18.500z"/>', '#ffd257'), tower: ic('<path d="M6 21.500l1-11h10l1 11zM4.500 10.500V4h3.500v2h2.300V4h3.400v2H16V4h3.500v6.500z"/>', '#eeb0bd'),
@@ -67,10 +67,10 @@
     const flat = isFlat(); if (flat && W) return;
     const dpr = Math.min(3, devicePixelRatio || 1); W = flat ? 360 : stage.clientWidth; H = flat ? 640 : stage.clientHeight; stage.width = Math.round(W * dpr); stage.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (body.dataset.screen === 'map') {
-      const r = $('#land').getBoundingClientRect(), p = 10, q = $('#signs').getBoundingClientRect(), k = $('#caps').getBoundingClientRect(); let R = { x: r.x + p, y: r.y + p + 8, w: r.width - 2 * p, h: r.height - 2 * p - 14 }; const flip = R.w > R.h * 1.05, big = S && L.sizeAt(S.region) && S.size && S.size[0] > 7, least = big ? Math.min(W, H) < 420 ? 27 : 31 : 0;
+      const r = $('#land').getBoundingClientRect(), p = 10, q = $('#signs').getBoundingClientRect(), k = $('#caps').getBoundingClientRect(), z = $('#task').getBoundingClientRect(); let R = { x: r.x + p, y: r.y + p + 8, w: r.width - 2 * p, h: r.height - 2 * p - 14 }; const flip = R.w > R.h * 1.05, big = S && L.sizeAt(S.region) && S.size && S.size[0] > 7, least = big ? Math.min(W, H) < 420 ? 27 : 31 : 0;
       if (S) L.frame(S); lay = D.layout(R, flip, least, Math.max(q.height, k.height));
       // On a map that stands still the sign of the arena and the captains must not cover any tile: if it would, the map moves down
-      const hid = S && !lay.moves ? S.tiles.reduce((m, _, i) => { const [a, b] = lay.xy(i), e = lay.r * .8; return Math.max(m, q.width && a - e < q.right && b - e < q.bottom ? q.bottom : 0, k.width && a + e > k.left && b - e < k.bottom ? k.bottom : 0); }, 0) : 0; if (hid) { const d = hid + 2 - R.y; lay = D.layout({ ...R, y: R.y + d, h: R.h - d }, flip, least); }
+      const hid = S && !lay.moves ? S.tiles.reduce((m, _, i) => { const [a, b] = lay.xy(i), e = lay.r * .8; return Math.max(m, q.width && a - e < q.right && b - e < q.bottom ? q.bottom : 0, k.width && a + e > k.left && b - e < k.bottom ? k.bottom : 0, z.width && a + e > z.left && a - e < z.right && b - e < z.bottom ? z.bottom : 0); }, 0) : 0; if (hid) { const d = hid + 2 - R.y; lay = D.layout({ ...R, y: R.y + d, h: R.h - d }, flip, least); }
       if (S) lay.cam = cam.at === S.region && cam.pos ? lay.clamp(cam.pos) : lay.centre(S.pos); cam.at = S && S.region; cam.pos = lay.cam; cam.to = null;
     }
     if (body.dataset.screen === 'battle') {
@@ -81,7 +81,7 @@
   }
   function toast(m, ms = 2200) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); const me = toastT = {}; wait(ms).then(() => { if (toastT === me) e.classList.remove('on'); }); }
   function save() { if (S) Platform.save(snap()); }
-  const snap = () => ({ v: 1, s: S && L.pack(S), opt });
+  const snap = () => ({ v: 1, s: S && L.pack(S), opt: Platform.real ? { ...opt, lang: undefined } : opt });      // YouTube knows the language itself and does not want it in the save
   const stat = (i, n, low) => `<span class="${low ? 'low' : ''}">${I[i]}${n}</span>`;
   function face(c, px = 54) { return `<canvas data-c="${c.id}" width="${px * 3}" height="${px * 3}"></canvas>`; }
   const faces = new Map();
@@ -131,7 +131,7 @@
   // Going back shows another sheet whose buttons sit in the same place. The second half of a double tap must not hit them.
   let calm2 = 0, tapped = [0, 0]; const leave = f => { f(); if (!$('#veil').hidden) calm2 = performance.now() + 450; };      // compared with the moment of the tap, so a slow phone cannot let it slip through
   $('#veil').addEventListener('click', e => { if (e.timeStamp < calm2 && Math.hypot(e.clientX - tapped[0], e.clientY - tapped[1]) < 60) { e.stopPropagation(); e.preventDefault(); } else tapped = [e.clientX, e.clientY]; }, true);
-  function hide() { $('#veil').hidden = true; shut = null; }
+  function hide() { $('#veil').hidden = true; shut = null; if (S && S.guide && !B) taskUi(); }
   $('#veil').addEventListener('pointerdown', e => { if (e.target.id === 'veil' && shut && e.timeStamp > calm2) shut(); });
   const ask = (html, label, prep = () => {}, more = '') => new Promise(done => { const s = sheet(html + `<div class="${more ? 'row ' : ''}foot">${more}<button class="main" id="ok">${label}</button></div>`, done, true), b = s.querySelector('#hb'); if (b) b.onclick = () => { hide(); done('horn'); }; s.querySelector('#ok').onclick = () => { sfx('tap'); hide(); done(); }; prep(s); });
   function twice(btn, label, f) { let armed = false; btn.onclick = () => { if (armed) return f(); armed = true; btn.textContent = label; }; }
@@ -143,8 +143,37 @@
   }
   function hud() {
     const few = n => n < 10000 ? n : (n / 1000).toFixed(n < 1e5 ? 1 : 0).replace('.', opt.lang === 'de' ? ',' : '.') + 'k'; $('#hay').innerHTML = I.hay + ' ' + few(S.hay); $('#nets').innerHTML = I.net + ' ' + S.snares; $('#dust').hidden = !op('stars'); $('#dust').innerHTML = I.dust + ' ' + few(S.dust); $('#turn').innerHTML = S.hunt ? `<b>${T('hunt')}</b><small>${T('dayN', S.turn, L.HUNT.days)}</small>` : `<b>${T('region', S.region)}</b><small>${T('turn', S.turn)}${S.goals ? ` <i class="g3">${goalState().sort((a, b) => (b === 'ok') - (a === 'ok') || (b === 'open') - (a === 'open')).map(q => `<u class="${q}">${I.star}</u>`).join('')}</i>` : ''}</small>`;
-    $('#endTurn').innerHTML = `${T(!S.hunt ? 'endTurn' : S.turn < L.HUNT.days ? 'nextDay' : 'lastDay')}<small>${T('steps', S.steps)}</small>`; { const m = L.mate(S); $('#endTurn').classList.toggle('pulse', S.steps === 0 && !(m && m.steps && L.alive(S, 1 - S.cap))); } $('#toStall').classList.toggle('dotted', S.roster.some(ready2)); dayUi(); cupUi(); huntUi(); capsUi();
+    $('#endTurn').innerHTML = `${T(!S.hunt ? 'endTurn' : S.turn < L.HUNT.days ? 'nextDay' : 'lastDay')}<small>${T('steps', S.steps)}</small>`; { const m = L.mate(S); $('#endTurn').classList.toggle('pulse', S.steps === 0 && !(m && m.steps && L.alive(S, 1 - S.cap))); } $('#toStall').classList.toggle('dotted', S.roster.some(ready2)); dayUi(); cupUi(); huntUi(); capsUi(); taskUi();
   }
+  /* The first region of somebody who is new. One line says what comes next, and a tap on it leads there. Buttons appear when there is a use for them. */
+  function task() {
+    if (!S || !S.guide || S.tut || S.hunt) return null; const n = L.joined(S), can = L.reach(S, S.pos, S.steps), way = i => { const p = L.pathTo(S, S.pos, i); return p && p.length > 1 ? p : null; }, near = f => S.sites.filter(k => k.i !== S.pos && f(k) && L.sees(S, k.i) && way(k.i)).sort((a, b) => way(a.i).length - way(b.i).length)[0], to = (t, i) => can[way(i)[1]] === undefined ? { t: 'end' } : { t, at: i };
+    const nest = near(k => k.type === 'nest' && !k.rest), grass = near(k => k.type === 'pasture' && k.owner !== 0), foe = near(k => (k.type === 'nest' && !k.rest) || (k.type === 'fort' && k.owner !== 0));
+    if (!S.wins && nest && S.steps) return to('nest', nest.i);
+    if (n && !S.seen.stall && S.roster.some(c => L.canFeed(S, c, 'hp'))) return { t: 'feed' };
+    if (n > 1 && !S.seen.brood && !S.eggs.length && S.hay >= L.breedCost(S)) return { t: 'breed' };
+    if (!S.steps) return { t: 'end' };
+    if (n && grass) return to('pasture', grass.i);
+    if (S.friends) { if (foe) return to('win', foe.i); const goal = S.sites.filter(k => (k.type === 'nest' && !k.rest) || (k.type === 'fort' && k.owner !== 0)).sort((a, b) => L.dist(a.i, S.pos) - L.dist(b.i, S.pos))[0], edge = Object.keys(can).map(Number).filter(i => i !== S.pos && !L.siteAt(S, i) && L.near(i).some(q => !S.known[q])).sort((a, b) => goal ? L.dist(a, goal.i) - L.dist(b, goal.i) : 0)[0]; return edge === undefined ? { t: 'end' } : { t: 'fog', at: edge }; }
+    return { t: 'castle', to: L.RIVAL };
+  }
+  let doing = null;      // worked out once per change, because the arrow asks for it in every frame
+  function taskUi() {
+    const e = $('#task'), k = doing = task(), was = e.hidden, txt = k ? T('task')[k.t] : ''; body.dataset.calm = S.guide && L.calm(S) ? L.joined(S) : ''; e.hidden = !k; if (e.dataset.t === txt && was === !k) return; e.dataset.t = txt; e.textContent = txt; if (k) { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+    if (body.dataset.screen === 'map') resize();
+  }
+  function doTask() { const k = doing = task(); if (busy || !k) return; if (k.t === 'feed') { sfx('tap'); stall(); } else if (k.t === 'breed') { sfx('tap'); hatchery(); } else if (k.at !== undefined || k.to !== undefined) { sfx('tap'); tapMap(k.at ?? k.to); } }
+  // Somebody new joins the team: a picture, what it can do, and when it is useful.
+  async function welcome() {
+    const c = L.friend(S), n = L.joined(S); if (!c) return; opt.met = { ...opt.met, ...S.met }; if (!S.friends) opt.done = true;      // from now on a new game starts with the whole team
+    faces.set(c.id, c); sfx('hatch'); say(c, .5); hud(); save();
+    await ask(`<div class="mid"><span class="pill q1">${T('palNew')}</span><h2>${T('palH', nameOf(c))}</h2><div class="big pop">${face(c, 150)}</div><p class="st">${stat('atk', c.atk)} ${stat('hp', c.max)} ${stat('spd', c.spd)}</p></div>${abil(c)}<p class="path rule">${T('tip')[c.sp]}</p>${S.guide ? `<p>${T('palD')[n - 1]}</p>` : ''}`, T('palB')); unveil();
+  }
+  // Everybody is there: the clouds go, and the castle of the rival comes into sight.
+  function unveil() { if (!S.guide || S.friends || S.tut || !S.known || !S.known.includes(0)) return; S.known = S.known.map(() => 1); save(); sfx('star'); hud(); }
+  // Whoever stands there for the first time is explained before the fight begins, three at most.
+  const meetBox = foes => { const q = L.strangers(S, foes).slice(0, 3); return q.length ? `<section class="path q1 rise meet"><h3>${T('meetH')}</h3>${q.map(c => { const t = L.SPECIES[c.sp].trait; faces.set(c.id, c); return `<div class="row who"><div>${face(c, 58)}</div><p><b>${T('sp')[c.sp]}</b><br>${I[t]} ${T('tr')[t][1]}</p></div>`; }).join('')}</section>` : ''; };
+  const meet = foes => { if (S.met) { L.meet(S, L.strangers(S, foes).slice(0, 3)); opt.met = { ...opt.met, ...S.met }; } };
   // The captains at the top right: a tap on the other one hands over to him, a tap on the one in charge opens his page.
   let capKey = '';
   function capsUi() {
@@ -156,7 +185,7 @@
   // The bell in the header: the task of the day, open from the third victory on.
   const today = () => { const d = new Date(); return Math.floor((d - d.getTimezoneOffset() * 60000) / 864e5); };
   function dayUi() {
-    const e = $('#day'), on = S.wins > 2 || !!S.day; e.hidden = !on; if (!on) return; const d = L.daily(S, today()), done = L.dayDone(S); e.innerHTML = I.bell; e.className = d.took ? 'took' : done ? 'done' : ''; e.setAttribute('aria-label', `${T('day')} ${d.got}/${d.goal}`);
+    const e = $('#day'), on = !S.guide && (S.wins > 2 || !!S.day); e.hidden = !on; if (!on) return; const d = L.daily(S, today()), done = L.dayDone(S); e.innerHTML = I.bell; e.className = d.took ? 'took' : done ? 'done' : ''; e.setAttribute('aria-label', `${T('day')} ${d.got}/${d.goal}`);
     if (done && !d.told && body.dataset.screen === 'map' && !B) { d.told = true; toast(T('dayDone'), 3200); sfx('heal'); }
   }
   // The arena has a sign of its own on the map: ready for a fight, or how long it still takes.
@@ -207,7 +236,7 @@
     const b = s.querySelector('#see'); if (b) b.onclick = () => { sfx('tap'); opponent(); };
   }
   function opponent() {
-    const a = S.arena, i = L.foeAt(a), foes = crewOf(i), land = a.lands[a.log.length], s = sheet(`<div class="head"><h2>${club(i)}</h2>${shield(a.lg)}</div><p class="path rule"><b>${T('arGround')}: ${T('land')[land]}.</b> ${T('rule')[land] || T('noRule')}</p>${clubLaw(a)}<div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${crewBox}<p class="note">${T('arRule')}</p><div class="row foot"><button class="quiet" data-x>${T('close')}</button><button class="main" id="go">${T('arFight')}</button></div>`, arena);
+    const a = S.arena, i = L.foeAt(a), foes = crewOf(i), land = a.lands[a.log.length], s = sheet(`<div class="head"><h2>${club(i)}</h2>${shield(a.lg)}</div><p class="path rule"><b>${T('arGround')}: ${T('land')[land]}.</b> ${T('rule')[land] || T('noRule')}</p>${clubLaw(a)}<div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${meetBox(foes)}${crewBox}<p class="note">${T('arRule')}</p><div class="row foot"><button class="quiet" data-x>${T('close')}</button><button class="main" id="go">${T('arFight')}</button></div>`, arena);
     peek(s, foes); if (L.ruleOf(a)) {
       const mine = L.arenaTeam(S).map(c => L.raised(a, c)), p = L.force(mine), q = L.force(foes); mine.forEach(c => faces.set(c.id, c)); s.querySelector('#crew').innerHTML = `<div class="line"><b>${T('yours')}</b><span class="vs ${p >= q ? 'ok' : 'low'}">${might(p)} : ${might(q)}</span></div>${mine.length ? `<div class="mini">${mine.map(c => face(c, 40)).join('')}</div>` : `<p class="low">${T('clNone')}</p>`}<button id="cp">${T('clPick')}</button>`; paintFaces(s.querySelector('#crew')); s.querySelector('#cp').onclick = () => { sfx('tap'); clubTeam(opponent); }; s.querySelector('#go').disabled = !mine.length;
     } else crew(s, foes, () => {}, true); s.querySelector('#go').onclick = () => { sfx('tap'); hide(); fight({ fight: 'arena', club: i }); };
@@ -276,10 +305,10 @@
   function toMap(rose = 0) { B = null; mapUi.sel = mapUi.path = null; screen('map'); hud(); save(); arrive(rose); }
   // Whatever there is to tell on the way back to the map, one after the other.
   async function arrive(rose = 0) {
-    await newcomers();
+    await newcomers(); unveil(); if (L.friendDue(S)) { await welcome(); return save(); }
     if (S.stir) { const list = S.stir.map(id => S.roster.find(c => c.id === id)).filter(Boolean); delete S.stir; if (list.length) await ask(`<h2>${T('cbStir')}</h2>${list.map(c => { faces.set(c.id, c); return `<div class="row who"><div>${face(c, 80)}</div><b>${nameOf(c)}</b></div>${woken({ combo: L.comboOf(c) })}`; }).join('')}`, T('cont')); }
     if (S.region > 1 && S.seen.land !== S.region) await landInfo(true); await opened(); if (rose && L.chief(S) && L.chief(S).pts) await new Promise(done => captainPage(S.cap, done)); save();
-    if (!S.wins && !S.seen.goal) { S.seen.goal = 1; toast(T('goal'), 6500); }
+    if (!S.wins && !S.seen.goal && !S.guide) { S.seen.goal = 1; toast(T('goal'), 6500); }
   }
   // Somebody was caught, but every place is taken: the player decides who stays.
   async function newcomers() {
@@ -293,7 +322,8 @@
   }
   // A new part of the game shows itself.
   async function opened() {
-    for (const k of L.ripe(S)) {
+    // one at a time: the rest waits until the next fight is over
+    const first = ['stars', 'captain', 'mate', 'alpha', 'tower', 'goals'], ripe = L.ripe(S), next = first.find(k => ripe.includes(k)) || ripe[0]; for (const k of next ? [next] : []) {
       if (k === 'captain' || k === 'mate') { await recruit(k === 'mate'); L.unlock(S, k); (opt.open ||= {})[k] = 1; hud(); save(); continue; }
       L.unlock(S, k); (opt.open ||= {})[k] = 1; save(); hud(); sfx('star'); const [head, text, more] = T('gate')[k], n = k === 'stars' ? S.dust : k === 'book' ? L.found(S) : 0, show = S.roster.slice().sort((a, b) => b.lvl - a.lvl).slice(0, 4); show.forEach(c => faces.set(c.id, c));
       const lead = k === 'alpha' && L.alphaNest(S) ? L.alphaNest(S).foes.find(c => c.alpha) : null, own = k === 'alpha' ? lead ? [lead] : [] : k === 'tower' ? L.towers(S).map(q => q.guard) : null; if (own) own.forEach(c => faces.set(c.id, c)); if (lead) look(L.alphaNest(S).i);
@@ -303,7 +333,7 @@
   }
   // Whoever starts again keeps what was open. The arena, the captains and the horn wait for their region.
   const stash = () => { if (S && (S.region > 1 || S.wins > 3)) Platform.stash(snap()); };
-  function begin() { stash(); S = L.newGame(); Object.assign(S.open, opt.open); for (const k of ['arena', 'captain', 'horn', 'mate', 'alpha', 'tower', 'goals', 'hunt']) delete S.open[k]; if (opt.done) S.tut = 0; go(); }
+  function begin() { stash(); S = L.newGame(); Object.assign(S.open, opt.open); for (const k of ['arena', 'captain', 'horn', 'mate', 'alpha', 'tower', 'goals', 'hunt']) delete S.open[k]; if (opt.done) { S.tut = 0; if (opt.met) S.met = { ...opt.met }; } else L.gentle(S); go(); }
   /* ---------- captains ---------- */
   // Somebody new steps up: the player chooses who it is.
   async function recruit(second) {
@@ -338,7 +368,7 @@
     const k = w / N < .25 ? 0 : w / N < .6 ? 1 : w / N < .88 ? 2 : 3; e.innerHTML = `${I.horn} ${T('hornL')}: <b class="s${k}">${T('hornS')[k]}</b>`;
   }
   // Both sides fight on their own. Settled before anything is shown, so nothing can be lost on the way.
-  function blast(what) { const b = L.blow(S, what); if (!b) return fight(what); B = { b, what, quick: true, v: new Map(), sel: null, tap: null, fx: [], cur: [1, 1], phase: 'end', shake: 0, order: [], keys: false }; finish(); }
+  function blast(what) { const b = L.blow(S, what); if (!b) return fight(what); meet(b.bench[1]); B = { b, what, quick: true, v: new Map(), sel: null, tap: null, fx: [], cur: [1, 1], phase: 'end', shake: 0, order: [], keys: false }; finish(); }
 
   function go() { const z = L.thaw(S); if (z) return resume(z); if (S.tut === 1) firstFight(); else if (S.tut === 2) firstEgg(); else toMap(); }
   const stepTo = (a, b, ms, team, foes) => { const [ax, ay] = lay.at(a), [bx, by] = lay.at(b); return tween(ms, q => { const [x, y] = lay.to(ax + (bx - ax) * q, ay + (by - ay) * q); mapUi.mover = { x, y, team, foes }; }); };
@@ -365,7 +395,7 @@
   function tapMap(i) {
     if (busy || i == null) return; if (!L.sees(S, i)) return toast(T('fogT')); const can = L.reach(S, S.pos, S.steps), k = L.siteAt(S, i), rival = L.packAt(S, i), m = L.mate(S);
     if (m && m.pos === i && i !== S.pos && i !== L.HOME && !rival) return switchTo(1 - S.cap);
-    if (i === S.pos && k && k.type === 'event' && !k.foes) return happening(k); if (i === S.pos && !(k && k.type === 'castle')) return stall();
+    if (i === S.pos && k && k.type === 'event' && !k.foes) return happening(k); if (i === S.pos && !(k && k.type === 'castle')) return L.calm(S) && !L.joined(S) ? undefined : stall();
     if (!k && !rival) {
       if (S.tiles[i] === 'peak' || S.tiles[i] === 'lake') return;
       if (can[i] !== undefined) return void goTo(i);
@@ -381,7 +411,7 @@
     }
     const ok = can[i] !== undefined, far = p && !ok, war = !!foes, sq = L.squad(S), what = rival ? { fight: 'champion', rv: rival === S.rival2 ? 1 : 0 } : k && war ? { fight: k.type === 'event' ? 'nest' : k.type, site: k } : null;
     const pct = Math.round(L.WALL * 100), n = L.towers(S).length, wall = rival || !k || S.region < 5 || k.owner !== 1 ? '' : k.type === 'castle' ? `<p class="path wall ${n ? '' : 'q1'}">${n ? I.tower.repeat(n) : I.ok}<span>${n ? T('wallN', n, n * pct) : T('wall0')}</span></p>` : k.type === 'fort' ? `<p class="path wall">${I.tower}<span>${T('wallF', pct)}</span></p>` : '';
-    const s = sheet(`${k && !rival && (k.type === 'event' || k.type === 'mark') ? sight(k) : ''}<h2>${head}</h2>${lair ? `${k.type === 'beast' ? `<div class="row who"><div class="big king">${I.crown}${face(lair, 124)}</div><div>${pill(lair.rare)}<p>${lair.traits.map(t => `${I[t]} ${T('tr')[t][0]}`).join('<br>')}</p></div></div><p>${T('beastHow', L.gifted(L.chief(S), 'mena') ? 2 : 4, L.HUNT.nets)}</p><p class="${S.snares < L.HUNT.nets ? 'low' : 'note'}">${I.net} ${T('huntNets', S.snares)}</p>` : `<div class="row who"><div class="big">${face(lair, 124)}</div><div><span class="pill q5">${T('giant')}</span><p>${T('giantD')}</p></div></div>`}` : `<p>${text}</p>`}${wall}${foes ? `<p><b>${T('inside')}:</b></p><div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${crewBox}` : ''}${i !== S.pos && !p ? `<p class="note">${T(S.known ? 'nowayFog' : 'noway')}</p>` : ''}${far ? `<p class="note">${S.steps ? T('far') : T('nosteps')}</p>` : ''}${war ? `<p class="low" id="tired" ${sq.length ? 'hidden' : ''}>${T('tired')}</p>` : ''}<div class="row foot"><button class="quiet" data-x>${T('close')}</button>${p && war ? hornBtn(ok && sq.length) : ''}${p ? `<button class="main" id="go" ${(!ok && !S.steps) || (war && ok && !sq.length) ? 'disabled' : ''}>${ok ? T(war ? 'attack' : 'go') : T('nearer')}</button>` : ''}</div>`, () => { mapUi.sel = mapUi.path = null; });
+    const s = sheet(`${k && !rival && (k.type === 'event' || k.type === 'mark') ? sight(k) : ''}<h2>${head}</h2>${lair ? `${k.type === 'beast' ? `<div class="row who"><div class="big king">${I.crown}${face(lair, 124)}</div><div>${pill(lair.rare)}<p>${lair.traits.map(t => `${I[t]} ${T('tr')[t][0]}`).join('<br>')}</p></div></div><p>${T('beastHow', L.gifted(L.chief(S), 'mena') ? 2 : 4, L.HUNT.nets)}</p><p class="${S.snares < L.HUNT.nets ? 'low' : 'note'}">${I.net} ${T('huntNets', S.snares)}</p>` : `<div class="row who"><div class="big">${face(lair, 124)}</div><div><span class="pill q5">${T('giant')}</span><p>${T('giantD')}</p></div></div>`}` : `<p>${text}</p>`}${wall}${foes ? `<p><b>${T('inside')}:</b></p><div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${meetBox(foes)}${crewBox}` : ''}${i !== S.pos && !p ? `<p class="note">${T(S.known ? 'nowayFog' : 'noway')}</p>` : ''}${far ? `<p class="note">${S.steps ? T('far') : T('nosteps')}</p>` : ''}${war ? `<p class="low" id="tired" ${sq.length ? 'hidden' : ''}>${T('tired')}</p>` : ''}<div class="row foot"><button class="quiet" data-x>${T('close')}</button>${p && war ? hornBtn(ok && sq.length) : ''}${p ? `<button class="main" id="go" ${(!ok && !S.steps) || (war && ok && !sq.length) ? 'disabled' : ''}>${ok ? T(war ? 'attack' : 'go') : T('nearer')}</button>` : ''}</div>`, () => { mapUi.sel = mapUi.path = null; });
     if (foes) peek(s, foes);
     const go = s.querySelector('#go'); if (go) go.onclick = () => { sfx('tap'); hide(); goTo(i); }; const hb = s.querySelector('#hb'); if (hb) hb.onclick = () => { hide(); goTo(i, true); }; if (foes) crew(s, foes, () => { const none = !L.squad(S).length; s.querySelector('#tired').hidden = !none; if (go) go.disabled = (!ok && !S.steps) || (ok && none); if (hb) hb.disabled = !ok || none; }, false, what);
   }
@@ -401,7 +431,7 @@
   async function decide(k, id, who) {
     const pic = sight(k), kind = k.ev, res = L.choose(S, k, id, who); if (!res) return; hide(); hud(); save(); sfx(res.fight ? 'lp' : res.c || res.egg ? 'hatch' : res.dust ? 'star' : 'coin'); if (res.c) { faces.set(res.c.id, res.c); say(res.c, .3); }
     const got = [res.hay && `<span>${I.hay} <b>+${res.hay}</b></span>`, res.dust && `<span>${I.dust} <b>+${res.dust}</b></span>`, res.nets && `<span>${I.net} <b>+${res.nets}</b></span>`, hornBit(res.horns)].filter(Boolean).join('');
-    if (res.fight) { const what = { fight: 'nest', site: k }, how = await ask(`${pic}<h2>${T('ev')[kind][0]}</h2><p>${T('evRes')[id]}</p><div class="grid">${k.foes.map(c => card(c, '', true, 'lv')).join('')}</div>${crewBox}`, T('attack'), s => { peek(s, k.foes); crew(s, k.foes, () => { s.querySelector('#ok').disabled = !L.squad(S).length; }, false, what); }, hornBtn(true)); return how ? blast(what) : fight(what); }
+    if (res.fight) { const what = { fight: 'nest', site: k }, how = await ask(`${pic}<h2>${T('ev')[kind][0]}</h2><p>${T('evRes')[id]}</p><div class="grid">${k.foes.map(c => card(c, '', true, 'lv')).join('')}</div>${meetBox(k.foes)}${crewBox}`, T('attack'), s => { peek(s, k.foes); crew(s, k.foes, () => { s.querySelector('#ok').disabled = !L.squad(S).length; }, false, what); }, hornBtn(true)); return how ? blast(what) : fight(what); }
     const txt = T('evRes')[id]; await ask(`${pic}<div class="mid"><h2>${T('ev')[kind][0]}</h2><p>${typeof txt === 'function' ? txt(res.c ? nameOf(res.c) : '') : txt}</p>${got ? `<p class="gain2">${got}</p>` : ''}${res.egg ? `<canvas class="egg pop" data-egg="${res.egg.hue}" width="138" height="156"></canvas>` : ''}${res.c && id !== 'parade' ? `<div class="big pop">${face(res.c, 150)}</div><h3>${nameOf(res.c)}</h3><p>${rarity(res.c)}</p>` : ''}${res.up ? `<div class="mini burst">${res.up.map(c => { faces.set(c.id, c); return face(c, 62); }).join('')}</div>` : ''}</div>${res.c && id === 'learn' ? abil(res.c) : ''}${noted(res.note)}`, T('cont')); hud(); save();
   }
   async function markInfo(m) { sfx('win'); hud(); await ask(`${sight({ type: 'mark' })}<div class="mid"><h2>${T('markN')[S.biome]}</h2><p>${T('markGift')[m.gift + (m.gift === 'eggs' && m.n ? '0' : '')](m.n)}</p></div>`, T('cont')); hud(); save(); }
@@ -414,11 +444,11 @@
     if (news.nests.length) { mapUi.glow = { at: news.nests, k: 0 }; const f = mapUi.glow; tween(1500, k => { f.k = k; }).then(() => { if (mapUi.glow === f) mapUi.glow = null; }); if (!news.lost.length) toast(T('nestNew', news.nests.length), 2600); }
     if (news.lost.length) toast(T('lost' + news.lost[0]), 3000); else if (news.track) toast(T('trkGot'), 2600); else if (!news.nests.length && op('arena') && S.arena && S.arena.t % L.EVERY === 0 && (S.seen.ar || 0) < 3) { S.seen.ar = (S.seen.ar || 0) + 1; toast(T('arReadyT'), 2600); }
     for (const c of news.hatched) { room(c); faces.set(c.id, c); await reveal(c, noted(news.notes.find(q => q.id === c.id))); }
-    if (news.season && news.season.shown && op('arena')) await seasonEnd(news.season); busy = false; hud(); save();
+    if (news.season && news.season.shown && op('arena')) await seasonEnd(news.season); if (!news.fight && L.friendDue(S)) await welcome(); busy = false; hud(); save();
     if (news.fight) {
       const siege = news.fight === 'siege', what = { fight: news.fight, rv: news.rv || 0 }, foes = L.packOf(S, what).foes;
       if (!L.squad(S).length) { if (siege) return fallen(); S.pos = L.HOME; S.steps = 0; toast(T('lossD'), 3500); return hud(); }
-      const how = await ask(`<h2>${T(siege ? 'siege' : 'ambush')}</h2>${siege ? `<p>${T('siegeD')}</p>` : ''}<div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${crewBox}`, T('defend'), s => crew(s, foes, () => { s.querySelector('#ok').disabled = !L.squad(S).length; }, false, what), hornBtn(true)); how ? blast(what) : fight(what);
+      const how = await ask(`<h2>${T(siege ? 'siege' : 'ambush')}</h2>${siege ? `<p>${T('siegeD')}</p>` : ''}<div class="grid">${foes.map(c => card(c, '', true, 'lv')).join('')}</div>${meetBox(foes)}${crewBox}`, T('defend'), s => crew(s, foes, () => { s.querySelector('#ok').disabled = !L.squad(S).length; }, false, what), hornBtn(true)); how ? blast(what) : fight(what);
     }
   }
   async function reveal(c, extra = '') {
@@ -478,7 +508,7 @@
   }
   // Nobody should stand on the map with an empty team.
   function manned() { if (!L.deck(S).length && S.roster.length) { L.best(S); toast(T('wasEmpty'), 3000); } hud(); save(); }
-  function detail(c, y = 0) {
+  function detail(c, y = 0) { S.seen.stall = 1;
     const v = L.freeValue(c), all = [...byPower(L.deck(S)), ...byPower(S.roster.filter(k => k.out))], at = all.indexOf(c), step = n => all[(at + n + all.length) % all.length], back = () => stall(null, seenY);
     const s = sheet(`<div class="head"><button id="bk">${I.back} ${T('toTeamV')}</button><span class="row2"><button id="prev" aria-label="${T('prevC')}">${I.back}</button><button id="next" aria-label="${T('nextC')}">${I.fwd}</button>${op('book') ? `<button id="toBook" aria-label="${T('book')}">${I.book}</button>` : ''}</span></div>
       <div class="row who"><div class="big">${face(c, 124)}</div><div><h3>${nameOf(c)}</h3><p class="power">${might(c)} <small>${T('power')}</small></p><p>${rarity(c)}</p><p>${values(c)}</p><p class="note">${T('furs')[c.look.p]}${c.gen ? ' · ' + T('gen', c.gen) : ''}</p>${c.ko ? `<span class="tag">${T('ko')}</span>` : ''}</div></div>
@@ -568,8 +598,8 @@
     const good = all.filter(k => !k.mut && !seen[key(k)] && (seen[key(k)] = 1)), A = good.filter(k => k.look.h === a.look.h), Z = good.filter(k => k.look.h !== a.look.h), out = []; while (out.length < 4 && (A.length || Z.length)) { if (Z.length) out.push(Z.shift()); if (A.length && out.length < 4) out.push(A.shift()); }
     for (const k of all) if (out.length < 4 && !out.includes(k)) out.push(k); out.forEach((k, n) => { k.id = -10 - n; k.star = 0; faces.set(k.id, k); }); return out;
   }
-  let nest = null;
-  function hatchery(from) {
+  let nest = null, gild = false;
+  function hatchery(from) { S.seen.brood = 1;
     if (from !== undefined) nest = from;     const P = pair.map(id => S.roster.find(c => c.id === id) || null), [a, b] = P; let res = '?', note = T('hatchD'), can = false, kids = '';
     if (a && b) {
       const f = L.forecast(a, b, L.peak(S.region)); can = L.canBreed(S, a, b); const pv = L.offspring(a, b, () => .5); pv.id = -1; pv.bond = L.bondOf(S, a.sp); L.fit(pv); faces.set(-1, pv);
@@ -577,7 +607,7 @@
     }
     const total = S.roster.length + S.eggs.length, ill = P.find(c => c && (c.ko || c.cool)), why = S.eggs.length >= L.eggSlots(S) ? T('eggsFull', L.eggSlots(S), Math.min(...S.eggs.map(e => e.left))) : total >= L.rooms(S) ? T('full', L.rooms(S)) : S.hay < L.breedCost(S) ? T('needHay', S.hay, L.breedCost(S)) : ill ? ill.ko ? T('whyKo', nameOf(ill)) : T('whyCool', nameOf(ill), ill.cool) : a && b ? '' : T('pickTwo');      // said right where the button is
     const s = sheet(`${headed('hatch')}<p class="note tight">${T('places', S.eggs.length, L.eggSlots(S), total, L.rooms(S))}</p><div class="pair">${[0, 1].map(n => `<button class="slot ${slot === n ? 'on' : ''}" data-s="${n}">${P[n] ? face(P[n], 80) : ''}<span>${T(n ? 'gift' : 'body')}</span></button><span class="op">${n ? '=' : '+'}</span>`).join('')}<div class="res">${res}</div></div>
-      ${kids}<p>${note}</p><div class="grid">${S.roster.map(c => card(c, (pair.includes(c.id) ? 'on ' : '') + (c.ko || c.cool ? 'off' : ''))).join('')}</div>
+      ${kids}<p>${note}</p>${L.canGild(S, a, b) ? (() => { const f = L.forecast(a, b, L.peak(S.region)), p = L.gildCost(S, a, b), rich = S.dust >= p; if (!rich) gild = false; return `<button id="gild" class="gild ${gild ? 'on' : ''}" aria-pressed="${gild}" ${rich ? '' : 'disabled'}>${gild ? I.ok : I.dust}<span><b>${T('gild')}</b><small>${T('gildD', Math.round(f.luck * 100), Math.round(f.luck * 200), T('rar')[f.rare + 1])}</small></span><em>${I.dust} ${p}</em></button>`; })() : ''}<div class="grid">${S.roster.map(c => card(c, (pair.includes(c.id) ? 'on ' : '') + (c.ko || c.cool ? 'off' : ''))).join('')}</div>
       ${S.eggs.length ? `<p><b>${T('eggs')}</b></p><div class="eggs">${S.eggs.map(e => `<span><canvas data-egg="${e.c.hue}" width="138" height="156"></canvas> ${T('inTurns', e.left)}</span>`).join('')}</div>` : ''}
       <div class="row foot">${why ? `<p class="why ${a && b ? 'on' : ''}">${why}</p>` : ''}<button class="quiet" data-x>${T(nest ? 'close' : 'toMapB')}</button><button class="main" id="lay" ${can ? '' : 'disabled'}>${T('layEgg', L.breedCost(S))}</button></div>`, () => { const f = nest; nest = null; if (f) f(); });
     if (s.querySelector('#toBook')) s.querySelector('#toBook').onclick = () => { sfx('tap'); const home = () => hatchery(); home.hatch = true; book(a ? a.sp : null, null, home); };
@@ -585,11 +615,12 @@
     s.querySelectorAll('.card').forEach(e => e.onclick = () => {
       const c = S.roster.find(k => k.id === +e.dataset.id); if (c.ko) return toast(T('ko')); if (c.cool) return toast(T('cool', c.cool)); const at = pair.indexOf(c.id); if (at >= 0) { pair[at] = null; slot = at; } else { pair[slot] = c.id; slot = pair[1 - slot] ? slot : 1 - slot; } sfx('tap'); hatchery();
     });
-    s.querySelector('#lay').onclick = () => { L.breed(S, a, b); pair[0] = pair[1] = null; slot = 0; sfx('hatch'); hud(); save(); hatchery(); };
+    const gb = s.querySelector('#gild'); if (gb) gb.onclick = () => { const y = s.scrollTop; gild = !gild; sfx(gild ? 'star' : 'tap'); hatchery(); $('#sheet').scrollTop = y; };
+    s.querySelector('#lay').onclick = () => { L.breed(S, a, b, Math.random, gild); gild = false; pair[0] = pair[1] = null; slot = 0; sfx('hatch'); hud(); save(); hatchery(); };
   }
   function options() {
     const two = (k, a, b, on) => `<div class="row" style="align-items:center"><b style="flex:1 1 100%">${T(k)}</b>${[a, b].map((t, n) => `<button data-k="${k}" data-n="${n}" class="${on === n ? 'main' : ''}" aria-pressed="${on === n}">${t}</button>`).join('')}</div>`;
-    const s = sheet(`<h2>${T('more')}</h2><p class="note">${T('points', S ? S.score : 0, Math.max(opt.best || 0, S ? S.score : 0))}</p>${two('speed', '1×', '2×', opt.speed === 2 ? 1 : 0)}${two('music', T('on'), T('off'), opt.music ? 0 : 1)}${two('sfx', T('on'), T('off'), opt.sfx ? 0 : 1)}${two('lang', 'Deutsch', 'English', opt.lang === 'en' ? 1 : 0)}<h3>${T('how')}</h3><ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">${T('howD').map(t => { const m = /^(\d+)\|(.*)/.exec(t); return m ? [m[2], Object.keys(L.GATES)[m[1] - 1]] : [t]; }).filter(([, k]) => !k || !S || op(k)).map(([t]) => `<li>${t}</li>`).join('')}</ol><button id="road" ${S && !op('stars') ? 'hidden' : ''}>${T('road')}</button>${Platform.real ? '' : `<button id="carry">${T('carry')}</button>`}<div class="row foot"><button class="quiet" id="ng">${T('fresh')}</button><button data-x>${T('close')}</button></div>`);
+    const s = sheet(`<h2>${T('more')}</h2><p class="note">${T('points', S ? S.score : 0, Math.max(opt.best || 0, S ? S.score : 0))}</p>${two('speed', '1×', '2×', opt.speed === 2 ? 1 : 0)}${two('music', T('on'), T('off'), opt.music ? 0 : 1)}${two('sfx', T('on'), T('off'), opt.sfx ? 0 : 1)}${Platform.real ? '' : two('lang', 'Deutsch', 'English', opt.lang === 'en' ? 1 : 0)}<h3>${T('how')}</h3><ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">${T('howD').map(t => { const m = /^(\d+)\|(.*)/.exec(t); return m ? [m[2], Object.keys(L.GATES)[m[1] - 1]] : [t]; }).filter(([, k]) => !k || !S || op(k)).map(([t]) => `<li>${t}</li>`).join('')}</ol><button id="road" ${S && !op('stars') ? 'hidden' : ''}>${T('road')}</button>${Platform.real ? '' : `<button id="carry">${T('carry')}</button>`}<div class="row foot"><button class="quiet" id="ng">${T('fresh')}</button><button data-x>${T('close')}</button></div>`);
     s.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const n = +b.dataset.n; if (b.dataset.k === 'speed') opt.speed = n + 1; if (b.dataset.k === 'sfx') opt.sfx = !n; if (b.dataset.k === 'music') opt.music = !n; Sound.set({ sfx: opt.sfx, music: opt.music }); if (b.dataset.k === 'lang') opt.lang = n ? 'en' : 'de'; words(); save(); sfx('tap'); options(); });
     s.querySelector('#road').onclick = () => { sfx('tap'); road(); }; if (!Platform.real) s.querySelector('#carry').onclick = () => { sfx('tap'); carry(); }; twice(s.querySelector('#ng'), T('sure'), () => { hide(); begin(); });
   }
@@ -619,7 +650,7 @@
   const view = u => ({ u: u.u, c: u.c, side: u.side, lane: u.lane, x: u.x, hp: u.c.hp, pop: 0, dx: 0, walk: 0, flash: 0, fade: 1, sink: 0, ice: false, sour: !!u.sour, unit: u });
   function fight(what) {
     const b = what.fight === 'arena' ? L.arenaBattle(S) : L.battleFor(S, what); B = { b, what, v: new Map(), sel: null, tap: null, fx: [], cur: [1, 1], phase: 'wait', shake: 0, order: b.bench[0].slice(), keys: false };
-    words(); screen('battle'); newRound();
+    meet(b.bench[1]); words(); screen('battle'); newRound();
   }
   // Whoever left in the middle of a battle comes back to the same round.
   function resume(z) {
@@ -732,16 +763,25 @@
     [a, b].forEach(c => faces.set(c.id, c)); const e = L.offspring(a, b, Math.random, 1), n = c => `<div class="slot">${face(c, 80)}<b>${nameOf(c)}</b></div>`;
     await ask(`<div class="mid"><h2>${T('caughtT', nameOf(b))}</h2></div><div class="pair">${n(a)}<span class="op">+</span>${n(b)}<span class="op">=</span><div class="res"><canvas class="egg" data-egg="${e.hue}" width="138" height="156"></canvas><b>?</b></div></div><p style="text-align:center">${T('eggD', nameOf(a), nameOf(b))}</p>`, T('brood'));
     busy = true; const s = sheet(`<div class="mid"><canvas class="egg wob" data-egg="${e.hue}" width="230" height="260"></canvas></div>`, undefined, true); void s; for (let i = 0; i < 3; i++) { sfx('step'); await wait(330); } busy = false; hide();
-    room(e); S.roster.push(e); const q = L.note(S, e); S.tut = 0; S.seen.goal = 0; opt.done = true; save(); await reveal(e, `${noted(q)}<p class="note">${T('more1')}</p>`); toMap();
+    room(e); S.roster.push(e); const q = L.note(S, e); S.tut = 0; S.seen.goal = 0; if (!S.friends) opt.done = true; save(); await reveal(e, `${noted(q)}<p class="note">${T('more1')}</p>`); toMap();
   }
   const sawAll = list => (list || []).map(k => `<p class="noted">${I.combo} ${T('cbSaw', T('cb')[k][0])}. ${T('cb')[k][1]}</p>`).join('');
+  // A gift for watching an ad: the loot twice, or everybody healed. It is never needed, and going on without it stays the big button.
+  const giftB = kind => `<button id="gift" class="gift">${I.play}<span>${T('giftB')[kind]}<small>${T('giftAd')}</small></span></button>`;
+  function giftOn(s, kind, res) {
+    const b = s.querySelector('#gift'), ok = s.querySelector('#ok'); if (!b) return; b.onclick = async () => {
+      sfx('tap'); b.disabled = ok.disabled = true; const got = await Platform.gift(kind); ok.disabled = false;
+      if (got) { if (kind === 'double-loot') { S.hay += res.hay; S.dust += res.dust; } else S.roster.forEach(c => { c.hp = c.max; c.ko = false; }); hud(); save(); sfx(kind === 'double-loot' ? 'coin' : 'heal'); b.outerHTML = `<p class="gift done">${I.ok}<span>${kind === 'double-loot' ? `${T('giftOk')} <b>${I.hay} +${res.hay}</b>${res.dust && op('stars') ? ` <b>${I.dust} +${res.dust}</b>` : ''}` : T('giftHeal')}</span></p>`; } else { toast(T(got === null ? 'giftNone' : 'giftNo'), 2600); b.remove(); }
+    };
+  }
   async function finish() {
     if (B.what.tut) return caughtFirst(); delete S.fight; if (B.what.fight === 'arena') return arenaDone();
     B.phase = 'end'; const { b, what } = B, fled = b.over === 'fled', res = L.settle(S, what, b, Math.random, true); res.caught.forEach(room); if (what.fight === 'nest' && res.win) S.seen.nest = 1;
     opt.best = Math.max(opt.best || 0, S.score); Platform.score(opt.best); save(); if (B.quick) { sfx('horn'); sheet(`<div class="mid"><canvas data-horn="1" class="pop" width="480" height="400" style="width:160px;height:133px"></canvas><h2>${T('hornGo')}</h2></div>`, undefined, true); await wait(1300); hide(); } sfx(res.win ? 'win' : 'loss'); await wait(B.quick ? 120 : 450);
     if (res.lost) { B = null; screen('map'); return fallen(); }
+    const present = !Platform.gifts || S.region < 2 || S.guide || fled ? null : res.win ? res.hay ? 'double-loot' : null : S.roster.some(c => c.ko || c.hp < c.max) ? 'heal-team' : null;
     if (res.who) faces.set(res.who.id, res.who); if (res.beast === 'got' && S.hunt) { S.hunt.who = res.who.id; save(); } const cs = res.caught.filter(c => c !== res.who).map(c => { faces.set(c.id, c); return card(c, '', true, 'lv'); }).join('');
-    await ask(`<div class="mid"><h2>${T(res.win ? 'win' : 'loss')}</h2>${res.win ? `<p class="st"><span>${I.hay} <b>+${res.hay}</b></span> ${dusty(res.dust)} ${hornBit(res.horns)}</p>` : `<p>${T(fled ? 'fled' : 'lossD')}</p>`}${B.quick ? `<p class="note">${T('hornEnd', b.round, Math.max(0, b.lp[0]), Math.max(0, b.lp[1]))}</p>` : ''}${res.xp ? `<p class="capx">${bust(L.chief(S).k)}<span>${T('capGot', res.xp, capName(L.chief(S)))}${res.rose ? `<br><b>${T('capUp', capName(L.chief(S)))}</b>` : ''}</span></p>` : ''}</div>${res.beast ? `<section class="path ${res.beast === 'got' ? 'q4 rise' : ''}"><h3>${T(res.beast === 'got' ? 'beastGot' : 'beastFled', nameOf(res.who))}</h3><div class="row who"><div class="big king">${I.crown}${face(res.who, 124)}</div><div>${pill(res.who.rare)}<p>${T(res.beast === 'got' ? 'beastGotD' : 'beastFledD')}</p></div></div></section>` : ''}${res.alpha ? `<p class="path q4 rise alp">${I.crown}<b>${T('alphaGot')}</b></p>` : ''}${cs ? `<p><b>${T('joined')}</b></p><div class="grid">${cs}</div>${res.caught.some(c => c.out) ? `<p class="note">${T('toRes')}</p>` : ''}${res.notes.map(noted).join('')}` : ''}${res.waits ? `<p class="noted">${T('waits')}</p>` : ''}${res.nests ? `<p class="noted">${T('lossN')}</p>` : ''}${sawAll(res.seen)}${res.tamed ? `<p class="note">${T('tamed')}</p>` : ''}${res.sold ? `<p class="note">${T('sold', res.sold)}</p>` : ''}${res.win && S.wins < 4 ? `<p class="note">${T(S.wins === 2 && op('stars') ? 'dustHint' : 'feedHint')}</p>` : ''}`, T('cont'));
+    await ask(`<div class="mid"><h2>${T(res.win ? 'win' : 'loss')}</h2>${res.win ? `<p class="st"><span>${I.hay} <b>+${res.hay}</b></span> ${dusty(res.dust)} ${hornBit(res.horns)}</p>` : `<p>${T(fled ? 'fled' : 'lossD')}</p>`}${B.quick ? `<p class="note">${T('hornEnd', b.round, Math.max(0, b.lp[0]), Math.max(0, b.lp[1]))}</p>` : ''}${res.xp ? `<p class="capx">${bust(L.chief(S).k)}<span>${T('capGot', res.xp, capName(L.chief(S)))}${res.rose ? `<br><b>${T('capUp', capName(L.chief(S)))}</b>` : ''}</span></p>` : ''}</div>${res.beast ? `<section class="path ${res.beast === 'got' ? 'q4 rise' : ''}"><h3>${T(res.beast === 'got' ? 'beastGot' : 'beastFled', nameOf(res.who))}</h3><div class="row who"><div class="big king">${I.crown}${face(res.who, 124)}</div><div>${pill(res.who.rare)}<p>${T(res.beast === 'got' ? 'beastGotD' : 'beastFledD')}</p></div></div></section>` : ''}${res.alpha ? `<p class="path q4 rise alp">${I.crown}<b>${T('alphaGot')}</b></p>` : ''}${cs ? `<p><b>${T('joined')}</b></p><div class="grid">${cs}</div>${res.caught.some(c => c.out) ? `<p class="note">${T('toRes')}</p>` : ''}${res.notes.map(noted).join('')}` : ''}${res.waits ? `<p class="noted">${T('waits')}</p>` : ''}${res.nests ? `<p class="noted">${T('lossN')}</p>` : ''}${sawAll(res.seen)}${res.tamed ? `<p class="note">${T('tamed')}</p>` : ''}${res.sold ? `<p class="note">${T('sold', res.sold)}</p>` : ''}${res.win && S.wins < 4 && !S.guide ? `<p class="note">${T(S.wins === 2 && op('stars') ? 'dustHint' : 'feedHint')}</p>` : ''}`, T('cont'), s => giftOn(s, present, res), present ? giftB(present) : '');
     await Platform.breakAd();
     if (res.region) {
       if (res.giant) { const G = S.boss.c, e = S.eggs[S.eggs.length - 1].c; faces.set(G.id, G); sfx('hatch'); await ask(`<div class="mid"><h2>${T('giantWon')}</h2><div class="big">${face(G, 150)}</div><p>${T('giantWonD', nameOf(G))}</p><canvas class="egg" data-egg="${e.hue}" width="138" height="156"></canvas></div>`, T('cont')); }
@@ -796,7 +836,7 @@
     if (cam.to && !drag) { const k = 1 - Math.exp(-Math.min(.1, clock - cam.t) * 6.5), dx = cam.to.x - lay.cam.x, dy = cam.to.y - lay.cam.y; if (calm || Math.hypot(dx, dy) < .6) { lay.cam = cam.pos = cam.to; cam.to = null; } else lay.cam = cam.pos = { x: lay.cam.x + dx * k, y: lay.cam.y + dy * k }; } cam.t = clock;
     const far = lay.moves && !busy && !onView(S.pos); if ($('#here').hidden === far) $('#here').hidden = !far;
     D.map(g, W, H, S, lay, calm ? 0 : clock, { can: busy ? null : L.reach(S, S.pos, S.steps), path: mapUi.path, sel: mapUi.sel ?? (mapUi.key ?? null), mover: mapUi.mover, hideHero: mapUi.hideHero, moved: mapUi.moved }); if (mapUi.glow) for (const i of mapUi.glow.at) { const [x, y] = lay.xy(i); D.glow(g, x, y, lay.r, mapUi.glow.k); } if (!calm) D.weather(g, W, H, clock, S.biome);
-    if (!S.wins && !busy) { const k = S.sites.find(q => q.type === 'nest' && q.tier === 0); if (k && !k.rest) { const [x, y] = lay.xy(k.i); arrow(x, y - lay.r * .7, lay.r); } }
+    if (S.guide && !busy) { const k = doing; if (k && k.at !== undefined && mapUi.sel === null) { const [x, y] = lay.xy(k.at); arrow(x, y - lay.r * .7, lay.r); } } else if (!S.wins && !busy) { const k = S.sites.find(q => q.type === 'nest' && q.tier === 0); if (k && !k.rest) { const [x, y] = lay.xy(k.i); arrow(x, y - lay.r * .7, lay.r); } }
   }
   function paint() { D.work(); const s = body.dataset.screen; if (s === 'title') paintTitle(); else if (s === 'map' && S && lay) paintMap(); else if (s === 'battle' && B && F) paintBattle(); }
 
@@ -816,7 +856,7 @@
     if (body.dataset.screen === 'map') { let best = null, bd = lay.r * 1.05; S.tiles.forEach((_, i) => { const [a, b] = lay.xy(i), d = Math.hypot(a - x, b - y); if (d < bd) { bd = d; best = i; } }); mapUi.key = null; tapMap(best); }
     if (body.dataset.screen === 'battle' && F) { B.keys = false; const c = Math.floor((x - F.x) / F.cw), l = Math.floor((y - F.y) / F.lh); if (c >= 0 && c < L.CELLS && l >= 0 && l < 4) tapField(l, c); }
   });
-  $('#play').onclick = () => { sfx('tap'); Platform.hold(); S ? go() : begin(); }; $('#bring').onclick = () => { sfx('tap'); carry(); }; $('#toStall').onclick = () => { if (!busy) { sfx('tap'); stall(); } }; $('#toHatch').onclick = () => { if (!busy) { sfx('tap'); hatchery(); } }; $('#toMore').onclick = () => { if (!busy) { sfx('tap'); options(); } }; $('#turn').onclick = () => { if (!busy) { sfx('tap'); landInfo(); } }; $('#day').onclick = () => { if (!busy) { sfx('tap'); dayInfo(); } }; $('#here').onclick = () => { sfx('tap'); look(S.pos); }; $('#cup').onclick = () => { if (!busy) { sfx('tap'); arena(); } }; $('#hunt').onclick = () => { if (!busy) { sfx('tap'); hunting(); } }; $('#endTurn').onclick = endTurn; $('#march').onclick = march;
+  $('#play').onclick = () => { sfx('tap'); Platform.hold(); S ? go() : begin(); }; $('#bring').onclick = () => { sfx('tap'); carry(); }; $('#toStall').onclick = () => { if (!busy) { sfx('tap'); stall(); } }; $('#toHatch').onclick = () => { if (!busy) { sfx('tap'); hatchery(); } }; $('#task').onclick = doTask; $('#toMore').onclick = () => { if (!busy) { sfx('tap'); options(); } }; $('#turn').onclick = () => { if (!busy) { sfx('tap'); landInfo(); } }; $('#day').onclick = () => { if (!busy) { sfx('tap'); dayInfo(); } }; $('#here').onclick = () => { sfx('tap'); look(S.pos); }; $('#cup').onclick = () => { if (!busy) { sfx('tap'); arena(); } }; $('#hunt').onclick = () => { if (!busy) { sfx('tap'); hunting(); } }; $('#endTurn').onclick = endTurn; $('#march').onclick = march;
   addEventListener('keydown', e => {
     if (e.key === 'Escape') { if (shut) shut(); else if (B) { B.sel = B.tap = null; battleUi(); } return; }
     if (!$('#veil').hidden || e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
@@ -832,7 +872,7 @@
     }
   });
   Platform.fail(() => toast(T('keptNo'), 9000));
-  document.addEventListener('visibilitychange', async () => { if (!document.hidden && await Platform.behind()) location.reload(); });
+  if (!Platform.real) document.addEventListener('visibilitychange', async () => { if (!document.hidden && await Platform.behind()) location.reload(); });
   let cold = false; { const o = new ResizeObserver(() => { if (turned() || !W) resize(); if (!raf) paint(); if (cold && !isFlat()) warmUp(); }); o.observe(document.documentElement); o.observe(stage); }
 
   /* ---------- start ---------- */

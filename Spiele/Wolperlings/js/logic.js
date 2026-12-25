@@ -220,12 +220,12 @@ const Logic = (() => {
       spd: pool.includes('fly') ? Math.max(2, Math.round(mix('spd'))) : Math.max(1, Math.round(mix('spd'))),
     };
   }
-  function offspring(a, b, r = Math.random, rare = null, top = 4) {
+  function offspring(a, b, r = Math.random, rare = null, top = 4, lift = 1) {
     const f = forecast(a, b, top), c = make(a.sp, r), t = f.pool.length ? pick(f.pool, r) : null;
     c.traits = t ? [f.first, t] : [f.first]; c.base = f.base; c.gen = Math.max(a.gen, b.gen) + 1; blend(c, a, b, r);
     c.gene = { hp: ri(f.hp[0], f.hp[1], r), atk: f.atk, spd: t === 'fly' ? Math.max(2, f.spd) : f.spd }; c.spd = Math.min(FAST, c.gene.spd);
     c.lvl = f.lvl; c.star = f.star; c.up = { ...f.up };      // young start with half of their parents' stars, their level and their leaning
-    let n = f.rare; if (r() < f.luck) n++; setRare(c, rare ?? n); c.hp = c.max;
+    let n = f.rare; if (r() < f.luck * lift) n++; setRare(c, rare ?? n); c.hp = c.max;
     return c;
   }
   function squadFor(budget, pool, lvl, r, wild = false, most = SQUAD) {
@@ -607,7 +607,7 @@ const Logic = (() => {
   }
   /* Fog lies over the biggest maps until somebody has been near. The own flags look around too, and the rival's castle can always be seen. */
   const VIEW = 3, sees = (s, i) => !s.known || !!s.known[i];
-  function reveal(s, i, rad = VIEW + rank(chief(s), 'scout')) { if (!s.known) return 0; let n = 0; s.known.forEach((v, q) => { if (!v && dist(i, q) <= rad) { s.known[q] = 1; n++; } }); return n; }
+  function reveal(s, i, rad = calm(s) ? 2 : VIEW + rank(chief(s), 'scout')) { if (!s.known) return 0; let n = 0; s.known.forEach((v, q) => { if (!v && dist(i, q) <= rad) { s.known[q] = 1; n++; } }); return n; }
   // cost to every tile within `limit`; guarded places can be entered but not passed
   function reach(s, from, limit, through = false, back = null) {
     frame(s);
@@ -684,9 +684,10 @@ const Logic = (() => {
   function drill(s, list, r, awake) {
     const g = grade(s.region); list.forEach((c, i) => { const n = Math.max(c.rare, g - (g && r() < .4 ? 1 : 0)); if (n > c.rare) setTier(c, n); dress(c, rivalSeed(s), r); if (i < awake) lead(c, r); c.hp = c.max; banner(s, c); }); return list;
   }
+  const EASY = [0, 5, 2];
   function stockFort(s, k, r) {
     const big = k.type === 'castle', R = Math.min(10, s.region), old = s.region < 4;
-    k.foes = drill(s, squadFor(big ? s.boss ? 10 + R : 14 + R : 6 + k.tier * 3 + R, army(s), warLvl(s) + (big ? 1 : k.tier - 1), r, false, big || old ? SQUAD : 3 + k.tier), r, big && !s.boss ? pairs(s.region, 7) : 0);
+    k.foes = drill(s, squadFor(big ? s.boss ? 10 + R : 14 + R - (EASY[s.region] || 0) : 6 + k.tier * 3 + R, army(s), warLvl(s) + (big ? 1 : k.tier - 1), r, false, big || old ? SQUAD : 3 + k.tier), r, big && !s.boss ? pairs(s.region, 7) : 0);
     // A tower sends one of its people to the castle for as long as it stands.
     if (big || s.region < 5) delete k.guard; else k.guard = drill(s, [make(pick(army(s).filter(p => SPECIES[p].cost > 1), r), r, warLvl(s))], r, 0)[0]; if (k.guard) k.guard.guard = 1;
   }
@@ -716,7 +717,23 @@ const Logic = (() => {
     s.roster[1].look.h = pick(KINDS.filter(h => !team.includes(h)), q);
     s.roster.forEach(c => note(s, c, false)); sync(s); nextRegion(s, r); return s;
   }
+  /* For somebody who plays for the first time. One buck and one nest next door, clouds over everything else.
+     The others of the first team wait in s.friends and join one at a time: after a victory, or after a few turns if none comes. */
+  const PLAIN = ['whistlet', 'boulderback', 'spitnewt', 'skydaw', 'firncat'];
+  function gentle(s) {
+    const buck = s.roster.find(c => c.sp === 'cragbuck'); s.roster.forEach(c => { c.look.h = c.sp; }); s.friends = s.roster.filter(c => c !== buck).sort((a, b) => PLAIN.indexOf(a.sp) - PLAIN.indexOf(b.sp));
+    s.roster = [buck]; s.decks = [[buck.id], [], []]; s.book = {}; note(s, buck, false); s.met = { cragbuck: 1, mossling: 1 }; s.guide = 1; s.rival.rest = 4;
+    s.known = s.tiles.map(() => 0); reveal(s, HOME, 1); const k = s.sites.find(q => q.type === 'nest' && q.tier === 0); if (k) { k.lone = .7; const p = pathTo({ ...s, known: null }, HOME, k.i); reveal(s, k.i, 1); (p || []).forEach(i => reveal(s, i, 0)); } return sync(s);
+  }
+  const calm = s => !!(s.friends && s.guide), joined = s => 3 - (s.friends ? s.friends.length : 0), friendDue = s => !!s.friends && !s.tut && (s.region > 1 || s.wins > joined(s) || s.turn > joined(s) + 2);
+  function friend(s) {
+    if (!s.friends) return null; const c = s.friends.shift(); c.hp = c.max; (s.met ||= {})[c.sp] = 1; s.roster.push(c); join(s, c); note(s, c, false);
+    if (!s.friends.length) { delete s.friends; if (s.guide && s.known) s.known = s.known.map(() => 1); } return c;
+  }
+  // Which of these has the player never stood in front of? Games from before this was written down count as if they knew everybody.
+  const strangers = (s, foes) => s.met ? [...new Map(foes.filter(c => !s.met[c.sp]).map(c => [c.sp, c])).values()] : [], meet = (s, foes) => { if (s.met) foes.forEach(c => { s.met[c.sp] = 1; }); };
   function nextRegion(s, r = Math.random) {
+    delete s.guide;
     s.region++; const size = sizeAt(s.region); s.size = SIZES[size]; frame(s); s.known = null; s.turn = 1; s.steps = stepsOf(s); s.pos = HOME; s.biome = biomeAt(s.world, s.region); s.boss = s.region % GIANT ? null : giantAt(s.world, s.region);
     Object.assign(s, genMap(s.region, r, size)); if (size > 1) { s.known = Array(COLS * ROWS).fill(0); reveal(s, HOME); reveal(s, RIVAL, 1); }
     const kinds = mixed(Object.keys(EVENTS).filter(k => EVENTS[k] <= s.region && k !== s.lastEv), r); s.sites.filter(k => k.type === 'event').forEach((k, n) => { k.ev = kinds[n % kinds.length]; prepare(s, k, r); s.lastEv = k.ev; });
@@ -729,7 +746,7 @@ const Logic = (() => {
   }
   // Land takes the colour of the nearest flag; flags reach further every turn.
   function claim(s) {
-    s.sites.forEach(k => { if (k.owner === 0) reveal(s, k.i, 2); });
+    s.sites.forEach(k => { if (k.owner === 0) reveal(s, k.i, calm(s) ? 1 : 2); });
     frame(s); s.land = s.tiles.map((_, i) => {
       let best = null;
       for (const k of s.sites) if (k.owner >= 0 && k.age) {
@@ -832,9 +849,11 @@ const Logic = (() => {
     return res;
   }
   const canBreed = (s, a, b) => !!a && !!b && a !== b && !a.ko && !b.ko && !a.cool && !b.cool && s.hay >= breedCost(s) && s.eggs.length < eggSlots(s) && hasRoom(s);
-  function breed(s, a, b, r = Math.random) {
-    if (!canBreed(s, a, b)) return null;
-    s.hay -= breedCost(s); a.cool = b.cool = 3; const e = { c: offspring(a, b, r, null, peak(s.region)), left: hatchTime(s) }; s.eggs.push(e); tally(s, 'egg'); return e;
+  /* Star dust over the egg: twice the chance that the young one is rarer. Later in the game there is more dust than the stars can use, and this gives it a purpose. */
+  const GILDFROM = 6, gildCost = (s, a, b) => Math.round(60 * shine(s) * (1 + Math.min(a.born, b.born)) / 5) * 5, canGild = (s, a, b) => s.region >= GILDFROM && isOpen(s, 'stars') && isOpen(s, 'rise') && !!a && !!b && forecast(a, b, peak(s.region)).luck > 0;
+  function breed(s, a, b, r = Math.random, gild = false) {
+    if (!canBreed(s, a, b)) return null; const lift = gild && canGild(s, a, b) && s.dust >= gildCost(s, a, b) ? 2 : 1; if (lift > 1) s.dust -= gildCost(s, a, b);
+    s.hay -= breedCost(s); a.cool = b.cool = 3; const e = { c: offspring(a, b, r, null, peak(s.region), lift), left: hatchTime(s) }; s.eggs.push(e); tally(s, 'egg'); return e;
   }
 
   /* Three stars can be won in every region. The alpha is always one of them, the other two change. What was not reached when the castle falls is lost. */
@@ -1140,10 +1159,10 @@ const Logic = (() => {
   // The book is the largest part of a save, so it is written down in short form.
   const pack = s => ({ ...s, book: Object.fromEntries(Object.entries(s.book).map(([sp, p]) => [sp, Object.fromEntries(Object.entries(p).map(([k, e]) => [k, e.look ? [e.r, e.hue, e.look.h, e.look.p, e.look.m.map(Math.round), e.look.w, e.look.z].join('|') : e]))])) });
   function unpack(s) { for (const p of Object.values(s.book || {})) for (const k in p) if (typeof p[k] === 'string') { const [r, hue, h, q, m, w, z] = p[k].split('|'), n = t => t.split(',').map(Number); p[k] = { r: +r, hue: n(hue), look: { h, p: q, m: n(m), w: +w, z: +z } }; } return s; }
-  function bump(s) { nextId = 1 + Math.max(0, ...(s.guests || []).map(c => c.id), ...((s.fight && s.fight.more) || []).map(c => c.id), ...s.roster.map(c => c.id), ...s.eggs.map(e => e.c.id), ...s.sites.flatMap(k => [...(k.foes || []), ...(k.guard ? [k.guard] : []), ...(k.d && k.d.c ? [k.d.c] : [])].map(c => c.id)), ...packs(s).flatMap(v => v.foes || []).map(c => c.id), ...[s, s.away].filter(Boolean).map(q => q.boss ? q.boss.c.id : 0), ...(s.away ? [...s.away.sites.flatMap(k => [...(k.foes || []), k.guard, k.d && k.d.c].filter(Boolean)), ...packs(s.away).flatMap(v => v.foes || [])].map(c => c.id) : [])); }
+  function bump(s) { nextId = 1 + Math.max(0, ...(s.guests || []).map(c => c.id), ...((s.fight && s.fight.more) || []).map(c => c.id), ...(s.friends || []).map(c => c.id), ...s.roster.map(c => c.id), ...s.eggs.map(e => e.c.id), ...s.sites.flatMap(k => [...(k.foes || []), ...(k.guard ? [k.guard] : []), ...(k.d && k.d.c ? [k.d.c] : [])].map(c => c.id)), ...packs(s).flatMap(v => v.foes || []).map(c => c.id), ...[s, s.away].filter(Boolean).map(q => q.boss ? q.boss.c.id : 0), ...(s.away ? [...s.away.sites.flatMap(k => [...(k.foes || []), k.guard, k.d && k.d.c].filter(Boolean)), ...packs(s.away).flatMap(v => v.foes || [])].map(c => c.id) : [])); }
 
   return { get COLS() { return COLS; }, get ROWS() { return ROWS; }, get HOME() { return HOME; }, get RIVAL() { return RIVAL; }, LANES, CELLS, SQUAD, MAXEGGS, STEPS, CAPTAINS, UPS, TOPS, FLAG, chief, mate, rank, gifted, needXp, turnTo, hire, learn, picks, improve, leads, withMate, teamMax, posts, alive, stepsOf, packs, packAt, packOf, ropes, blow, outlook, SIZES, sizeAt, frame, sees, reveal, siegeAt, EVENTS, prepare, choices, choose, pupils, prettiest, visit, GIFTS, ROOM, rooms, extendCost, canExtend, extend, pack, unpack, MAXSTAR, RANKS, BLESS, BIOMES, NATIVE, GIANT, biomeAt, giantAt, giantEgg, pace, struck, CLUBRULES, ruleOf, lifts, arenaMax, allowed, fitsIn, raised, arenaBest, arenaTeam, towers, foesOf, WALL, warLvl, WAR, ALPHA, alphaNest, crown, oddsAt, GOALS, goalOk, goalGone, setGoals, starPay, SPECIES, TRAITS, FIND, COMBOS, WAKE, comboFor, comboOf, awake, has, make, forecast, offspring,
     newBattle, spur, REST, ENTRIES, EVERY, BOUTS, SEASON, RISERS, RIVALS, LEAGUE, leagueLvl, rivalLvl, ghosts, bout, foeAt, openArena, arenaReady, arenaWait, table, rankOf, purse, boutPay, arenaBattle, settleArena, arenaTurn, startRound, canPlace, place, takeBack, canSnare, snare, HUNT, grounds, prey, beastOf, beastRare, canHunt, startHunt, huntDay, endHunt, faint, beastAt, bindPrice, canBind, rope, march, think, zone, isAir, at, target,
-    col, row, near, dist, reach, pathTo, siteAt, guarded, newGame, nextRegion, income, squad, DECKS, deck, sync, join, useDeck, best, put, power, force, enter, battleFor, settle, hasRoom, admit, freeze, thaw, canBreed, breed, endTurn, bump, energyFor, feedCost, canFeed, feedMax, feed, GAIN, TASKS, BELLS, GATES, isOpen, ripe, unlock, daily, dayDone, dayReward, takeDay, setRare, setTier, setStar, DAWN, peak, oddsAt, freeValue, release, EVO, BULK, canEvolve, cap, CAPS, RISE, starFor, rareFor, needStar, canStar, addStar, needRise, canRise, rise, kinOf, FURS, WOOL, rnd, folk, dress, mutate, worth, offer, tame, PAGE, BOND, ALL, PRIZES, slots, slotOf, paged, found, bonus, bondOf, fit, prize, eggSlots, hatchTime, isNew, note, matchFor, homeOf, rooted, breedCost, snareCost, pasture, foeLvl, evolve, mighty, firstFight, firstRound, migrate };
+    col, row, near, dist, reach, pathTo, siteAt, guarded, newGame, gentle, calm, joined, friendDue, friend, strangers, meet, nextRegion, income, squad, DECKS, deck, sync, join, useDeck, best, put, power, force, enter, battleFor, settle, hasRoom, admit, freeze, thaw, canBreed, breed, gildCost, canGild, endTurn, bump, energyFor, feedCost, canFeed, feedMax, feed, GAIN, TASKS, BELLS, GATES, isOpen, ripe, unlock, daily, dayDone, dayReward, takeDay, setRare, setTier, setStar, DAWN, peak, oddsAt, freeValue, release, EVO, BULK, canEvolve, cap, CAPS, RISE, starFor, rareFor, needStar, canStar, addStar, needRise, canRise, rise, kinOf, FURS, WOOL, rnd, folk, dress, mutate, worth, offer, tame, PAGE, BOND, ALL, PRIZES, slots, slotOf, paged, found, bonus, bondOf, fit, prize, eggSlots, hatchTime, isNew, note, matchFor, homeOf, rooted, breedCost, snareCost, pasture, foeLvl, evolve, mighty, firstFight, firstRound, migrate };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

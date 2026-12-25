@@ -2,7 +2,7 @@
 /* Wolperlings: the only place that talks to YouTube. Outside YouTube it falls back to this browser. */
 const Platform = (() => {
   const yt = typeof ytgame !== 'undefined' && ytgame.IN_PLAYABLES_ENV ? ytgame : null, KEY = 'hatchmarch.v1';      // the first name of the game: kept, so that nobody loses a saved game
-  let paused = false, fights = 0, busy = false, next = null, sent = -1; const onP = [], onR = [];
+  let paused = false, fights = 0, asked = -9, refused = 0, rest = false, busy = false, next = null, sent = -1; const onP = [], onR = [];
   const warn = () => { try { yt.health.logWarning(); } catch (e) { /* nothing more to do */ } };
   // One save at a time; while one is on its way only the newest waits. On pause there is no time to wait.
   function push(d) { if (paused) { next = null; return yt.game.saveData(d).catch(warn); } if (busy) { next = d; return; } busy = true; yt.game.saveData(d).catch(warn).then(() => { busy = false; if (next !== null) { const n = next; next = null; push(n); } }); }
@@ -59,7 +59,11 @@ const Platform = (() => {
     onAudio(f) { yt && yt.system.onAudioEnabledChange(f); },
     // YouTube shows the highest score, so only a new best is sent.
     score(v) { v = Math.floor(v); if (!yt || v <= sent || !Number.isSafeInteger(v)) return; sent = v; yt.engagement.sendScore({ value: v }).catch(warn); },
-    // A full-screen ad only between a finished battle and the map, never in the first fights.
-    async breakAd() { fights++; if (yt && fights > 2 && fights % 3 === 0) try { await yt.ads.requestInterstitialAd(); } catch (e) { /* no ad, no harm */ } },
+    /* Ads that somebody chooses to watch, for a gift. Offered at most after every third battle, and no more once YouTube has none to show here.
+       Every kind of gift has its own fixed name, as YouTube asks for. True: watched to the end. False: not. Null: no ad came. */
+    get gifts() { return !!(yt && yt.ads && yt.ads.requestRewardedAd) && refused < 2 && fights - asked > 2; },
+    async gift(kind) { if (!yt) return null; asked = fights; try { const got = await yt.ads.requestRewardedAd(kind); refused = 0; rest = true; return got === true; } catch (e) { refused++; return null; } },
+    // A full-screen ad only between a finished battle and the map, never in the first fights, and never right after one that was chosen.
+    async breakAd() { fights++; if (rest) { rest = false; return; } if (yt && fights > 2 && fights % 3 === 0) try { await yt.ads.requestInterstitialAd(); } catch (e) { /* no ad, no harm */ } },
   };
 })();
