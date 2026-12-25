@@ -276,7 +276,7 @@
     // the first version had five shows, one per town: their stars go to the first show of each town
     if (old && old.v === 1) { save = { ...save, ...old, v: 2, up: { ...save.up, ...old.up }, stars: LEVELS.map((l, i) => i % 10 ? 0 : old.stars[l.r] | 0) }; while (save.reg < 4 && old.stars[save.reg]) save.reg++; } if (!save.snd) Sound.toggle(); sound(); $('snd').hidden = Platform.yt; if (Platform.yt && !Sound.on) Sound.toggle(); Sound.allow(Platform.audio()); Platform.onAudio(v => Sound.allow(v));
     while (sel < LEVELS.length - 1 && save.stars[sel] && open(sel + 1)) sel++; if (save.stars.every(n => n)) sel = LEVELS.length; size(); const given = await Platform.language(); $('lang').hidden = !!given; speak(given || Text.asked() || save.lang || Platform.locale() || Text.lang); Platform.firstFrame(); try { await document.fonts.load('30px "Caveat Brush"'); await document.fonts.load('18px "Patrick Hand"'); } catch (e) { /* system font then */ }
-    await wait(() => { paintFigures(); paintMeadow(); tour(); }); requestAnimationFrame(frame); Platform.ready(); if (save.shows) score();
+    await wait(() => { paintFigures(); paintMeadow(); tour(); }); $('title').inert = false; requestAnimationFrame(frame); Platform.ready(); if (save.shows) score();
   }
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ save })); if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
   if (navigator.webdriver) window.T = { tick, poke, hop, start, title, shop, get show() { return show; }, get save() { return save; }, set sel(v) { sel = v; tour(); }, stop() { halt = true; }, ads(v) { Platform.offer = () => v; } };

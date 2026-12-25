@@ -124,3 +124,5 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 @media(max-width:319px){.up{grid-template-columns:minmax(0,1fr);padding-right:8px}.up button{grid-column:1;grid-row:auto;justify-self:start;min-height:40px}.who{grid-template-columns:44px minmax(0,1fr)}.who canvas{width:44px;height:44px}.who button{grid-column:2}.pips{flex-wrap:nowrap}.pips i{flex:none}#tn{font-size:22px;gap:4px}#tn small{font-size:14px}#town button{width:32px}.meter span{padding-inline:6px}.meter{font-size:15px}.row{grid-template-columns:1fr}#shop b{display:inline;margin-right:8px}#when h2{font-size:18px;white-space:normal}#sheet{padding-inline:11px}#sheet .main{font-size:21px}.two{grid-template-columns:1fr}.three button{font-size:16px;padding-inline:1px}#levels .mode b{font-size:19px}}
 @media(max-width:319px){.team{grid-template-columns:repeat(3,minmax(0,1fr))}.team b{font-size:16px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* until the saved game has arrived nothing on the title can be pressed */
+#title[inert]>*{visibility:hidden}
