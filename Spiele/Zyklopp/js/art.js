@@ -233,7 +233,7 @@ const Art = (() => {
   }
   // only a piece of a picture, for small signs: the faces of friends and enemies
   const crop = (k, s, x, y, w, h, z = 2) => keep(['crop', k].join(), () => { const c = canvas(w * z, h * z), g = c.getContext('2d'); g.setTransform(z, 0, 0, z, -x * z, -y * z); g.drawImage(s.c, s.x, s.y, s.w, s.h); return { c, x, y, w, h }; });
-  const mug = k => k === 'wolf' ? crop(k, wolf(2), 0, -68, 56, 50) : k === 'troll' ? crop(k, troll(2), -44, -122, 88, 66) : k === 'drache' ? crop(k, dragon(0, 'ok', 2), -46, -98, 92, 88) : crop(k, person(k, 2)[0], -34, k === 'koenig' ? -112 : -100, 66, k === 'koenig' ? 70 : 58);
+  const mug = k => k === 'drachin' ? crop(k, dragon(1, 'ok', 2), -52, -100, 104, 92) : k === 'wolf' ? crop(k, wolf(2), 0, -68, 56, 50) : k === 'troll' ? crop(k, troll(2), -44, -122, 88, 66) : k === 'drache' ? crop(k, dragon(0, 'ok', 2), -46, -98, 92, 88) : crop(k, person(k, 2)[0], -34, k === 'koenig' ? -112 : -100, 66, k === 'koenig' ? 70 : 58);
   const urls = new Map(); function url(s) { let u = urls.get(s); if (!u) { u = s.c.toDataURL(); urls.set(s, u); } return u; }
   return { spr, mug, head, body, feet, upper, fore, mouth, brow, iris, cyclops, cyHead, face, ball, fireball, rock, person, STEPS, shield, sheep, wolf, troll, dragon, wing, coin, hand, tomato, fruit, icon, blick, land, forest, tree, hay, wall, deco, town, theme, THEME, HIDE, url };
 })();

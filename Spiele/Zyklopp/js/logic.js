@@ -12,7 +12,7 @@ const Logic = (() => {
   // ---- what can be bought
   const UPS = {
     reach: { max: 6, cost: 20, grow: 1.6 }, power: { max: 6, cost: 25, grow: 1.65 }, size: { max: 5, cost: 30, grow: 1.75 },
-    weight: { max: 8, cost: 28, grow: 1.6 }, wall: { max: 8, cost: 22, grow: 1.5 }, aim: { max: 3, cost: 25, grow: 1.7 },
+    weight: { max: 10, cost: 28, grow: 1.6 }, wall: { max: 10, cost: 22, grow: 1.5 }, aim: { max: 3, cost: 25, grow: 1.7 },
   };
   // Balls. dmg and fx have one value for each of three steps. hurt: how much a hit on your own people costs.
   // t: the karma step that is needed (above 0 good, below 0 evil). vs: what the ball is made for.
@@ -64,22 +64,30 @@ const Logic = (() => {
     1: { bandit: 7, folk: 2 }, 2: { bandit: 11, folk: 3 }, 3: { bandit: 9, schild: 3, folk: 4 }, 4: { bandit: 9, wolf: 5, folk: 4 }, 5: { drachin: 1, bandit: 8, folk: 3 },
     6: { bandit: 9, faenger: 4, schild: 2, folk: 7 }, 7: { bandit: 9, wolf: 5, troll: 1, folk: 5 }, 8: { bandit: 9, drache: 2, schild: 3, folk: 5 }, 9: { bandit: 9, faenger: 3, wolf: 5, troll: 2, folk: 7 }, 10: { koenig: 1, bandit: 11, schild: 3, folk: 5 },
   };
+  // every fifth day a boss. ahead: the next one within two days, with the weight of the ball that makes it a fair fight
+  const bossOf = day => day % 5 ? null : ['bruder', 'drachin', 'koenig'][(day / 5) % 3];
+  const ahead = S => { const day = Math.ceil(S.day / 5) * 5; return day - S.day > 2 ? null : { k: bossOf(day), day, left: day - S.day, need: Math.min(UPS.weight.max, day / 5 + 1) }; };
   function plan(day) {
-    if (PLAN[day]) return { ...PLAN[day] }; const o = { folk: 5 + day % 3 }; let pts = 3 + day * 3.200; if (day % 5 === 0) { o[['bruder', 'drachin', 'koenig'][(day / 5) % 3]] = 1; pts *= .55; }
+    if (PLAN[day]) return { ...PLAN[day] }; const o = { folk: 5 + day % 3 }; let pts = 3 + day * HARD.pts; if (bossOf(day)) { o[bossOf(day)] = 1; pts *= .55; }
     const all = ['bandit', 'bandit', 'wolf', 'schild', 'faenger', 'troll', 'drache']; while (pts > 0) { const k = pick(all); if (FOE[k].pt > pts + 1) { o.bandit = (o.bandit || 0) + 1; pts -= 1; continue; } o[k] = (o[k] || 0) + 1; pts -= FOE[k].pt; } return o;
   }
+  // How the days get harder: life of the enemies per day after 5 and after 10, damage to the wall per day after 6, number of enemies,
+  // seconds between them, their speed. crowd: never more at once, so that the field can still be read.
+  const HARD = { hp: .22, hp2: .8, bite: .42, pts: 3.800, gap: .45, rush: .025, speed: .028, crowd: 28, tired: .1 };
+  // after a lost day the same day gets a little easier, up to five times, until it is won
+  const tired = S => 1 - Math.min(5, S.lost || 0) * HARD.tired;
   const FOLK = ['bauer', 'magd', 'mueller', 'schaf'];
   function start(S) {
     const s = stats(S), day = S.day, P = plan(day), q = [], L = []; for (const k in P) if (k !== 'folk') for (let i = 0; i < P[k]; i++) if (!FOE[k].boss) L.push(k);
     if (S.boost.ei) { const i = L.indexOf('drache'); if (i >= 0) L.splice(i, 1); } if (S.boost.weniger) for (let i = 0; i < 3; i++) { const j = L.indexOf('bandit'); if (j >= 0 && L.length > 3) L.splice(j, 1); }
     for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
     if (day === 3) { L.splice(L.indexOf('schild'), 1); L.splice(1, 0, 'schild'); } if (day === 4) { L.splice(L.indexOf('wolf'), 1); L.splice(1, 0, 'wolf'); } if (day === 6) { L.splice(L.indexOf('faenger'), 1); L.splice(1, 0, 'faenger'); }
-    const gap = Math.max(.950, 3.300 - day * .16); let t = day === 1 ? .4 : 1.200, x = 0, row = 0;
+    const gap = Math.max(HARD.gap, Math.max(.950, 3.300 - day * .16) - Math.max(0, day - 14) * HARD.rush); let t = day === 1 ? .4 : 1.200, x = 0, row = 0;
     L.forEach((k, i) => { if (row > 0 && k === 'bandit') { row--; t += .6; } else { t += i ? gap * rnd(.75, 1.300) : 0; x = day === 1 && i < 2 ? i * 70 : rnd(-300, 300); row = k === 'bandit' && day > 1 && Math.random() < .4 ? (day > 6 ? 2 : 1) : 0; } q.push({ t, k, x: x + (row ? 0 : rnd(-12, 12)) }); });
     const boss = Object.keys(P).find(k => FOE[k] && FOE[k].boss); if (boss) q.push({ t: 2.500, k: boss, x: 0 }); const end = Math.max(t, 16), n = Math.round(P.folk * [1, .85, .75, .65, .55][Math.max(0, -tier(S.karma))]);
     for (let i = 0; i < n; i++) q.push({ t: day === 1 ? 9 + i * 7 : 1.500 + (i + rnd(.1, .8)) * end / n, k: 'folk', w: day === 1 ? ['bauer', 'magd'][i] : pick(FOLK) }); q.sort((a, b) => a.t - b.t);
     const F = { day, t: 0, st: s, hp: s.wall + (S.boost.mauer ? 5 : 0), max: s.wall + (S.boost.mauer ? 5 : 0), q, foes: [], folk: [], shots: [], arrows: [], toss: [], crew: [], ev: [], why: {}, call: 0, fixT: 5, n: L.length + (boss ? 1 : 0), left: L.length + (boss ? 1 : 0), gold: 0, k0: S.karma, ouch: 0, saved: 0, throws: 0, rest: 0, over: 0, arch: 2, splat: 6,
-      ball: { st: 'home', x: 0, d: 0, vx: 0, vd: 0, ax: 0, aim: 0, hits: 0, yank: false }, eye: S.boost.auge ? 100 : 0, S, mul: 1 + Math.max(0, day - 5) * .22 + Math.max(0, day - 10) * .1 }; F.bells = kup(S, 'glocke'); F.quiet = 0; while (F.crew.length < want(F)) recruit(F, true);
+      ball: { st: 'home', x: 0, d: 0, vx: 0, vd: 0, ax: 0, aim: 0, hits: 0, yank: false }, eye: S.boost.auge ? 100 : 0, S, mul: (1 + Math.max(0, day - 5) * HARD.hp + Math.max(0, day - 10) * HARD.hp2) * tired(S), bite: (1 + Math.max(0, day - 6) * HARD.bite) * tired(S), ease: { 5: .85, 10: .65, 15: .55 }[day] || 1 }; F.bells = kup(S, 'glocke'); F.quiet = 0; while (F.crew.length < want(F)) recruit(F, true);
     // protection money comes once every morning, not again when a day is repeated
     const pay = kup(S, 'geld'); if (pay && S.paid !== day) { S.paid = day; S.gold += pay; F.ev.push({ t: 'geld', n: pay }); } return F;
   }
@@ -149,14 +157,14 @@ const Logic = (() => {
   // ---- everybody walks
   let id = 0;
   function spawn(F, o) {
-    if (o.k !== 'folk') { const K = FOE[o.k], hp = K.hp * F.mul; F.foes.push({ id: ++id, k: o.k, x: o.x, x0: o.x, d: K.fly ? D + 60 : D + 25, hp, max: hp, v: K.v * (1 + Math.min(.4, F.day * .012)), r: K.r, fly: K.fly, shield: K.shield || 0, st: 'walk', t: rnd(0, 6), stun: 0, kv: 0, flash: 0, cool: K.boss ? 3.500 : 2, side: 0 }); if (K.boss) F.ev.push({ t: 'boss', k: o.k }); return; }
+    if (o.k !== 'folk') { const K = FOE[o.k], hp = K.hp * (K.boss ? F.mul ** .85 * F.ease : F.mul); F.foes.push({ id: ++id, k: o.k, x: o.x, x0: o.x, d: K.fly ? D + 60 : D + 25, hp, max: hp, v: K.v * (1 + Math.min(.4, F.day * .012) + clamp((F.day - 10) * HARD.speed, 0, .6)), r: K.r, fly: K.fly, shield: K.shield || 0, st: 'walk', t: rnd(0, 6), stun: 0, kv: 0, flash: 0, cool: K.boss ? 3.500 : 2, side: 0 }); if (K.boss) F.ev.push({ t: 'boss', k: o.k }); return; }
     const home = Math.random() < .3, s = Math.random() < .5 ? -1 : 1, d = home ? D + 20 : F.day === 1 ? 330 : rnd(170, 620), hw = Math.min(view.hw, 330) + 26; F.folk.push({ k: o.w, x: home ? rnd(-220, 220) : -s * hw / size(d), d, st: 'walk', home, vx: s, v: rnd(30, 42), t: rnd(0, 6), safe: 0, hop: 0, edge: hw / size(d) + 8 }); F.ev.push({ t: 'folk' });
   }
   function foe(F, e, dt) {
     const K = FOE[e.k]; e.t += dt; e.flash = Math.max(0, e.flash - dt); e.mess = Math.max(0, (e.mess || 0) - dt); if (e.st === 'gone') { e.gt += dt; return; } if (e.stun > 0) { e.stun -= dt; return; } if (e.fear > 0) { e.fear -= dt; return; } let slow = 1; if (e.held > 0) { e.held -= dt; slow = K.heavy ? .35 : 0; } if (e.kv) { e.d = Math.min(D + 10, e.d + e.kv * dt); e.kv *= Math.exp(-5 * dt); if (Math.abs(e.kv) < 6) e.kv = 0; } e.cool -= dt;
     if (K.fly) {
       const goal = e.k === 'drachin' ? 470 - 130 * (1 - e.hp / e.max) : 430 - (e.n || 0) * 35, w = (e.k === 'drachin' ? .75 + .55 * (1 - e.hp / e.max) : .8); e.d += clamp(goal - e.d, -K.v, K.v) * Math.min(1, dt * 1.600); const px = e.x; { const m = Math.min(300, view.hw / size(e.d) - (e.k === 'drachin' ? 105 : 78)); e.x = clamp(Math.sin(e.t * w) * m * .9 + (e.k === 'drachin' ? 0 : e.x0 * .25), -m, m); } e.dir = Math.sign(e.x - px) || 1;
-      if (e.cool <= 0 && e.d < 700) { e.cool = e.k === 'drachin' ? 3 : 3.600; e.n = Math.min(5, (e.n || 0) + 1); e.spit = .5; const n = e.k === 'drachin' && e.hp < e.max * .6 ? 2 : 1; for (let i = 0; i < n; i++) bolt(F, e, 'feuer', K.h - 14, n > 1 ? i * 160 - 80 : rnd(-90, 90)); } e.spit = Math.max(0, (e.spit || 0) - dt); return;
+      if (e.cool <= 0 && e.d < 700) { e.cool = e.k === 'drachin' ? F.day < 6 ? 3.600 : 3 : 3.600; e.n = Math.min(5, (e.n || 0) + 1); e.spit = .5; const n = e.k === 'drachin' && e.hp < e.max * (F.day < 6 ? .3 : .6) ? 2 : 1; for (let i = 0; i < n; i++) bolt(F, e, 'feuer', K.h - 14, n > 1 ? i * 160 - 80 : rnd(-90, 90)); } e.spit = Math.max(0, (e.spit || 0) - dt); return;
     }
     if (e.k === 'bruder') { e.d = Math.max(330, e.d - (e.d > 600 ? 110 : e.v) * dt * slow); const px = e.x; e.x = Math.sin(e.t * .5) * 130; e.dir = Math.sign(e.x - px) || 1; e.lift = clamp(1 - e.cool / 1.200, 0, 1); if (e.cool <= 0) { e.cool = e.hp < e.max * .5 ? 2.100 : 2.900; bolt(F, e, 'fels', 175, rnd(-120, 120)); } return; }
     if (e.k === 'faenger') {
@@ -164,11 +172,11 @@ const Logic = (() => {
       const f = e.prey && e.prey.st === 'walk' && e.prey.d < D ? e.prey : e.prey = F.folk.filter(f => f.st === 'walk' && !f.flee && f.d < D - 40 && f.d > 60 && Math.abs(f.x) < view.hw / size(f.d) && !F.foes.some(o => o !== e && o.prey === f)).sort((a, b) => Math.hypot(a.x - e.x, a.d - e.d) - Math.hypot(b.x - e.x, b.d - e.d))[0];
       if (f) { const dx = f.x - e.x, dd = f.d - e.d, n = Math.hypot(dx, dd) || 1; e.dir = Math.sign(dx) || 1; if (n < 16) { f.st = 'held'; e.carry = f; F.ev.push({ t: 'grab', x: e.x, d: e.d }); return; } e.x += dx / n * e.v * dt * slow; e.d += dd / n * e.v * dt * slow; e.x0 = e.x / (.5 + .5 * e.d / D); return; }
     }
-    if (e.d <= 14) { e.d = 14; e.st = 'wall'; if (!slow) return; if (e.cool <= 0) { e.cool = 1.250; e.bash = .25; hitWall(F, K.bite, e.x); } e.bash = Math.max(0, (e.bash || 0) - dt); return; }
+    if (e.d <= 14) { e.d = 14; e.st = 'wall'; if (!slow) return; if (e.cool <= 0) { e.cool = 1.250; e.bash = .25; hitWall(F, K.bite * F.bite, e.x); } e.bash = Math.max(0, (e.bash || 0) - dt); return; }
     e.st = 'walk'; e.d -= e.v * dt * slow; e.x = e.x0 * (.5 + .5 * e.d / D) + Math.sin(e.t * 1.300) * (e.k === 'wolf' ? 16 : 4); e.dir = e.x0 > 0 ? -1 : 1; if (e.cool > .5) e.cool = Math.max(.5, e.cool - dt);
   }
   function bolt(F, e, k, h, x1) { const d = e.d, T = k === 'fels' ? 2.300 + d / 900 : 1.900 + d / 700; F.shots.push({ k, x: e.x, d, h, h0: h, d0: d, vx: (x1 - e.x) / T, vd: -d / T, r: k === 'fels' ? 17 : 13, dmg: k === 'fels' ? 3 : 2, t: 0 }); F.ev.push({ t: 'bolt', k, x: e.x, d, h }); }
-  function hitWall(F, n, x) { if (F.over) return; F.hp = Math.max(0, F.hp - n); F.ev.push({ t: 'wall', n, x }); if (F.hp <= 0) { F.over = -1; F.rest = 0; F.ev.push({ t: 'fall' }); } }
+  function hitWall(F, n, x) { if (F.over) return; n = Math.max(1, Math.round(n)); F.hp = Math.max(0, F.hp - n); F.ev.push({ t: 'wall', n, x }); if (F.hp <= 0) { F.over = -1; F.rest = 0; F.ev.push({ t: 'fall' }); } }
   function person(F, f, dt) {
     f.t += dt; f.hop = Math.max(0, f.hop - dt); if (f.st === 'held' || f.st === 'away') return; if (f.st === 'air') { f.at += dt; f.x += f.vx * dt; f.d = clamp(f.d + f.vd * dt, 20, D); if (f.at > .75) { f.st = 'dizzy'; f.at = 0; } return; } if (f.st === 'dizzy') { f.at += dt; if (f.at > 2.200) { f.st = 'walk'; f.scare = 9; f.safe = F.t + 9; f.home = false; f.vx = f.x < 0 ? -1 : 1; } return; }
     const T = tier(F.S.karma), evil = T < 0; if (T > 1) { f.arm = (f.arm === undefined ? rnd(.5, 2) : f.arm) - dt; if (f.arm <= 0) { const e = alive(F).filter(e => !FOE[e.k].boss && e.d < 860 && apart(e, f) < 230).sort((a, b) => apart(a, f) - apart(b, f))[0]; f.arm = e ? 3 : .5; if (e && f.k !== 'schaf') { f.throwT = .3; F.toss.push({ x: f.x, d: f.d, e, t: 0 }); F.ev.push({ t: 'toss' }); } } } f.throwT = Math.max(0, (f.throwT || 0) - dt); const v = f.v * (f.flee ? 4.200 : f.scare > 0 ? 2.200 : evil ? 1.450 : 1); f.scare = Math.max(0, (f.scare || 0) - dt); if (f.home) { f.d -= v * dt; f.x -= f.x * dt * (f.flee ? .9 : .1); if (f.d < 16) { f.st = 'away'; if (!f.hurt) karma(F, tier(F.S.karma) < 0 ? 1 : 2, 'safe'); gold(F, 1); F.ev.push({ t: 'safe', x: f.x }); } } else { f.x += f.vx * v * dt; if (Math.abs(f.x) > (f.edge || 260 / size(f.d)) && Math.sign(f.x) === Math.sign(f.vx)) { f.st = 'away'; if (!f.hurt) karma(F, tier(F.S.karma) < 0 ? 1 : 2, 'safe'); } }
@@ -184,26 +192,27 @@ const Logic = (() => {
     const zone = 270 + 30 * Math.max(0, tier(F.S.karma)), ok = e => e && e.st !== 'gone' && !e.fly && e.d < zone; if (!ok(c.foe)) c.foe = F.over ? null : F.foes.filter(e => ok(e) && F.crew.filter(o => o !== c && o.foe === e).length < (FOE[e.k].heavy ? 4 : 2)).sort((a, b) => Math.hypot(a.x - c.x, a.d - c.d) - Math.hypot(b.x - c.x, b.d - c.d))[0] || null;
     const e = c.foe; if (!e) { c.st = 'post'; if (walk(c, c.hx, c.hd, 66, dt)) c.dir = c.hx < 0 ? 1 : -1; return; }
     if (!walk(c, e.x + c.side * (e.r + 9), Math.max(8, e.d - 3), 100, dt) && Math.hypot(c.x - e.x, c.d - e.d) > e.r + 24) { c.st = 'run'; return; }
-    c.st = 'fight'; c.dir = -c.side; e.held = .2; c.cool -= dt; if (c.cool <= 0) { c.cool = .8; c.swing = .26; F.ev.push({ t: 'whack', x: e.x, d: e.d }); damage(F, e, .45 * c.hard * F.mul * (1 + .1 * Math.max(0, tier(F.S.karma))), { vx: -c.side * 260, vd: 160, crew: 1 }); if (e.st === 'gone') return; }
-    if (!(e.stun > 0) && !(e.fear > 0)) { e.hitc = (e.hitc === undefined ? 1 : e.hitc) - dt; if (e.hitc <= 0) { e.hitc = 1.500; e.bash = .25; c.hp -= FOE[e.k].bite; F.ev.push({ t: 'crewhit', x: c.x, d: c.d }); if (c.hp <= 0) { c.st = 'dizzy'; c.at = 0; c.foe = null; } } }
+    c.st = 'fight'; c.dir = -c.side; e.held = .2; c.cool -= dt; if (c.cool <= 0) { c.cool = .8; c.swing = .26; F.ev.push({ t: 'whack', x: e.x, d: e.d }); damage(F, e, .45 * c.hard * F.mul ** .92 * (1 + .1 * Math.max(0, tier(F.S.karma))), { vx: -c.side * 260, vd: 160, crew: 1 }); if (e.st === 'gone') return; }
+    if (!(e.stun > 0) && !(e.fear > 0)) { e.hitc = (e.hitc === undefined ? 1 : e.hitc) - dt; if (e.hitc <= 0) { e.hitc = 1.500; e.bash = .25; c.hp -= FOE[e.k].bite * Math.sqrt(F.bite); F.ev.push({ t: 'crewhit', x: c.x, d: c.d }); if (c.hp <= 0) { c.st = 'dizzy'; c.at = 0; c.foe = null; } } }
   }
   function step(F, dt) {
-    F.t += dt; if (F.quiet > F.t) { for (const o of F.q) if (o.k === 'folk' && o.t < F.quiet) o.t = F.quiet + rnd(.5, 5); F.q.sort((a, b) => a.t - b.t); } if (!F.over) while (F.q.length && F.q[0].t <= F.t) spawn(F, F.q.shift());
+    F.t += dt; if (F.quiet > F.t) { for (const o of F.q) if (o.k === 'folk' && o.t < F.quiet) o.t = F.quiet + rnd(.5, 5); F.q.sort((a, b) => a.t - b.t); } if (!F.over) while (F.q.length && F.q[0].t <= F.t) { if (alive(F).length >= HARD.crowd && F.q[0].k !== 'folk') { for (const o of F.q) o.t += .3; break; } spawn(F, F.q.shift()); }
     // nobody should wait for long: with an empty field the next one comes at once
     if (!F.over && F.q.length && !alive(F).length) { const n = F.q.find(o => o.k !== 'folk'); if (n && n.t - F.t > 1.200 && F.day > 1) { const w = n.t - F.t - 1.200; for (const o of F.q) o.t -= w; } }
     for (const e of F.foes) foe(F, e, dt); for (const f of F.folk) person(F, f, dt); for (let i = 0; i < 3; i++) fly(F, dt / 3);
-    for (const s of F.shots) { s.t += dt; s.x += s.vx * dt; s.d += s.vd * dt; const q = 1 - s.d / s.d0; s.h = s.k === 'fels' ? s.h0 * (1 - q) + 22 * q + Math.sin(q * Math.PI) * 60 : s.h0 * (1 - q) + 24 * q; if (s.d <= 8 && !s.dead) { s.dead = true; hitWall(F, s.dmg, s.x); F.ev.push({ t: 'burst', x: s.x, k: s.k }); } }
+    for (const s of F.shots) { s.t += dt; s.x += s.vx * dt; s.d += s.vd * dt; const q = 1 - s.d / s.d0; s.h = s.k === 'fels' ? s.h0 * (1 - q) + 22 * q + Math.sin(q * Math.PI) * 60 : s.h0 * (1 - q) + 24 * q; if (s.d <= 8 && !s.dead) { s.dead = true; hitWall(F, s.dmg * F.bite ** .6, s.x); F.ev.push({ t: 'burst', x: s.x, k: s.k }); } }
     const T = tier(F.S.karma); if (T > 1 && !F.over) { F.arch -= dt; if (F.arch <= 0) { const e = alive(F).filter(e => !e.shield && e.d < 800).sort((a, b) => a.d - b.d)[0]; if (e) { F.arch = [3.200, 2.200, 1.600][T - 2]; F.arrows.push({ e, s: T > 2 && e.x > 0 ? 1 : -1, t: 0, fire: klevel(F.S, 'bogen') > 2 }); F.ev.push({ t: 'arrow' }); } } }
-    for (const a of F.arrows) { a.t += dt / .45; if (a.t >= 1 && !a.dead) { a.dead = true; const n = kup(F.S, 'bogen') || 1, e = a.e; damage(F, e, F.mul * n, { vd: 200, crew: 1 }); if (a.fire) { F.ev.push({ t: 'blast', x: e.x, d: e.d, r: 70 }); for (const o of alive(F)) if (o !== e && apart(o, e) < 80) damage(F, o, F.mul * .8, { vd: 200, crew: 1 }); } } }
-    for (const o of F.toss) { o.t += dt / .5; if (o.t >= 1) { o.dead = true; if (o.e.st !== 'gone') { o.e.fear = Math.max(o.e.fear || 0, 1); o.e.mess = 1.600; F.ev.push({ t: 'splash', x: o.e.x, d: o.e.d, h: high(o.e) }); damage(F, o.e, .3 * F.mul, { vd: 150, crew: 1 }); } } }
-    if (T > 2 && !F.over) { F.fixT -= dt; if (F.fixT <= 0) { F.fixT = T > 3 ? 3.500 : 5; mend(F, 1, rnd(-120, 120)); } } if (T > 3 && !F.rise && F.hp <= F.max * .45) { F.rise = 1; F.ev.push({ t: 'rise' }); }
+    for (const a of F.arrows) { a.t += dt / .45; if (a.t >= 1 && !a.dead) { a.dead = true; const n = kup(F.S, 'bogen') || 1, e = a.e; damage(F, e, F.mul ** .92 * n, { vd: 200, crew: 1 }); if (a.fire) { F.ev.push({ t: 'blast', x: e.x, d: e.d, r: 70 }); for (const o of alive(F)) if (o !== e && apart(o, e) < 80) damage(F, o, F.mul ** .92 * .8, { vd: 200, crew: 1 }); } } }
+    for (const o of F.toss) { o.t += dt / .5; if (o.t >= 1) { o.dead = true; if (o.e.st !== 'gone') { o.e.fear = Math.max(o.e.fear || 0, 1); o.e.mess = 1.600; F.ev.push({ t: 'splash', x: o.e.x, d: o.e.d, h: high(o.e) }); damage(F, o.e, .3 * F.mul ** .92, { vd: 150, crew: 1 }); } } }
+    if (T > 2 && !F.over) { F.fixT -= dt; if (F.fixT <= 0) { F.fixT = T > 3 ? 3.500 : 5; mend(F, Math.round(Math.sqrt(F.bite)), rnd(-120, 120)); } } if (T > 3 && !F.rise && F.hp <= F.max * .45) { F.rise = 1; F.ev.push({ t: 'rise' }); }
     muster(F, dt); for (const c of F.crew) fighter(F, c, dt); F.crew = F.crew.filter(c => c.st !== 'off'); F.toss = F.toss.filter(o => !o.dead);
     if (T < -1 && !F.over && F.folk.some(f => f.st === 'walk')) { F.splat -= dt; if (F.splat <= 0) { F.splat = [13, 10, 7][-T - 2]; const n = kup(F.S, 'suppe'); F.eye = Math.min(100, F.eye + n); F.ev.push({ t: 'tomato', eye: n }); } }
     F.foes = F.foes.filter(e => e.st !== 'gone' || e.gt < 1.500); F.folk = F.folk.filter(f => f.st !== 'away'); F.shots = F.shots.filter(s => !s.dead); F.arrows = F.arrows.filter(a => !a.dead);
     if (!F.over && !F.q.some(o => o.k !== 'folk') && F.left <= 0 && !F.shots.length) { F.rest += dt; if (F.rest > 1.100 && F.ball.st === 'home') { F.over = 1; F.rest = 0; F.ev.push({ t: 'done' }); } } if (F.over) F.rest += dt;
   }
+  const lose = S => { S.lost = (S.lost || 0) + 1; delete S.boost.rabatt; };
   // after the day
-  function win(S, F) { const clean = !F.ouch; if (clean) { const a = S.karma; S.karma = clamp(a + 10, -KMAX, KMAX); F.why.clean = S.karma - a; } S.boost = {}; S.day++; S.best = Math.max(S.best, S.day); return { clean, gold: F.gold, k: S.karma - F.k0, saved: F.saved, why: F.why }; }
+  function win(S, F) { const clean = !F.ouch; if (clean) { const a = S.karma; S.karma = clamp(a + 10, -KMAX, KMAX); F.why.clean = S.karma - a; } S.boost = {}; S.lost = 0; S.day++; S.best = Math.max(S.best, S.day); return { clean, gold: F.gold, k: S.karma - F.k0, saved: F.saved, why: F.why }; }
 
   // ---- questions in the evening. a: the kind way, b: the rough one, both with something to gain. c: keep out of it.
   // [gold, karma, extra]. Extras: helfer two fighters, weniger three bandits less, ei one dragon less, auge glare charged, mauer wall +5, reach longer band, rabatt cheaper workshop
@@ -220,6 +229,6 @@ const Logic = (() => {
     const S = F.S, L = alive(F).filter(e => e.d < 800), has = b => S.balls.includes(b) && fits(S, b); if (has('amboss') && L.some(e => FOE[e.k].heavy)) return 'amboss'; const sh = L.some(e => e.shield && !FOE[e.k].boss); if (sh && has('schatten')) return 'schatten'; if (sh && has('stachel')) return 'stachel';
     if (has('sonne') && F.hp < F.max * .6) return 'sonne'; if (has('eis') && L.some(e => e.k === 'wolf' || e.k === 'faenger')) return 'eis'; const group = L.some(e => L.filter(o => o !== e && apart(o, e) < 150).length > 1); if (group) for (const b of ['glut', 'blitz']) if (has(b)) return b; if (has('wolle') && F.folk.filter(f => f.st === 'walk' && !f.flee).length > 2) return 'wolle'; return null;
   }
-  return { KUPS, HIRE, kfits, klevel, kup, kprice, canK, buyK, ring, D, C, view, size, up, slope, clamp, UPS, BALLS, FOE, CARDS, PASS, FOLK, KMAX, STEP, stretch, RAGE, CREW, tier, fits, level, gun, price, ballPrice, openBall, canBall, stats, fresh, buy, belt, usable, plan, start, shoot, yank, steer, step, look, damage, karma, high, alive, advice, win, card, choose };
+  return { HARD, tired, ahead, bossOf, KUPS, HIRE, kfits, klevel, kup, kprice, canK, buyK, ring, D, C, view, size, up, slope, clamp, UPS, BALLS, FOE, CARDS, PASS, FOLK, KMAX, STEP, stretch, RAGE, CREW, tier, fits, level, gun, price, ballPrice, openBall, canBall, stats, fresh, buy, belt, usable, plan, start, shoot, yank, steer, step, look, damage, karma, high, alive, advice, win, lose, card, choose };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
