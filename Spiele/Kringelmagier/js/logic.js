@@ -21,11 +21,11 @@ const Logic = (() => {
   const SHOP = { herz: [120, 320, 700, 1500], zeit: [90, 240, 520, 1100], hand: [90, 260, 600], tinte: [110, 300, 800], blick: [150, 380, 900], glueck: [260, 700, 1600], stern: [180, 420, 900, 1800, 3200] };
   const STAFFS = { holz: 0, feuer: 180, eis: 180, wind: 240, wald: 240, schwer: 320 }, PETS = { eule: [300, 600, 1200], igel: [350, 700, 1400], funzel: [400, 800, 1600], schnecke: [300, 700, 1500], tintling: [450, 900, 1800] };
   const RANKS = [0, 3, 7, 12, 18, 25, 32, 40, 48, 56]; // tasks needed for each rank, every rank brings a robe
-  const fresh = () => ({ v: 2, tips: 1, dust: 0, best: 0, far: 0, runs: 0, book: {}, staff: 'holz', staffs: ['holz'], up: Object.fromEntries(Object.keys(SHOP).map(k => [k, 0])), pets: {}, pet: null, robe: 0, open: 1, books: 1, mix: false, tally: {}, done: {}, day: null, seen: {}, times: {}, endless: 0, run: null, runD: null, runE: null });
+  const fresh = () => ({ v: 2, tips: 1, dust: 0, best: 0, far: 0, runs: 0, book: {}, staff: 'holz', staffs: ['holz'], up: Object.fromEntries(Object.keys(SHOP).map(k => [k, 0])), pets: {}, pet: null, robe: 0, open: 1, books: 1, mix: false, tally: {}, done: {}, day: null, seen: {}, times: {}, falls: {}, endless: 0, run: null, runD: null, runE: null });
   // an older save keeps everything that was earned
   function load(s) {
     const n = fresh(); if (!s || typeof s !== 'object') return n; if (!s.up || !Array.isArray(s.staffs)) { if (s.lang) n.lang = s.lang; return n; }
-    const o = { ...n, ...s, v: 2, up: { ...n.up, ...s.up }, book: s.book || {}, seen: s.seen || {}, tally: s.tally || {}, done: s.done || {}, pets: s.pets || {}, times: s.times || {} };
+    const o = { ...n, ...s, v: 2, up: { ...n.up, ...s.up }, book: s.book || {}, seen: s.seen || {}, tally: s.tally || {}, done: s.done || {}, pets: s.pets || {}, times: s.times || {}, falls: s.falls || {} };
     if (!s.tips) { for (const k of ['neat', 'clock', 'inkTip', 'mixTip', 'leer', 'boss']) o.seen[k] = 0; } // these used to flash by unread
     if (o.books > 1 && o.open === HALF) o.open = HALF + 1; // the blank page was beaten before there was anything behind it
     for (const k of ['run', 'runD', 'runE']) if (o[k] && !(o[k].v === 2 && o[k].map && o[k].hp > 0)) { o.dust += o[k].dust || 0; o[k] = null; } return o;
@@ -55,9 +55,11 @@ const Logic = (() => {
   }
 
   // ================= one journey =================
+  const HEARTS = [0, 1, 1, 2, 2, 1, 1, 1, 1, 1]; // more hearts for whoever starts further on
+  const hearts = (S, chapter, book = 1, ease = 0, daily = false) => clamp(3 + (daily ? 1 : S.up.herz) + (S.runs < 3 && !daily ? 1 : 0) + HEARTS[(chapter - 1) % LAST] - (book > 4 ? 1 : 0) + ease, 2, 9);
   function begin(S, o = {}) {
-    const { seed = Math.random() * 1e9 | 0, chapter = 1, book = 1, daily = false } = o, el = daily || S.staff === 'holz' ? null : S.staff, hp = Math.max(2, 3 + (daily ? 1 : S.up.herz) + (S.runs < 3 && !daily ? 1 : 0) + (chapter > 2 ? 1 : 0) + (chapter > HALF ? 1 : 0) - (book > 4 ? 1 : 0));
-    const R = { v: 2, seed, daily, book, chapter, start: chapter, depth: (chapter - 1) * (ROWS + 1), roads: 0, hp, max: hp, el, charge: 0, staff: el, elems: el ? [el] : [], lvl: {}, zack: daily || chapter > 1, mods: {}, score: 0, dust: 0, kills: 0, perfect: 0, casts: 0, best: 0, bosses: 0, reroll: daily ? 0 : S.up.blick, map: null, row: -1, col: 0, stage: 'map', learn: null, first: !S.runs && chapter === 1 && !daily, full: S.open > 1 || daily, cards: null, draft: 0, sale: null, time: 0, all: 0 };
+    const { seed = Math.random() * 1e9 | 0, chapter = 1, book = 1, daily = false } = o, ease = daily ? 0 : tailwind(S, chapter), el = daily || S.staff === 'holz' ? null : S.staff, hp = hearts(S, chapter, book, ease, daily);
+    const R = { v: 2, seed, daily, book, chapter, ease: ease * 2.5, start: chapter, depth: (chapter - 1) * (ROWS + 1), roads: 0, hp, max: hp, el, charge: 0, staff: el, elems: el ? [el] : [], lvl: {}, zack: daily || chapter > 1, mods: {}, score: 0, dust: 0, kills: 0, perfect: 0, casts: 0, best: 0, bosses: 0, reroll: daily ? 0 : S.up.blick, map: null, row: -1, col: 0, stage: 'map', learn: null, first: !S.runs && chapter === 1 && !daily, full: S.open > 1 || daily, cards: null, draft: 0, sale: null, time: 0, all: 0 };
     R.charge = el ? chargeOf(S, R, el) : 0; R.draft = picks(chapter) + (daily ? 2 : 0) + (daily ? 0 : S.up.glueck); if (daily) { const r = rng(seed); R.elems = [...ELEMS].sort(() => r() - .5).slice(0, 2); R.el = null; }
     if (chapter > HALF) { for (const e of ELEMS) { if (!R.elems.includes(e)) R.elems.push(e); R.lvl[e] = 2; } R.mods.klecks = 1; R.max = R.hp = R.max + 1; S.mix = true; }
     if (R.draft) R.stage = 'card'; R.map = makeMap(R); return R;
@@ -99,7 +101,11 @@ const Logic = (() => {
   function go(R, j) { if (!open(R).includes(j)) return false; R.row++; R.col = j; const t = node(R).t; R.stage = t === 'haendler' ? 'sale' : 'play'; if (R.stage === 'sale') R.sale = null; return true; }
 
   // how hard the road is, whatever the way there: chapters and books count
-  const level = R => (R.chapter > HALF ? 25 + (R.chapter - HALF) * 4 + Math.max(0, R.row) * .6 : (R.chapter - 1) * (ROWS + 1) + Math.max(0, R.row)) + (R.book - 1) * 5;
+  // [level at the first road, step per road] for each chapter: an even climb, tuned with simulated players of four strengths
+  const CLIMB = [[0, 1], [4, .9], [8, .9], [13, .8], [17.5, .8], [22, .9], [27, .9], [32.5, .9], [38, .9], [43, 1]];
+  const level = R => { const [a, b] = CLIMB[(R.chapter - 1) % LAST]; return Math.max(0, a + Math.max(0, R.row) * b - (R.ease || 0)) + (R.book - 1) * 5; };
+  // whoever keeps failing in the same chapter gets a tailwind: more hearts and gentler roads, until the chapter is done
+  const tailwind = (S, c) => { const n = (S.falls || {})[c] || 0; return n < 2 ? 0 : Math.min(4, Math.ceil((n - 1) / 1.5)); };
   // ---- cards. r: 0 common, 1 rare, 2 magic
   const MODS = {
     weit: [2, 0], dick: [2, 0], gabel: [2, 0], zeit: [2, 0], ladung: [2, 0], klecks: [2, 0], hoch: [1, 0], funkel: [1, 0], dorn: [1, 0], magnet: [1, 0],
@@ -130,18 +136,19 @@ const Logic = (() => {
   const PER = 300; // so many points are worth one star at the end
   function finish(S, R) {
     const t = node(R).t; R.depth++; R.roads++; R.stage = 'card'; if (t !== 'boss') return { boss: false };
-    R.bosses++; const was = R.chapter, o = { boss: true, chapter: was, kind: BOSSES[(was - 1) % LAST], news: [] }; if (!S.mix && !R.daily) { S.mix = true; o.news.push('mix'); if (R.elems.length < 2) R.elems.push(ELEMS.find(e => !R.elems.includes(e))); R.learn = 'mix'; } R.full = true;
+    R.bosses++; const was = R.chapter; if (!R.daily) { delete (S.falls || {})[was]; } const o = { boss: true, chapter: was, kind: BOSSES[(was - 1) % LAST], news: [] }; if (!S.mix && !R.daily) { S.mix = true; o.news.push('mix'); if (R.elems.length < 2) R.elems.push(ELEMS.find(e => !R.elems.includes(e))); R.learn = 'mix'; } R.full = true;
     if (!R.daily) { const k = R.book + '-' + was, t = Math.round(R.time || 0), b = S.times[k]; o.time = t; o.record = t > 0 && (!b || t < b); o.was = b || 0; if (o.record) S.times[k] = t; } R.time = 0;
     if (was === HALF && !R.daily) { o.half = true; if (R.book >= S.books && S.books < 10) { S.books = R.book + 1; o.news.push('buch'); } }
     if ((was === HALF || was === LAST) && !R.daily) { R.prize = (was === LAST ? 600 : 250) + R.book * (was === LAST ? 200 : 100); R.dust += R.prize; R.score += (was === LAST ? 3000 : 1000) * R.book; }
-    if (was === LAST) { o.end = true; if (!R.daily) { R.won = true; return o; } R.book++; R.chapter = 1; } else R.chapter++;
+    if (was === LAST) { o.end = true; if (!R.daily) { R.won = true; return o; } R.book++; R.chapter = 1; } else R.chapter++; if (!R.daily) R.ease = tailwind(S, R.chapter) * 2.5;
     if (!R.daily && was < LAST && R.chapter > S.open) { S.open = R.chapter; o.news.push('kapitel'); } R.row = -1; R.col = 0; R.map = makeMap(R); R.hp = Math.min(R.max, R.hp + (was === LAST ? 3 : 2)); return o;
   }
   function end(S, R, today) {
     if (R.endless) { mark(S, R); S.runs++; const bonus = Math.floor(R.score / PER); S.dust += R.dust + bonus; S.runE = null; return { rec: Math.floor(R.m) > R.rec0, bonus }; }
+    if (!R.daily && !R.won && R.hp <= 0) { S.falls = S.falls || {}; S.falls[R.chapter] = (S.falls[R.chapter] || 0) + 1; }
     S.runs++; const rec = R.score > S.best; S.best = Math.max(S.best, R.score); S.far = Math.max(S.far, R.roads); S.dust += R.dust; let bonus = Math.floor(R.score / PER);
     if (R.daily) { if (!S.day || S.day.d !== today) S.day = { d: today, best: 0, paid: 0 }; S.day.best = Math.max(S.day.best, R.score); if (!S.day.paid && R.roads >= 3) { S.day.paid = 1; bonus += 80; } S.runD = null; } else S.run = null; S.dust += bonus; return { rec, bonus };
   }
-  return { clamp, rng, FORMS, ELEMS, PAIR, MIXES, melt, LANDS, BOSSES, CHAPTER, REACT, PAGES, SHOP, STAFFS, PETS, RANKS, TASKS, PAY, MODS, ROWS, LAST, GRADE, neat, grade, power, points, fresh, load, price, buy, pet, slowTime, tasksDone, rank, count, begin, signs, stars, chargeOf, makeMap, picks, HALF, level, open, node, go, cards, take, sale, deal, bonus, finish, end, STAGE, endless, landAt, pace, bite, mark };
+  return { clamp, rng, FORMS, ELEMS, PAIR, MIXES, melt, LANDS, BOSSES, CHAPTER, REACT, PAGES, SHOP, STAFFS, PETS, RANKS, TASKS, PAY, MODS, ROWS, LAST, GRADE, neat, grade, power, points, fresh, load, price, buy, pet, slowTime, tasksDone, rank, count, begin, signs, stars, chargeOf, makeMap, picks, HALF, level, tailwind, hearts, open, node, go, cards, take, sale, deal, bonus, finish, end, STAGE, endless, landAt, pace, bite, mark };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;
