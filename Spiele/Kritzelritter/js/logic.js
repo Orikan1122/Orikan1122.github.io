@@ -100,8 +100,10 @@ const Logic = (() => {
     f.shieldMax = f.shield = o.gear.schild >= 0 ? o.shieldV || o.ap * 3.6 * (o.rules && o.rules.big > 1 ? 1.6 : 1) : 0; f.stance = stanceMax(f); return f;
   }
   const stanceMax = f => f.stand * (f.broken.legF ? .7 : 1) * (f.broken.legB ? .7 : 1);
-  // whoever keeps losing the same fight comes back stronger: from the second defeat on, up to +72 %
-  const gritOf = (s, i) => s.fail && s.fail.i === i && s.fail.c === s.crown ? clamp((s.fail.n - 1) * .12, 0, .72) : 0;
+  // whoever keeps losing the same fight comes back stronger: from the second defeat on, up to +72 %, in the last three lands up to +150 %.
+  // The last three bosses are a wall for anyone without hunting gear and castle: there it starts with the first defeat, is stronger and goes further.
+  const lateBoss = i => i >= 119 && i % PER === 11;
+  const gritOf = (s, i) => s.fail && s.fail.i === i && s.fail.c === s.crown ? lateBoss(i) ? clamp(s.fail.n * .2, 0, 2) : clamp((s.fail.n - 1) * .12, 0, i < 108 ? .72 : 1.5) : 0;
   function failed(s, i) { s.fail = s.fail && s.fail.i === i && s.fail.c === s.crown ? { ...s.fail, n: s.fail.n + 1 } : { i, c: s.crown, n: 1 }; return gritOf(s, i); }
   // everything the player brings along, blessings of the tower included; stage: the fight he is about to start
   const armOf = s => W.ARMS[s.arm] && (s.crown || s.top >= W.ARMS[s.arm].at) ? s.arm : 'schwert', armName = (a, t) => a === 'schwert' ? GEAR.waffe.t[t] : W.ARMS[a].t[t];
