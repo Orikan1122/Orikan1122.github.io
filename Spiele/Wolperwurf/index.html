@@ -3,10 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>Wolperwurf</title>
-<meta name="description" content="Wolperwurf (Wolperdice): Würfle dich über eine Insel mit 60 Feldern und sechs Gebieten, kämpfe gegen Kreaturen, sammle sie und besiege den Ur-Wolperting. Digitales Brettspiel mit drei Würfeln, Schlag, Schild und Konter gegen zwei Computergegner, auf Deutsch und Englisch. Prototyp.">
+<meta name="description" content="Wolperwurf (Wolperdice): Würfle dich über eine Insel mit 60 Feldern und sechs Gebieten, kämpfe gegen Kreaturen, sammle sie und besiege den Ur-Wolperting. Als kurze Partie mit Finale oder als lange Partie. Digitales Brettspiel mit drei Würfeln, Schlag, Schild und Konter gegen zwei Computergegner, auf Deutsch und Englisch. Prototyp.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css?v=10b9f85c">
+<!-- YouTube Playables SDK: must load before any game code. Outside YouTube it does nothing. -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<link rel="stylesheet" href="css/style.css?v=1c032a85">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Wolperwurf"></canvas>
@@ -16,7 +17,7 @@
   <h1>Wolperwurf</h1>
   <p id="lead">Würfle dich über die Insel, sammle Kreaturen und besiege den Ur-Wolperting.</p>
   <span class="gap"></span>
-  <div id="pick" hidden><h2 id="whoT"></h2><div id="caps" role="radiogroup"></div></div>
+  <div id="pick" hidden><h2 id="whoT"></h2><div id="caps" role="radiogroup"></div><div id="modes" role="radiogroup"></div></div>
   <button id="play" class="main" hidden></button>
   <button id="anew" class="quiet" hidden></button>
   <button id="guide" class="quiet" hidden></button>
@@ -37,15 +38,15 @@
 
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/logic.js?v=ece19e2a"></script>
-<script src="js/text.js?v=f99cdb2b"></script>
+<script src="js/logic.js?v=58439ab1"></script>
+<script src="js/text.js?v=f557d0c0"></script>
 <script src="js/paint.js?v=8a5ea303"></script>
 <script src="js/beasts.js?v=344fd6b0"></script>
 <script src="js/captains.js?v=b4eb2183"></script>
 <script src="js/draw.js?v=a7774154"></script>
 <script src="js/art.js?v=fe14c4b0"></script>
-<script src="js/platform.js?v=486f578e"></script>
-<script src="js/sound.js?v=4dc96ccf"></script>
-<script src="js/game.js?v=5e80fa7a"></script>
+<script src="js/platform.js?v=f90adb7e"></script>
+<script src="js/sound.js?v=2074eb1a"></script>
+<script src="js/game.js?v=1d1d29d2"></script>
 </body>
 </html>
