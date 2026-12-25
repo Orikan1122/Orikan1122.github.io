@@ -9,7 +9,7 @@ const Logic = (() => {
   const SPECIES = {
     whistlet:    { cost: 1, hp: 4,  atk: 2, spd: 2, trait: 'burrow', hue: [30, 58, 56] },
     boulderback: { cost: 2, hp: 10, atk: 2, spd: 1, trait: 'shell',  hue: [172, 26, 46] },
-    skydaw:      { cost: 3, hp: 3,  atk: 2, spd: 3, trait: 'fly',    hue: [244, 34, 40] },
+    skydaw:      { cost: 3, hp: 3,  atk: 2, spd: 2, trait: 'fly',    hue: [244, 34, 40] },
     mossling:    { cost: 2, hp: 7,  atk: 2, spd: 1, trait: 'heal',   hue: [286, 34, 70] },
     cragbuck:    { cost: 3, hp: 7,  atk: 3, spd: 2, trait: 'charge', hue: [18, 26, 58] },
     spitnewt:    { cost: 3, hp: 6,  atk: 3, spd: 1, trait: 'spit',   hue: [16, 88, 56] },
@@ -27,6 +27,7 @@ const Logic = (() => {
     mandrake:    { cost: 3, hp: 12, atk: 2, spd: 1, trait: 'root',   hue: [32, 40, 58] },
     badger:      { cost: 3, hp: 10, atk: 3, spd: 1, trait: 'scent',  hue: [214, 10, 46] },
   };
+  const FAST = 2;      // nobody is faster by nature; only bells and ice add to it
   const TRAITS = ['burrow', 'charge', 'shell', 'fly', 'spit', 'heal', 'chill', 'sweep', 'zigzag', 'venom', 'thorns', 'fling', 'rally', 'brood', 'reach', 'drain', 'leap', 'root', 'scent'];
 
   let nextId = 1;
@@ -222,7 +223,7 @@ const Logic = (() => {
   function offspring(a, b, r = Math.random, rare = null, top = 4) {
     const f = forecast(a, b, top), c = make(a.sp, r), t = f.pool.length ? pick(f.pool, r) : null;
     c.traits = t ? [f.first, t] : [f.first]; c.base = f.base; c.gen = Math.max(a.gen, b.gen) + 1; blend(c, a, b, r);
-    c.gene = { hp: ri(f.hp[0], f.hp[1], r), atk: f.atk, spd: t === 'fly' ? Math.max(2, f.spd) : f.spd }; c.spd = Math.min(3, c.gene.spd);
+    c.gene = { hp: ri(f.hp[0], f.hp[1], r), atk: f.atk, spd: t === 'fly' ? Math.max(2, f.spd) : f.spd }; c.spd = Math.min(FAST, c.gene.spd);
     c.lvl = f.lvl; c.star = f.star; c.up = { ...f.up };      // young start with half of their parents' stars, their level and their leaning
     let n = f.rare; if (r() < f.luck) n++; setRare(c, rare ?? n); c.hp = c.max;
     return c;
@@ -1114,6 +1115,8 @@ const Logic = (() => {
         const m = c.max / (c.gene.hp + c.up.hp * GAIN.hp); c.gene.hp += Math.max(0, Math.ceil((was[0] - c.max) / m)); c.gene.atk += Math.max(0, Math.ceil((was[1] - c.atk) / m)); fit(c); c.hp = Math.round(c.max * was[2]);
       }
     });
+    // flyers used to be faster than everybody else and won far too often
+    [s, s.away].filter(Boolean).flatMap(q => [...q.sites.flatMap(k => [...(k.foes || []), k.guard, k.d && k.d.c]), ...packs(q).flatMap(v => v.foes || []), q.boss && q.boss.c]).concat(s.roster, s.eggs.map(e => e.c), s.guests || [], (s.fight && s.fight.more) || []).forEach(c => { if (c && c.gene && c.spd > FAST) c.spd = c.gene.spd = FAST; });
     if (s.ranks !== RANKS) {      // from the time of six rarities: whoever was more than common moves up a place, because uncommon lies in between
       const up = n => n ? n + 1 : 0, seen = new Set(); [...all, ...(s.guests || []), ...((s.fight && s.fight.more) || []), ...s.sites.flatMap(k => [k.guard, k.d && k.d.c]), s.boss && s.boss.c].forEach(c => { if (!c || !c.gene || seen.has(c)) return; seen.add(c); c.born = up(c.born); setTier(c, up(c.rare)); });
       moved = true; s.ranks = RANKS;
