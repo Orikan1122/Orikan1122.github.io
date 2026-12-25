@@ -2,12 +2,13 @@
 /* Wopplezirkus: the rules of the wobbling tower. No drawing in here, so it can be tested on its own.
    x runs to the right, heights run upwards from the top of the podium. */
 if (typeof require !== 'undefined' && typeof KINDS === 'undefined') Object.assign(globalThis, require('./levels.js'));
-const FINALE = 8, PACK = .93, SWING = 112, BASES = { drum: 92, barrel: 58, ball: 76 };
+// FIRST: this share of both goals together is the first star
+const FIRST = .8, FINALE = 8, PACK = .93, SWING = 112, BASES = { drum: 92, barrel: 58, ball: 76 };
 
 // what an artist is like after n lessons: hum = own wobble, k = pull to the middle, lim = how far he may lean,
 // top = the same for whoever stands on him, kick = seconds between two fidgets, fear = extra wobble per place upwards, show = effect on the crowd
 function traits(kind, n = 0) {
-  const K = KINDS[kind], ease = v => v + (1 - v) * .11 * n;
+  n = Math.min(5, n); const K = KINDS[kind], ease = v => v + (1 - v) * .11 * n;
   return { hum: (K.tall > 1 ? 1.7 : 1) * (1 - .07 * n), k: (K.grip ? 2 : ease(K.soft || 1)) * (1 + .04 * n), lim: (K.grip ? 1.3 : ease(K.slip || 1)) * (1 + .012 * n), top: ease(K.round || 1), kick: K.kick ? K.kick * (1 + .16 * n) : 0, power: 17 * (1 - .1 * n), fear: (K.fear || 0) * (1 - .12 * n), show: 1 + .06 * n, star: K.star || 0 };
 }
 class Show {
@@ -54,7 +55,7 @@ class Show {
     this.ev.push({ e: 'stage', n, wish: this.wish, news });
   }
   // record stage: everybody counts his floor times his own value
-  value() { let st = 0, v = 0; for (const w of this.stack) { st += KINDS[w.kind].tall; v += st * KINDS[w.kind].v; } return Math.round(v); }
+  value() { let st = 0, v = 0; for (const w of this.stack) { st += KINDS[w.kind].tall; v += st * worth(w.kind, this.art[w.kind]); } return Math.round(v); }
   crash(from, dir) {
     const f = this.feet(), gone = this.stack.slice(from), n = gone.length, high = this.storeys; let sum = 0, st = this.stack.slice(0, from).reduce((a, w) => a + KINDS[w.kind].tall, 0);
     for (const w of gone) { st += KINDS[w.kind].tall; sum += st * KINDS[w.kind].laugh * w.T.show; if (w.kind === 'berta') this.bertaFell++; }
@@ -111,7 +112,7 @@ class Show {
   // takings on the record stages
   purse() { return Math.round(this.points * (this.mode === 'free' ? .6 : .13) * (1 + this.up.tent * .12)); }
   result() {
-    const { gS, gL } = this.town, f = (Math.min(this.S, gS) + Math.min(this.L, gL)) / (gS + gL), task = this.order().done, stars = f >= .995 ? task ? 3 : 2 : f >= .75 ? 1 : 0, seats = SEATS[this.up.tent];
+    const { gS, gL } = this.town, f = (Math.min(this.S, gS) + Math.min(this.L, gL)) / (gS + gL), task = this.order().done, stars = f >= .995 ? task ? 3 : 2 : f >= FIRST ? 1 : 0, seats = SEATS[this.up.tent];
     const extra = Math.min(.5, Math.max(0, (this.S + this.L) / (gS + gL) - 1) * .5), tip = task ? .25 : 0; return { f, stars, seats, task, coins: Math.round(seats * this.town.price * (.35 + f * .9 + extra + tip)) };
   }
 }

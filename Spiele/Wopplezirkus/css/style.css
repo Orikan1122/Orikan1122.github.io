@@ -26,7 +26,7 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 #title h1{font-size:clamp(40px,min(17vw,17vh),124px);color:#fff;text-shadow:0 3px 0 #8f261e,0 0 14px #8f261e99}
 #title h1{white-space:nowrap}#title h1.long{font-size:clamp(38px,min(15.6vw,17vh),124px)}
 #title #lang{position:absolute;top:8px;right:8px;width:46px;min-height:44px;padding:0;font:400 20px/1 "Caveat Brush",cursive;background:#fffaf0e8;z-index:1}
-@media(max-width:560px){#title{padding-top:max(3.5vh,44px)}}
+@media(max-width:560px){#title{padding-top:max(3.5vh,50px)}}
 #title>p{font-size:clamp(17px,2.4vh,21px);max-width:19em;padding:4px 16px 5px;background:#fffaf0e8;border-radius:var(--w1);text-wrap:balance;line-height:1.2}
 .gap{flex:1;pointer-events:none!important}.hole{flex:1;position:relative}
 
@@ -81,13 +81,46 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 .up h3{font-size:23px}.up p{font-size:16px;color:var(--soft)}.up button{grid-column:2;grid-row:1/3;min-width:86px;font-size:20px}.pips{display:flex;gap:4px;margin-top:3px}.pips i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink)}.pips .on{background:var(--red)}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:2px solid var(--line)}.tabs button{border:0;border-radius:14px 14px 0 0;background:none;font:400 22px/1 "Caveat Brush",cursive;color:var(--soft);min-height:46px}.tabs [aria-selected=true]{background:var(--paper2);color:var(--ink);box-shadow:inset 0 -3px 0 var(--red)}
 .who{grid-template-columns:54px minmax(0,1fr) auto;padding-left:8px}.who canvas{width:54px;height:54px;grid-row:1/3}.who h3,.who p{grid-column:2}.who button{grid-column:3}.who h3 .star{display:inline-block;width:17px;height:17px;vertical-align:-1px;margin-left:5px}
-.team{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:min(52vh,400px);overflow:auto;padding:3px}.team button{position:relative;min-height:0;padding:3px 2px 5px;display:grid;justify-items:center;line-height:1;border-width:2px;border-color:var(--line);background:var(--paper2);opacity:.5}.team button[aria-pressed=true]{opacity:1;background:#fffefb;border-color:var(--red);box-shadow:0 0 0 1px var(--red)}.team canvas{width:50px;height:50px}.team b{font:400 18px/1 "Caveat Brush",cursive}.team small{font-size:15px;color:var(--soft)}.team em{position:absolute;top:2px;right:3px;min-width:22px;padding:2px 4px;border-radius:11px;background:#f3c94f;border:1.5px solid #8a5a12;font:400 15px/1 "Caveat Brush",cursive}
+.team{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:3px}.team button{position:relative;min-height:0;padding:3px 2px 5px;display:grid;justify-items:center;line-height:1;border-width:2px;border-color:var(--line);background:var(--paper2);opacity:.5}.team button[aria-pressed=true]{opacity:1;background:#fffefb;border-color:var(--red);box-shadow:0 0 0 1px var(--red)}.team canvas{width:50px;height:50px}.team b{font:400 18px/1 "Caveat Brush",cursive}.team small{font-size:15px;color:var(--soft)}.team em{position:absolute;top:2px;right:3px;min-width:22px;padding:2px 4px;border-radius:11px;background:#f3c94f;border:1.5px solid #8a5a12;font:400 15px/1 "Caveat Brush",cursive}
 .big{font:400 52px/1 "Caveat Brush",cursive;color:var(--red)}.sum dd small{color:var(--soft);font-size:16px}.sum dd .star{display:inline-block;width:18px;height:18px;vertical-align:-3px}
 .tiny{font-size:16px;color:var(--soft)}.three{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.three button{padding-inline:4px}
 .purse{font:400 26px/1 "Caveat Brush",cursive}
+.cols,.cols>div,.head{display:contents}.acts{--p:18px;display:grid;gap:9px;position:sticky;bottom:calc(-1*var(--p));margin-bottom:calc(-1*var(--p));padding-bottom:var(--p);background:var(--paper);box-shadow:0 -7px 7px -3px var(--paper);z-index:1}#vid{display:flex;align-items:center;justify-content:center;gap:9px}#vid svg{width:30px;height:30px;flex:none;stroke-width:2}.pips.gold{display:block;margin-top:2px;color:var(--gold);font:400 17px/1 "Caveat Brush",cursive}.halt *{animation-play-state:paused!important}
 .tk{display:flex;align-items:center;justify-content:center;gap:7px}.tk .star{width:20px;height:20px;flex:none}.tk.no{color:var(--soft)}
 #sheet .main{min-height:58px;font-size:25px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 
-@media(max-height:700px){.hud{gap:4px;padding-block:4px 6px}.meter{height:27px;line-height:23px}.dock{padding-block:6px}#hop,#queue{min-height:56px}#queue canvas{width:44px;height:37px}#hop b{font-size:27px}#title>p{display:none}#title h1,#title h1.long{font-size:min(14.5vw,60px)}.row button{min-height:52px}#tour{gap:6px}}
-@media(max-height:460px){#sheet:has(.team){width:min(640px,100%);gap:6px;padding-block:9px}#sheet:has(.team) h2{font-size:26px}#sheet:has(.team) .three button,#sheet:has(.team) .main{min-height:44px;padding-block:4px}#sheet .tiny{margin:0}.team{grid-template-columns:repeat(6,minmax(0,1fr));max-height:none;gap:5px}.team canvas{width:38px;height:38px}#title{flex-direction:row;gap:12px;padding:10px}#title h1,#title h1.long{align-self:flex-start;font-size:min(7.6vw,56px)}#title #lang{top:auto;right:auto;left:10px;top:78px}.gap{display:none}#title{justify-content:space-between}#tour{width:min(54%,430px);max-height:100%;overflow:auto;padding-block:4px 8px}#levels i{width:32px;font-size:18px}#levels .gala i{width:27px}#levels .mode{min-height:104px}#levels .mode canvas{width:48px;height:48px}#levels::before{top:16px}#levels::after{top:calc(50% + 19px)}#town button{min-height:40px}.row button{min-height:46px}.hud{grid-template-columns:1fr 1fr;align-items:center;gap:2px 12px;padding-inline:10px}#order{grid-column:2}.top{grid-row:1/3}}
+@media(max-height:700px){.hud{gap:4px;padding-block:4px 6px}.meter{height:27px;line-height:23px}.dock{padding-block:6px}#hop,#queue{min-height:56px}#queue canvas{width:44px;height:37px}#hop b{font-size:27px}#title>p{display:none}#title h1,#title h1.long{font-size:min(14.5vw,60px)}.row button{min-height:52px}#tour{gap:6px}#sheet{padding:13px 14px;gap:8px}.acts{--p:13px;gap:7px}#sheet h2{font-size:31px}#sheet .stars .star{width:38px;height:38px}.press{padding:6px 11px 8px}.press p{font-size:16px;line-height:1.15}.press b{font-size:19px;margin-bottom:4px;padding-bottom:2px}.sum{font-size:16.5px;gap:1px}.sum .tot{font-size:23px;padding-top:4px}#sheet .main{min-height:50px;font-size:22px}#sheet .three button{min-height:44px}}
+/* wide screens (the same line is in game.js): tent and card side by side, sheets in two halves */
+@media(min-aspect-ratio:5/4){
+#title{--h:min(7vw,17vh,118px);flex-direction:row;justify-content:flex-end;gap:12px;padding:max(1.6vh,8px) max(1.6vw,10px)}
+#title h1,#title h1.long{position:absolute;left:max(1.6vw,10px);top:max(2vh,8px);font-size:var(--h)}#title h1.long{font-size:calc(var(--h)*.92)}
+#title #lang{right:auto;left:max(1.6vw,12px);top:calc(max(2vh,8px) + var(--h) + 8px)}
+#title>p{position:absolute;left:calc(max(1.6vw,12px) + 58px);top:calc(max(2vh,8px) + var(--h) + 12px);max-width:38vw}
+.gap{display:none}#tour{width:min(46%,540px);max-height:100%;overflow:auto;padding:14px 16px 18px;gap:12px}
+#levels i{width:min(3.4vw,50px)}#levels .gala i{width:min(2.9vw,43px);margin:min(.25vw,3.5px)}#levels::before{top:min(1.7vw,25px)}#levels::after{top:calc(50% + 3px + min(1.7vw,25px))}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}.cols>div{display:grid;gap:11px}
+#sheet:has(.cols){width:min(780px,100%)}#sheet:has(.ups){width:min(860px,100%)}#sheet:has(.team){width:min(700px,100%)}
+.head{display:flex;align-items:center;gap:16px}.head .tabs{flex:1}#sheet:has(.ups){display:flex;flex-direction:column}.ups{grid-template-columns:1fr 1fr;align-content:start;max-height:none;flex:0 1 auto;min-height:0}#sheet:has(.ups)>:not(.ups){flex:none}.ups .tiny{grid-column:1/-1}.team{grid-template-columns:repeat(6,minmax(0,1fr));max-height:none}
+}
+@media(min-aspect-ratio:5/4) and (max-height:620px){
+.acts{--p:12px;gap:7px}#shop{padding-inline:2px}#shop b{font-size:18px}
+#title>p{display:none}#tour{width:min(52%,460px);padding:6px 10px 10px;gap:7px}#town button{min-height:42px}.row button{min-height:50px}
+#levels i{width:min(3.8vw,38px);font-size:20px}#levels .gala i{width:min(3.2vw,32px);margin:min(.3vw,3px)}#levels::before{top:min(1.9vw,19px)}#levels::after{top:calc(50% + 3px + min(1.9vw,19px))}#levels .mode{min-height:104px}#levels .mode canvas{width:52px;height:52px}
+.hud{grid-template-columns:1fr 1fr;align-items:center;gap:2px 12px;padding:4px max(10px,calc(50% - 440px)) 5px}#order{grid-column:2}.top{grid-row:1/3}.meter{height:27px;line-height:23px}
+#veil{padding:8px}#sheet{padding:11px 14px 12px;gap:8px}#sheet h2{font-size:31px}.cols>div{gap:8px}#sheet .stars .star{width:44px;height:44px}.big{font-size:46px}#sheet .main{min-height:48px;font-size:22px}
+.press{padding:6px 12px 8px}.press b{font-size:19px}.sum{font-size:17px;gap:1px}.sum .tot{font-size:23px;padding-top:4px}
+.head h2{white-space:nowrap}.head .tabs button{min-height:40px}.ups{gap:6px}.up{padding-block:5px 6px}.up h3{font-size:21px}#sheet .tiny{margin:0;font-size:15px}#sheet .tiny br{display:none}#sheet .tiny .star{margin-left:9px}
+.team{gap:5px}.team canvas{width:42px;height:42px}#sheet:has(.team) h2{font-size:27px}#sheet:has(.team) .three button,#sheet:has(.team) .main{min-height:44px;padding-block:4px}
+}
+@media(min-aspect-ratio:5/4) and (max-height:400px){
+#tour{padding-block:2px 7px;gap:4px}#tour #tn{font-size:24px}#town button{min-height:38px}#levels{row-gap:3px}#levels i{width:min(4vw,31px);font-size:18px}#levels .gala i{width:min(3.4vw,26px)}#levels::before{top:15px}#levels::after{top:calc(50% + 17px)}#info h3{font-size:22px}#info p{margin-top:2px}.want{margin-top:1px;font-size:16px}.row button{min-height:44px}#levels .mode{min-height:92px}#levels .mode canvas{width:44px;height:44px}
+#sheet h2{font-size:27px}#sheet .stars .star{width:36px;height:36px}.press p{font-size:16px;line-height:1.15}.sum{font-size:16px}#sheet .main{min-height:44px}#sheet .three button,#sheet .two button{min-height:42px}.cols>div{gap:6px}#sheet p{line-height:1.15}
+.dock{padding-block:4px}#hop,#queue{min-height:50px}.team canvas{width:34px;height:34px}.team b{font-size:17px}
+}
+/* very big and very narrow windows */
+@media(min-aspect-ratio:5/4) and (min-width:1500px) and (min-height:800px){#tour,#sheet,.hud,.dock{zoom:1.3}}
+@media(min-aspect-ratio:5/4) and (min-width:2200px) and (min-height:1200px){#tour,#sheet,.hud,.dock{zoom:1.7}}
+@media(max-aspect-ratio:5/4) and (max-height:600px){.ups{max-height:40vh}}
+@media(max-width:319px){.up{grid-template-columns:minmax(0,1fr);padding-right:8px}.up button{grid-column:1;grid-row:auto;justify-self:start;min-height:40px}.who{grid-template-columns:44px minmax(0,1fr)}.who canvas{width:44px;height:44px}.who button{grid-column:2}.pips{flex-wrap:nowrap}.pips i{flex:none}#tn{font-size:22px;gap:4px}#tn small{font-size:14px}#town button{width:32px}.meter span{padding-inline:6px}.meter{font-size:15px}.row{grid-template-columns:1fr}#shop b{display:inline;margin-right:8px}#when h2{font-size:18px;white-space:normal}#sheet{padding-inline:11px}#sheet .main{font-size:21px}.two{grid-template-columns:1fr}.three button{font-size:16px;padding-inline:1px}#levels .mode b{font-size:19px}}
+@media(max-width:319px){.team{grid-template-columns:repeat(3,minmax(0,1fr))}.team b{font-size:16px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

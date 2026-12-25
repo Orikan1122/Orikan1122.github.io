@@ -90,10 +90,17 @@ const UPS = [
 ];
 // lessons for a single artist: he wobbles less and shows more
 const LESSON = [40, 90, 190, 360, 680];
+// after the five lessons comes the master class: it has no end, and every step makes the artist worth a tenth more on the free stage
+const lessonCost = n => n < LESSON.length ? LESSON[n] : 700 + 150 * (n - LESSON.length), master = n => Math.max(0, (n | 0) - LESSON.length), worth = (kind, n) => KINDS[kind].v * (1 + .1 * master(n));
 const SEATS = [20, 30, 44, 62, 84, 110, 140];
+// reputation: who fills the tent at the first try is asked for more in the next show (and paid better); after a failed show the crowd asks for less.
+// It only counts for a show that has no star yet, so hunting for the third star is always done with the plain goals.
+const FAME = { min: -4, top: [1, 3, 5, 6, 7], step: .08 };
+const asked = (l, rep) => { rep = Math.max(FAME.min, Math.min(FAME.top[l.r], rep)); const g = v => v ? Math.max(5, Math.round(v * (1 + FAME.step * rep) / 5) * 5) : 0; return { ...l, rep, gS: g(l.gS), gL: g(l.gL), price: l.price * (1 + .05 * Math.max(0, rep)) }; };
+const fame = (l, rep, stars) => Math.max(FAME.min, Math.min(FAME.top[l.r], Math.min(FAME.top[l.r], rep) + (stars > 1 ? 1 : stars ? 0 : -2)));
 // the record tent, open once the last gala is done
 const MODES = {
   endless: { mode: 'endless', reg: 'rekord', name: 'Endlos-Gala', r: 5, i: 0, price: 2.5, hue: [348, 56, 56], gala: 1, k: '', kinds: ['wopp', 'wopp', 'kicher', 'brumm', 'stelz', 'klebi', 'schnarch', 'flutsch', 'bibber', 'kuller', 'zappel'], swing: 1.55, time: 45, f: .5, gS: 1, gL: 1, do: ['high', 99] },
   free: { mode: 'free', reg: 'rekord', name: 'Freie Manege', r: 5, i: 1, price: 2.5, hue: [348, 56, 56], gala: 1, k: '', kinds: ['wopp'], swing: 1.45, time: 45, f: .5, gS: 1, gL: 1, do: ['high', 99] },
 };
-if (typeof module !== 'undefined') module.exports = { KINDS, TOWNS, LEVELS, UPS, SEATS, LESSON, GOALS, MODES };
+if (typeof module !== 'undefined') module.exports = { KINDS, TOWNS, LEVELS, UPS, SEATS, LESSON, lessonCost, master, worth, GOALS, MODES, FAME, asked, fame };
