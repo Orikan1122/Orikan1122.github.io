@@ -77,3 +77,5 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 @media(max-height:620px){.hud{min-height:50px;padding-block:3px}.dock{padding-block:6px}.dock button{min-height:54px}#pull b{font-size:25px}#hint{font-size:17px;padding-block:2px 3px}}
 @media(max-height:460px){#title h1{font-size:44px}#title>p{display:none}#title .main{min-height:48px;font-size:24px}#hint{left:auto;right:8px;transform:none;max-width:46%;animation:none!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* until the saved game has arrived nothing on the title can be pressed */
+#title[inert]>*{visibility:hidden}
