@@ -5,8 +5,9 @@
 <title>Kritzelritter</title>
 <meta name="description" content="Kritzelritter: Zeichne den Hieb, dein Papierritter macht den Rest. Ein Ritterspiel mit Duellen, Bossen, Jagd und Schmiede, auf Deutsch und Englisch.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- For the YouTube Playables build, the YouTube Playables SDK script tag goes here, before every other script. -->
-<link rel="stylesheet" href="css/style.css?v=f19ee67d">
+<!-- YouTube Playables SDK: must load before any game code -->
+<script src="https://www.youtube.com/game_api/v1"></script>
+<link rel="stylesheet" href="css/style.css?v=6c0bbfb6">
 </head>
 <body data-screen="title">
 <canvas id="stage" aria-label="Kritzelritter"></canvas>
@@ -16,7 +17,8 @@
   <p data-txt>Zeichne den Hieb. Dein Ritter macht den Rest.</p>
   <span class="gap"></span>
   <button id="lang" class="quiet" hidden></button>
-  <button id="play" class="main">Los geht’s</button>
+  <p id="load" role="status">Loading …</p>
+  <button id="play" class="main" hidden>Los geht’s</button>
   <button id="fresh" class="quiet" hidden data-txt>Neu anfangen</button>
 </main>
 
@@ -36,9 +38,9 @@
 
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
-<script src="js/lang.js?v=9f1a6b07"></script>
+<script src="js/lang.js?v=1352091c"></script>
 <script src="js/world.js?v=adc3c283"></script>
-<script src="js/logic.js?v=13635bf2"></script>
+<script src="js/logic.js?v=8de2544f"></script>
 <script src="js/strokes.js?v=fbcd0ab7"></script>
 <script src="js/body.js?v=6cb7d2bf"></script>
 <script src="js/paint.js?v=32d86f5f"></script>
@@ -46,11 +48,11 @@
 <script src="js/beasts.js?v=c2151701"></script>
 <script src="js/greif.js?v=d777afa9"></script>
 <script src="js/scene.js?v=80f6ff19"></script>
-<script src="js/platform.js?v=d26d17f1"></script>
-<script src="js/sound.js?v=73f0d9f5"></script>
+<script src="js/platform.js?v=c6ff6e33"></script>
+<script src="js/sound.js?v=78c756be"></script>
 <script src="js/joust.js?v=e1e7a777"></script>
 <script src="js/smith.js?v=d64ee93d"></script>
-<script src="js/menu.js?v=0c5b07a6"></script>
-<script src="js/game.js?v=3ab47de3"></script>
+<script src="js/menu.js?v=cadd0308"></script>
+<script src="js/game.js?v=0a699739"></script>
 </body>
 </html>
