@@ -81,7 +81,8 @@ const Logic = (() => {
   // seconds between them, their speed. crowd: never more at once, so that the field can still be read.
   const HARD = { hp: .22, hp2: .8, bite: .42, pts: 3.800, gap: .45, rush: .025, speed: .028, crowd: 28, tired: .1 };
   // after a lost day the same day gets a little easier, up to five times, until it is won
-  const tired = S => 1 - Math.min(5, S.lost || 0) * HARD.tired;
+  // the last fight of the tale is the longest one: whoever keeps losing it gets more help there
+  const tired = (S, B) => 1 - Math.min(5, S.lost || 0) * (B === 'uropa' ? .14 : HARD.tired);
   const FOLK = ['bauer', 'magd', 'mueller', 'schaf'];
   function start(S) {
     const s = stats(S), day = S.day, B = bossOf(day, fin(S)), P = plan(day, fin(S)), q = [], L = []; for (const k in P) if (k !== 'folk') for (let i = 0; i < P[k]; i++) if (!FOE[k].boss) L.push(k);
@@ -93,7 +94,7 @@ const Logic = (() => {
     const boss = B ? SETS[B] : []; boss.forEach((k, i) => q.push({ t: B === 'uropa' ? 1.200 : 2.500 + i * 4, k, x: 0 })); const end = Math.max(t, 16), n = Math.round(P.folk * [1, .85, .75, .65, .55][Math.max(0, -tier(S.karma))]);
     for (let i = 0; i < n; i++) q.push({ t: day === 1 ? 9 + i * 7 : 1.500 + (i + rnd(.1, .8)) * end / n, k: 'folk', w: day === 1 ? ['bauer', 'magd'][i] : pick(FOLK) }); q.sort((a, b) => a.t - b.t);
     const F = { day, t: 0, st: s, hp: s.wall + (S.boost.mauer ? 5 : 0), max: s.wall + (S.boost.mauer ? 5 : 0), q, foes: [], folk: [], shots: [], arrows: [], toss: [], crew: [], ev: [], why: {}, call: 0, fixT: 5, n: L.length + boss.length, left: L.length + boss.length, boss: B, gold: 0, k0: S.karma, ouch: 0, saved: 0, throws: 0, rest: 0, over: 0, arch: 2, splat: 6,
-      ball: { st: 'home', x: 0, d: 0, vx: 0, vd: 0, ax: 0, aim: 0, hits: 0, yank: false }, eye: S.boost.auge ? 100 : 0, S, mul: (1 + Math.max(0, day - 5) * HARD.hp + Math.max(0, day - 10) * HARD.hp2) * tired(S), bite: (1 + Math.max(0, day - 6) * HARD.bite) * tired(S), ease: EASE[B] || 1 }; F.bells = kup(S, 'glocke'); F.quiet = 0; while (F.crew.length < want(F)) recruit(F, true);
+      ball: { st: 'home', x: 0, d: 0, vx: 0, vd: 0, ax: 0, aim: 0, hits: 0, yank: false }, eye: S.boost.auge ? 100 : 0, S, mul: (1 + Math.max(0, day - 5) * HARD.hp + Math.max(0, day - 10) * HARD.hp2) * tired(S, B), bite: (1 + Math.max(0, day - 6) * HARD.bite) * tired(S, B), ease: EASE[B] || 1 }; F.bells = kup(S, 'glocke'); F.quiet = 0; while (F.crew.length < want(F)) recruit(F, true);
     // protection money comes once every morning, not again when a day is repeated
     const pay = kup(S, 'geld'); if (pay && S.paid !== day) { S.paid = day; S.gold += pay; F.ev.push({ t: 'geld', n: pay }); } return F;
   }

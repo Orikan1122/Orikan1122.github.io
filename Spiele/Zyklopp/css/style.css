@@ -19,6 +19,8 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:
 #title,#game{position:fixed;inset:0;display:none;flex-direction:column;pointer-events:none}
 #title>*,#game>:not(.hole){pointer-events:auto}
 [data-screen=title] #title,[data-screen=game] #game{display:flex}
+/* nothing can be tapped before the saved game is there */
+#title[inert]>*{visibility:hidden}
 #title{align-items:center;text-align:center;padding:max(3vh,14px) 16px max(3vh,16px);gap:10px}
 #title h1{font-size:clamp(48px,min(21vw,16vh),140px);color:#fff;text-shadow:0 3px 0 #2b4a82,0 0 14px #2b4a8299;line-height:.92}
 #title p{font-size:clamp(17px,2.4vh,21px);max-width:19em;padding:4px 16px 5px;background:#fffaf0f0;border-radius:var(--w1);text-wrap:balance;line-height:1.2}
