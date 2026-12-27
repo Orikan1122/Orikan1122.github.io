@@ -79,6 +79,14 @@ const World = (() => {
 
   /* Every boss plays by a rule of his own. n: name of the rule, d: what to do, time: extra seconds.
      The king borrows a rule from another boss every round. */
+  // special fights on the journey: every land has some, so that no two evenings of duelling are alike
+  const EVENTS = {
+    bande: { n: 'Dreierbande', d: 'Drei Gegner nacheinander. Deine LP bleiben, wie sie sind.', lp: .5, dmg: .85, foes: 3 },
+    eile: { n: 'Sanduhr', d: 'Besieg ihn in höchstens 6 Runden, sonst gewinnt er.', lp: .8, dmg: 1, rounds: 6 },
+    glas: { n: 'Glasduell', d: 'Er hält wenig aus, aber jeder Treffer von ihm tut richtig weh. Pariere alles!', lp: .45, dmg: 2.1 },
+    wucht: { n: 'Kraftprotz', d: 'Er schlägt wuchtig zu. Deine Parade hält nur am grünen Punkt ganz.', lp: .9, dmg: 1.15, heavy: .5 },
+    trick: { n: 'Geborgter Trick', d: '', lp: .9, dmg: 1 },
+  };
   const BOSS = {
     heu: { n: 'Heuballen', d: 'Heuballen stehen im Weg und stoppen deinen Strich. Einmal getroffen, sind sie weg.' },
     suppe: { n: 'Suppenpfützen', d: 'In der Suppe klebt dein Strich und braucht dreimal so viel Länge.' },
@@ -158,6 +166,6 @@ const World = (() => {
   };
   const QUESTS = { luecke: ['Triff {n} Lücken', 24], parade: ['Schaffe {n} Paraden', 12], perfekt: ['Schaffe {n} perfekte Runden', 8], umwerfen: ['Wirf {n} Gegner um', 5], sieg: ['Gewinne {n} Kämpfe', 5], teile: ['Mach {n} Körperteile lahm', 8], jubel: ['Löse {n}-mal Jubel aus', 3], tech: ['Triff {n}-mal mit {t}', 10] };
   const RANKS = ['Kleiner Knappe', 'Knappe', 'Oberknappe', 'Knappenmeister', 'Junker', 'Ritter', 'Turnierritter', 'Bannerritter', 'Burgritter', 'Goldritter', 'Kronritter', 'Drachenritter', 'König'];
-  return { BEASTS, MATS, TROPHY, BOSS, BOSS_OF, COMBO, ARMS, BURG, RIDERS, TECH, LEARN, TYPES, LANDS, MEN, WOMEN, QUIPS, HAND, TASKS, GEMS, RARE, RARE_C, BOONS, QUESTS, RANKS };
+  return { EVENTS, BEASTS, MATS, TROPHY, BOSS, BOSS_OF, COMBO, ARMS, BURG, RIDERS, TECH, LEARN, TYPES, LANDS, MEN, WOMEN, QUIPS, HAND, TASKS, GEMS, RARE, RARE_C, BOONS, QUESTS, RANKS };
 })();
 if (typeof module !== 'undefined') module.exports = World;

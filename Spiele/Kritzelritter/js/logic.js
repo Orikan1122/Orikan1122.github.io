@@ -73,7 +73,20 @@ const Logic = (() => {
     return k ? H.map(h => ({ ...h, dmg: h.dmg * q, imp: h.imp * k })) : [];
   }
   const TIER = E => clamp(E / 26, 0, 5.4);
-  function foe(i, crown = 0, tower = 0) {
+  // which special fight waits here? From the second land on two ordinary duels in a row are the most there is.
+  const BORROW = ['heu', 'suppe', 'verbot', 'spiegel', 'blitz', 'dunkel', 'ranken', 'eis'];
+  function eventOf(i, crown = 0) {
+    const land = landOf(i), k = [2, 4, 7, 9, 10].indexOf(i % PER); if (k < 0) return null; if (!land && !crown) return k === 2 ? 'glas' : k === 3 ? 'bande' : null;
+    const all = land > 1 || crown ? ['bande', 'trick', 'eile', 'glas', 'wucht'] : ['trick', 'bande', 'eile', 'glas']; return k < all.length ? all[(k + land * 2 + crown) % all.length] : null;
+  }
+  // only tricks of bosses he has already met
+  function borrowed(i, crown) { const known = BORROW.filter(t => crown || W.BOSS_OF.indexOf(t) < landOf(i) && W.BOSS_OF.includes(t)); return known[(landOf(i) * 3 + 2 + crown) % known.length] || 'heu'; }
+  /* The reputation: whoever wins easily gets a name, and the rivals prepare for it. It rises with clear victories and falls with every defeat,
+     so the journey stays exciting for good players without shutting out the others. More prize money makes up for it. */
+  const RUF = { max: 60, lp: .065, dmg: .075, heavy: .035, gold: .025 };
+  function reputation(s, won, left, stage, rounds) { const was = s.ruf || 0, late = lateBoss(stage); s.ruf = clamp(was + (won ? rounds < 2 ? 4 : left > .7 ? 2 : left > .4 ? 1 : 0 : late ? -5 : -4), 0, RUF.max); return s.ruf - was; }
+  function foe(i, crown = 0, tower = 0, ruf = 0) {
+    const ev = tower ? null : eventOf(i, crown), V = ev ? W.EVENTS[ev] : { lp: 1, dmg: 1 }; if (tower) ruf = 0;
     const r = rng((tower ? 9000 + tower * 13 : i) * 77 + crown * 1009 + 5), pick = a => a[Math.floor(r() * a.length)], land = tower ? Math.min(11, Math.floor(r() * Math.min(12, 2 + tower / 4))) : landOf(i), Q = LANDS[land], pos = i % PER, boss = !tower && pos === 11 || tower && tower % 10 === 0, master = !tower && pos === 5, H = !tower && W.HAND[i];
     const E = tower ? 5 + tower * 2.7 : levelOf(i, crown), EL = tower ? slow(E) : E, depth = Math.min(1, (tower ? r() : pos / 11) * .8 + crown * .25), female = r() < .4;
     const ty = H ? H[2] : boss ? 'huene' : !tower && i < 5 ? 'rauf' : pick(Q.types), T = TYPES[ty], tier = TIER(E), g = d => clamp(Math.floor(tier + r() * .9 - .25 + d), 0, 5), ex = H && H[5] || {};
@@ -82,23 +95,23 @@ const Logic = (() => {
     const name = H ? H[0] : (tower && boss ? tr('Turmwächter ') : '') + pick(female ? W.WOMEN : W.MEN) + ' ' + pick(Q.folk), bare = ex.bare, pan = ty === 'panzer' ? 1 : 0;
     const gear = { helm: ex.helm !== undefined ? ex.helm : bare ? -1 : g(pan) || (r() < .5 ? -1 : 0), brust: g(pan), arme: g(pan - .3), beine: g(pan - .3), schild: bare ? -1 : g(ty === 'waechter' ? .6 : 0), waffe: H ? H[3] : r() < .5 ? pick(funny) : g(0) };
     const n = clamp((land > 2 || crown ? 2 : 1) + (T.more || 0) + (ex.more || 0) + (land > 8 && depth > .3 ? 1 : 0) - (land > 2 && depth < .25 && !boss && !crown ? 1 : 0) - (ty === 'panzer' ? 1 : 0), 1, 3);
-    const dragon = !!look.dragon || tower > 0 && tower % 50 === 0, trick = !boss ? null : dragon ? 'drache' : tower ? W.BOSS_OF[(tower / 10 * 7) % 10] : W.BOSS_OF[land]; if (dragon) look.dragon = true;
+    const dragon = !!look.dragon || tower > 0 && tower % 50 === 0, trick = !boss ? ev === 'trick' ? borrowed(i, crown) : null : dragon ? 'drache' : tower ? W.BOSS_OF[(tower / 10 * 7) % 10] : W.BOSS_OF[land]; if (dragon) look.dragon = true;
     const k = trick === 'riese' ? 1.34 : dragon ? 1.2 : (T.k || 1) * (boss ? 1.1 : 1), guards = []; for (let q = 0; q <= (crown ? 11 : land); q++) guards.push(...LANDS[q].guards);
     // on later journeys every land borrows a trick from another one
     const Q2 = crown || tower > 20 ? LANDS[Math.floor(r() * 12)] : {};
     const [hard, tough] = tower ? [1, 1] : tune(E, crown), lp = tough * CURVE.lp[0] * grow(EL, ...CURVE.lp.slice(1)) * T.lp * (ex.lp || 1) * (boss ? 1.2 : master ? 1.1 : 1) * (E < 3 && !crown ? .6 + E * .13 : 1);
     return {
       i, crown, tower, land, pos, boss, master, name, quip: H ? H[1] : pick(W.QUIPS), type: ty, look, gear: dragon ? { helm: 0, brust: 0, arme: 0, beine: 0, schild: 0, waffe: 0 } : gear, k: clamp(k, 1, 1.34), E, trick,
-      lp: Math.round(lp), dmg: hard * CURVE.dmg[0] * grow(E, ...CURVE.dmg.slice(1)) * T.dmg * (boss ? 1.12 : 1) * (E < 4 ? .7 : 1) / (n < 2 ? land > 2 || crown ? 1.38 : 1 : Math.pow(n, .62)), stand: (50 + E * .75) * (T.stand || 1) * (boss ? 1.2 : 1), ink: 62 + Math.min(E, 90) * .7, skill: clamp(.12 + E * .008, 0, .92),
-      heavy: heavy(crown, tower), ap: CURVE.ap[0] * grow(EL, ...CURVE.ap.slice(1)) * T.ap * (ex.ap || 1), kinds: ['sword', 'kick', 'sword'].slice(0, trick === 'riese' || trick === 'heu' || trick === 'suppe' ? 1 : trick && trick !== 'koenig' ? Math.min(2, n) : n),
+      event: ev, ruf, lp: Math.round(lp * V.lp * (1 + RUF.lp * ruf)), dmg: V.dmg * (1 + RUF.dmg * ruf) * hard * CURVE.dmg[0] * grow(E, ...CURVE.dmg.slice(1)) * T.dmg * (boss ? 1.12 : 1) * (E < 4 ? .7 : 1) / (n < 2 ? land > 2 || crown ? 1.38 : 1 : Math.pow(n, .62)), stand: (50 + E * .75) * (T.stand || 1) * (boss ? 1.2 : 1), ink: 62 + Math.min(E, 90) * .7, skill: clamp(.12 + E * .008, 0, .92),
+      heavy: Math.max(V.heavy || 0, heavy(crown, tower) + (land > 1 && ruf > 4 ? Math.min(.55, RUF.heavy * ruf) : 0)), ap: CURVE.ap[0] * grow(EL, ...CURVE.ap.slice(1)) * T.ap * (ex.ap || 1), kinds: ['sword', 'kick', 'sword'].slice(0, trick === 'riese' || trick === 'heu' || trick === 'suppe' ? 1 : trick && trick !== 'koenig' ? Math.min(2, n) : n),
       rules: { guards, newest: Q.guards, gaps: Q.gaps[r() < .25 + depth * .6 ? 1 : 0], big: T.big || 1, drift: !!Q2.drift || !!Q.drift && (land < 11 || r() < .5), feint: !!Q2.feint || !!Q.feint && r() < .7, swap: !!T.swap || !!Q2.swap || !!Q.swap && r() < .75, fog: !!Q.fog || !!Q2.fog, spikes: Q.spikes || Q2.spikes ? 1 + (depth > .5 ? 1 : 0) : 0, cold: Q.cold ? .5 : 0, second: boss && land > 2 && trick !== 'naht' ? 1 : 0, learns: crown > 0 || land > 4 },
-      gold: Math.round(24 * Math.pow(1.0315, E) * (boss ? 3 : master ? 1.7 : 1)),
+      gold: Math.round(24 * Math.pow(1.0315, E) * (boss ? 3 : master ? 1.7 : ev ? 1.3 : 1) * (1 + RUF.gold * ruf)),
     };
   }
   // the two extra goals of a stage, always the same ones
   function tasks(i, crown = 0) {
     const r = rng(i * 31 + crown * 7 + 11), known = ['bogen', 'stich', ...W.LEARN.slice(0, Math.floor((i + 6) / PER))], land = landOf(i), pool = k => Object.keys(W.TASKS).filter(t => W.TASKS[t][1] === k), a = pool(0), b = pool(1).filter(t => i > 4 || t === 'luecke' || t === 'tech');
-    const one = id => { const o = { id }; if (id === 'schnell') o.n = land < 2 ? 7 : 8; if (id === 'sauber') o.n = 1 + Math.floor(r() * 2); if (id === 'parade') o.n = 3 + (land > 3 ? 2 : 0); if (id === 'luecke') o.n = 5 + Math.min(6, land); if (id === 'perfekt') o.n = 2; if (id === 'vielfalt') o.n = Math.min(5, 3 + Math.floor(land / 4)); if (id === 'tech') { o.n = 3; o.t = known[Math.floor(r() * known.length)]; } o.txt = W.TASKS[id][0].replace('{n}', o.n).replace('{t}', o.t ? TECH[o.t].n : ''); return o; };
+    const one = id => { const o = { id }; if (id === 'schnell') o.n = eventOf(i, crown) === 'bande' ? 12 : eventOf(i, crown) === 'eile' ? 4 : land < 2 ? 7 : 8; if (id === 'sauber') o.n = 1 + Math.floor(r() * 2); if (id === 'parade') o.n = 3 + (land > 3 ? 2 : 0); if (id === 'luecke') o.n = 5 + Math.min(6, land); if (id === 'perfekt') o.n = 2; if (id === 'vielfalt') o.n = Math.min(5, 3 + Math.floor(land / 4)); if (id === 'tech') { o.n = 3; o.t = known[Math.floor(r() * known.length)]; } o.txt = W.TASKS[id][0].replace('{n}', o.n).replace('{t}', o.t ? TECH[o.t].n : ''); return o; };
     if (i === 0) return [one('halb'), one('luecke')].map((o, k) => k ? { ...o, n: 3, txt: tr('3 Lücken treffen') } : o); return [one(a[Math.floor(r() * a.length)]), one(b[Math.floor(r() * b.length)])];
   }
   function taskDone(t, S, me) { switch (t.id) { case 'heil': return S.lamed === 0; case 'halb': return me.lp >= me.max / 2; case 'schnell': return S.rounds <= t.n; case 'sauber': return S.blocked <= t.n; case 'parade': return S.parries >= t.n; case 'luecke': return S.gaps >= t.n; case 'perfekt': return S.perfect >= t.n; case 'umwerfen': return S.falls > 0; case 'vielfalt': return Object.keys(S.tech).length >= t.n; case 'tech': return (S.tech[t.t] || 0) >= t.n; } return false; }
@@ -141,7 +154,9 @@ const Logic = (() => {
     const f = fighter({ i: 0, crown: s.crown, tower: 0, land: B.land, hunt: kind, name: B.n, quip: '', type: 'huene', look: { coat: B.coat, hair: [24, 30, 20], beast: kind }, gear: { helm: 0, brust: 0, arme: 0, beine: 0, schild: -1, waffe: 0 }, k: 1.02, E, lp: Math.round(lp), dmg: CURVE.dmg[0] * grow(E, ...CURVE.dmg.slice(1)) / B.dmg / (n > 1 ? 1.35 : 1), stand: (60 + E * .75) * 1.5, ink: 74 + Math.min(E, 90) * .7, skill: clamp(.2 + E * .006, 0, .85), ap: 0, kinds: ['sword', 'sword'].slice(0, n), rules: { guards: [], newest: [], gaps: wins || E > 14 ? 3 : 2, big: 1, cold: 0, spikes: 0, second: 0 }, gold: Math.round(18 * Math.pow(1.0315, E)) });
     for (const p in PARTS) f.hpMax[p] = f.hp[p] = lp * (B.share[p] || 9); return f;
   }
-  const enemy = (i, crown, tower) => fighter(foe(i, crown, tower));
+  const enemy = (i, crown, tower, ruf) => fighter(foe(i, crown, tower, ruf));
+  // the second and third of a gang: same land, other faces
+  function gangster(i, crown, ruf, n) { const f = foe(i, crown, 0, ruf), r = rng(i * 53 + crown * 17 + n * 7), female = r() < .4, pick = a => a[Math.floor(r() * a.length)]; f.name = pick(female ? W.WOMEN : W.MEN) + ' ' + pick(LANDS[f.land].folk); f.quip = pick(W.QUIPS); f.look = { ...f.look, coat: [Math.floor(r() * 360), 34 + Math.floor(r() * 30), 32 + Math.floor(r() * 24)], hair: [Math.floor(r() * 50), 16 + Math.floor(r() * 54), 20 + Math.floor(r() * 60)], style: female ? pick(['long', 'braid']) : pick(['short', 'wild']), beard: female ? null : pick([null, 'stache', 'full', 'long']) }; return fighter(f); }
 
   const KIND = { sword: 'Schwert', butt: 'Kopfnuss', fist: 'Schildhieb', kick: 'Tritt' };
   // What can this fighter still do? A broken sword arm leaves only the head.
@@ -242,10 +257,10 @@ const Logic = (() => {
   function forged(s, set, slot, P, rune) { const old = pieceOf(s, set, slot), gain = P > .84 ? 2 : P > .5 ? 1 : 0, q = Math.min(5, old ? old.q + gain : 1 + gain); (s.sets[set] = s.sets[set] || {})[slot] = { set, q, rune: rune || old && old.rune || null }; s.wear[slot] = set; s.forged++; return { q, was: old ? old.q : 0, gain }; }
 
   // ---------- the save
-  const fresh = () => ({ v: 2, gold: 0, parts: 0, top: 0, at: 0, crown: 0, stars: [''], chest: 0, wins: 0, losses: 0, secs: 0, tut: 0, seen: {}, train: { strich: 0, kraft: 0, leben: 0, auge: 0, ruhe: 0, stand: 0, faust: 0, tritt: 0 }, gear: Object.fromEntries(Object.keys(GEAR).map(k => [k, { t: 0, l: 1 }])), gems: {}, sock: {}, tech: {}, quests: [], qn: 0, tower: { best: 0, run: null }, score: 0, arm: 'schwert', combos: {}, burg: {}, toll: 0, joust: {}, labels: 0, mats: {}, sets: {}, wear: {}, hunts: {}, trail: 2, forged: 0 });
+  const fresh = () => ({ v: 2, gold: 0, parts: 0, top: 0, at: 0, crown: 0, stars: [''], chest: 0, wins: 0, losses: 0, secs: 0, tut: 0, seen: {}, train: { strich: 0, kraft: 0, leben: 0, auge: 0, ruhe: 0, stand: 0, faust: 0, tritt: 0 }, gear: Object.fromEntries(Object.keys(GEAR).map(k => [k, { t: 0, l: 1 }])), gems: {}, sock: {}, tech: {}, quests: [], qn: 0, tower: { best: 0, run: null }, score: 0, arm: 'schwert', combos: {}, burg: {}, toll: 0, ruf: 0, joust: {}, labels: 0, mats: {}, sets: {}, wear: {}, hunts: {}, trail: 2, forged: 0 });
   // a game saved with the first version goes on: rank, gold, training and gear are kept
   function revive(o) {
-    const f = fresh(); if (!o) return f; if (o.v === 2) { const s = { ...f, ...o }; s.train = { ...f.train, ...o.train }; s.gear = { ...f.gear, ...o.gear }; s.tower = { ...f.tower, ...o.tower }; if (!('burg' in o)) s.seen = { ...s.seen, v3: 0, old3: 1 }; if (!('mats' in o)) s.seen = { ...s.seen, old4: 1 }; if (o.troph) { for (const k in o.troph) { const q = o.troph[k]; (s.sets[q.set] = s.sets[q.set] || {})[k] = q; if (!(o.off || {})[k]) s.wear[k] = q.set; } delete s.troph; delete s.off; } return s; }
+    const f = fresh(); if (!o) return f; if (o.v === 2) { const s = { ...f, ...o }; s.train = { ...f.train, ...o.train }; s.gear = { ...f.gear, ...o.gear }; s.tower = { ...f.tower, ...o.tower }; if (!('burg' in o)) s.seen = { ...s.seen, v3: 0, old3: 1 }; if (!('ruf' in o)) { const q = s.wins / Math.max(1, s.wins + s.losses); s.ruf = s.wins < 20 ? 0 : q > .85 ? 24 : q > .7 ? 12 : 0; } if (!('mats' in o)) s.seen = { ...s.seen, old4: 1 }; if (o.troph) { for (const k in o.troph) { const q = o.troph[k]; (s.sets[q.set] = s.sets[q.set] || {})[k] = q; if (!(o.off || {})[k]) s.wear[k] = q.set; } delete s.troph; delete s.off; } return s; }
     if (o.v === 1) { f.top = f.at = Math.min(36, Math.round((o.next || 0) * 1.5)); f.gold = (o.gold || 0) + 60; f.wins = o.wins || 0; f.losses = o.losses || 0;  for (const k in o.train || {}) if (k in f.train) f.train[k] = o.train[k]; for (const k in o.gear || {}) if (f.gear[k]) f.gear[k] = { t: o.gear[k], l: 1 }; f.stars = ['1'.repeat(f.top)]; f.seen.news = 1; f.old = 1; } return f;
   }
   const starsAt = (s, i, c = s.crown) => { const m = +(s.stars[c] || '')[i] || 0; return m; }, bits = m => (m & 1) + (m >> 1 & 1) + (m >> 2 & 1), starSum = s => s.stars.reduce((a, t) => a + [...t].reduce((x, y) => x + bits(+y), 0), 0) + Object.values(s.joust || {}).reduce((a, m) => a + bits(m), 0);
@@ -256,6 +271,6 @@ const Logic = (() => {
   const questText = q => W.QUESTS[q.k][0].replace('{n}', q.n).replace('{t}', q.t ? TECH[q.t].n : ''), questGold = s => Math.round(24 * Math.pow(1.0315, levelOf(s.top, s.crown)) * 1.3);
   function questAdd(s, S) { const v = { luecke: S.gaps, parade: S.parries, perfekt: S.perfect, umwerfen: S.falls, sieg: S.won ? 1 : 0, teile: S.brokeHis, jubel: S.jubel }; for (const q of s.quests) q.have = Math.min(q.n, q.have + (q.k === 'tech' ? S.tech[q.t] || 0 : v[q.k] || 0)); }
 
-  return { heat, HOT, HEAVY, TOWER, graze, PARTS, SLOT_OF, GEAR, ASCEND, TRAIN, KIND, STAGES, PER, CHEST, RANKS, clamp, rng, nice, landOf, rankOf, foe, enemy, hero, gritOf, failed, fighter, tasks, taskDone, moves, force, resolve, apply, rest, guard, gaps, plan, stanceMax, trainMax, trainCost, trainOpen, gearVal, gearCost, needsAscend, learnAt, knows, techLevel, techNext, gemOf, gemKey, dropGem, mergeGems, gemSum, fresh, revive, starsAt, bits, starSum, setStars, beast, runeMatch, runeText, need: FORGE, pieceOf, pieceOn, setCount, beastsOpen, canCraft, huntOpen, trailLeft, runesOpen, engraveCost, precision, forged, mend, armOf, armName, burgV, burgCost, burgOpen, burgMax, tollPer, CURVE, newQuest, questText, questGold, questAdd, levelOf };
+  return { eventOf, gangster, reputation, RUF, heat, HOT, HEAVY, TOWER, graze, PARTS, SLOT_OF, GEAR, ASCEND, TRAIN, KIND, STAGES, PER, CHEST, RANKS, clamp, rng, nice, landOf, rankOf, foe, enemy, hero, gritOf, failed, fighter, tasks, taskDone, moves, force, resolve, apply, rest, guard, gaps, plan, stanceMax, trainMax, trainCost, trainOpen, gearVal, gearCost, needsAscend, learnAt, knows, techLevel, techNext, gemOf, gemKey, dropGem, mergeGems, gemSum, fresh, revive, starsAt, bits, starSum, setStars, beast, runeMatch, runeText, need: FORGE, pieceOf, pieceOn, setCount, beastsOpen, canCraft, huntOpen, trailLeft, runesOpen, engraveCost, precision, forged, mend, armOf, armName, burgV, burgCost, burgOpen, burgMax, tollPer, CURVE, newQuest, questText, questGold, questAdd, levelOf };
 })();
 if (typeof module !== 'undefined') module.exports = Logic;

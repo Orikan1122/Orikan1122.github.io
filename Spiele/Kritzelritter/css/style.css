@@ -46,7 +46,7 @@ svg{display:block}
 .star{width:16px;height:16px;fill:#e6dac6;stroke:#a8947c;stroke-width:1.600;stroke-linejoin:round;flex:none;display:inline-block;vertical-align:-3px}.star.on{fill:#f3c94f;stroke:#8a5a12}
 .nodes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin:10px 0 14px}
 .nodes button{padding:2px 0 3px;min-height:50px;display:grid;align-content:center;justify-items:center;gap:1px;font:400 21px/1 "Caveat Brush",cursive}.nodes span{display:flex;height:12px}.nodes .star{width:12px;height:12px}
-.nodes .boss{border-color:var(--red);color:var(--red)}.nodes .master{border-color:var(--blue);color:var(--blue)}.nodes button:disabled{opacity:.4;background:var(--paper2)}.nodes .sel{background:var(--ink);color:#fff;border-color:var(--ink);opacity:1}.nodes .now:not(.sel){box-shadow:0 0 0 3px #3d66ad55}
+.nodes .boss{border-color:var(--red);color:var(--red)}.nodes .master{border-color:var(--blue);color:var(--blue)}.nodes .special{border-style:dashed;border-color:#b8791a;color:#b8791a}.nodes button:disabled{opacity:.4;background:var(--paper2)}.nodes .sel{background:var(--ink);color:#fff;border-color:var(--ink);opacity:1}.nodes .now:not(.sel){box-shadow:0 0 0 3px #3d66ad55}
 .foe{display:grid;grid-template-columns:120px 1fr;gap:4px 14px;align-items:center}
 .foe canvas{width:120px;height:136px;border-radius:var(--w2);background:#dfe8c8}
 .foe h2{font-size:29px}.foe .exam{color:var(--red);font-size:17px;line-height:1.1}
