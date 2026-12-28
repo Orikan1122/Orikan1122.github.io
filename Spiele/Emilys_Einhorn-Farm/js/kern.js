@@ -29,7 +29,7 @@ async function cloud0() {
 /* ---------- Ton ---------- */
 let AC = null, mg = null, sg = null;
 function audio() { if (AC) { AC.state === 'suspended' && AC.resume().catch(() => { }); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); mg = AC.createGain(); sg = AC.createGain(); const l = AC.createDynamicsCompressor(); mg.connect(l); sg.connect(l); l.connect(AC.destination); vol(); setInterval(music, 240); } catch (e) { } }
-function vol() { if (!AC) return; mg.gain.value = S.mus ? .16 : 0; sg.gain.value = S.snd ? .5 : 0; }
+function vol() { if (!AC) return; mg.gain.value = S.mus ? (scene === 'story' ? .045 : .16) : 0; sg.gain.value = S.snd ? .5 : 0; }
 function tone(f, d = .25, o = {}) { if (!AC || !S.snd && !o.mus) return; const t = AC.currentTime + (o.at || 0), a = AC.createOscillator(), v = AC.createGain(); a.type = o.w || 'sine'; a.frequency.setValueAtTime(f, t); if (o.to) a.frequency.exponentialRampToValueAtTime(o.to, t + d); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(o.v || .3, t + .012); v.gain.exponentialRampToValueAtTime(.001, t + d); a.connect(v); v.connect(o.mus ? mg : sg); a.start(t); a.stop(t + d + .05); }
 function noise(d = .2, o = {}) { if (!AC || !S.snd) return; const n = AC.sampleRate * d | 0, b = AC.createBuffer(1, n, AC.sampleRate), q = b.getChannelData(0); for (let i = 0; i < n; i++) q[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), v = AC.createGain(); s.buffer = b; f.type = o.f || 'bandpass'; f.frequency.value = o.hz || 1200; v.gain.value = o.v || .25; s.connect(f); f.connect(v); v.connect(sg); s.start(AC.currentTime + (o.at || 0)); }
 const sfx = {
@@ -100,6 +100,7 @@ function showLv() { if (!lvUp.length || !$('veil').hidden) return; const u = lvU
 let onClose = null;
 function sheet(t, body, cls = '', cb = null, x = true) { const e = $('sheet'); e.className = cls; e.innerHTML = `<div class="awn"></div>${x && cls !== 's' ? '<button class="x" data-a="zu" aria-label="Schliessen">×</button>' : ''}<h2 id="sh2">${t}</h2><div class="in">${body}</div>`; $('veil').hidden = false; onClose = cb; e.querySelector('.btn')?.focus({ preventScroll: true }); }
 function closeSheet() { if ($('veil').hidden) return; $('veil').hidden = true; const c = onClose; onClose = null; c && c(); }
+function closeSheet0() { onClose = null; closeSheet(); }
 let banT = 0;
 function banPos() { const o = scene === 'show', b = $('banner'); b.className = o ? 'oben' : ''; b.style.top = o ? $('hud').getBoundingClientRect().height + 8 + 'px' : ''; }
 function banner(t, sup) { banPos(); $('banner').innerHTML = (sup ? `<span>${esc(sup)}</span>` : '') + `<p>${esc(t)}</p>`; banT = 2.6; }

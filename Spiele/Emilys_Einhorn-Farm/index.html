@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emilys Einhorn-Farm</title>
-<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen und in der Zaubershow acht Magien zu 28 Ereignissen mischen. Kinderspiel mit Bildknöpfen und Vorlesestimme.">
+<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen, in der Zaubershow acht Magien zu 28 Ereignissen mischen und erzählte Märchen anschauen. Kinderspiel mit Bildknöpfen und Erzählstimme.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Grandstander;font-weight:500;font-display:swap;src:url(fonts/grandstander-latin-500-normal.woff2) format('woff2')}
@@ -86,6 +86,10 @@ button{cursor:pointer;touch-action:manipulation}
 .tab{border:0;background:#fff;border-radius:99px;height:56px;padding:4px 16px 2px 7px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px}
 .tab img{width:42px;height:42px;margin-top:-2px}.tab.on{background:var(--berry);color:#fff}
 @media(max-width:560px){.tab span{display:none}.tab{padding:4px 13px;height:56px}}
+.cap{background:var(--paper);border-radius:24px;padding:13px 22px 10px;max-width:760px;font-size:clamp(17px,2.4vw,21px);line-height:1.3;text-align:center;text-wrap:pretty}
+.st{align-items:center}.st .big{width:clamp(58px,15vw,72px);padding:0 0 5px}.st .big .d{padding:14%}.dots{display:flex;gap:6px;background:rgba(255,255,255,.9);border-radius:99px;padding:9px 12px}.dots i{width:11px;height:11px;border-radius:50%;background:#e3cbd6}.dots i.on{background:var(--berry)}
+@media(max-width:460px){.dots{gap:4px;padding:7px 9px}.dots i{width:8px;height:8px}}
+@media(max-height:480px){.cap{font-size:15.5px;padding:8px 16px 6px}.st .big{width:52px}}
 #bot .zs .big{flex-basis:92px}.zs.v .l{display:none}.zs.v .big{padding-bottom:4px}.zs.v .big .cd{inset:0}
 @media(max-width:560px){.zs .l{display:none}.zs .big{padding-bottom:4px}}
 @media(max-height:480px){.big{width:62px}.big.wand{width:72px}.it{width:66px}.it img{width:40px;height:40px}.tab{height:46px}.tab img{width:34px;height:34px}#bot{gap:4px}}
@@ -128,7 +132,7 @@ button{cursor:pointer;touch-action:manipulation}
 .stars img{width:clamp(56px,16vw,84px)}.stars img.off{filter:grayscale(1) opacity(.3)}
 .opt{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}.opt button{width:52px;height:52px;border-radius:50%;border:5px solid #fff;padding:0;overflow:hidden}.opt button.on{border-color:var(--ink)}.opt button img{width:100%}
 .name{border:3px solid #f0cbd8;background:#fff;border-radius:18px;height:52px;padding:4px 14px 0;font-weight:800;font-size:22px;text-align:center;width:200px;-webkit-user-select:text;user-select:text}
-.sml{font-size:15px;color:#6d4c72}
+.sml{font-size:15px;color:#6d4c72}.sml a{color:var(--berry)}
 h3{margin:4px 0 6px;font-size:18px;font-weight:800}
 </style>
 <div id="banner" aria-live="polite"></div>
@@ -137,11 +141,12 @@ h3{margin:4px 0 6px;font-size:18px;font-weight:800}
   <div class="g"><button class="btn main" id="go1"><img data-ic="stab" alt="">Spielen mit Vorlesen</button><button class="btn pale" id="go0">Ohne Stimme</button></div>
 </main>
 <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh2"></section></div>
-<script src="js/zeichnen.js?v=d5eb962f"></script>
+<script src="js/zeichnen.js?v=c3677e88"></script>
 <script src="js/zauber.js?v=4ec04839"></script>
-<script src="js/kern.js?v=016c0ca5"></script>
-<script src="js/farm.js?v=69a1bfea"></script>
-<script src="js/welt.js?v=8f5e89aa"></script>
-<script src="js/start.js?v=7d0eb665"></script>
+<script src="js/kern.js?v=a83bb006"></script>
+<script src="js/farm.js?v=d26ee241"></script>
+<script src="js/welt.js?v=103703f2"></script>
+<script src="js/maerchen.js?v=9056436e"></script>
+<script src="js/start.js?v=9fd4d7d0"></script>
 </body>
 </html>

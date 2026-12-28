@@ -20,6 +20,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; audio(); const d = b.dataset;
   if (b.id === 'go1' || b.id === 'go0') return start(b.id === 'go1'); if (b.id === 'bBook') { sfx.tap(); say('Emilys Zauberbuch'); return book(); } if (b.id === 'bSet') { sfx.tap(); return setSheet(); }
   if (d.f && e.detail === 0 && !C.food && !C.eat) { const M = SC.care.mouth(); C.food = { k: d.f, x: VW / 2, y: VH - BOT, fly: 1 }; return; }
+  if (d.tale) { sfx.tap(); closeSheet0(); return go('story', d.tale); }
   if (d.go) { sfx.tap(); if (d.go === scene) { const q = NAV.find(q => q[0] === scene); return q && say({ farm: 'Einhorn-Farm', park: 'Wunderpark' }[q[0]] || q[1]); } go(d.go); return; } if (d.tab) { sfx.tap(); setTab(d.tab); hud(); layout(); makeBg(); SC.care.ready(); return; }
   if (d.t) { sfx.tap(); C.tool = d.t; if (C.tab === 'spiel') { C.bubs = []; C.ball = d.t === 'ball' ? { st: 'rest', x: C.x + Math.min(VW * .36, 330), y: C.y - 26, r: 0 } : null; C.dir = 1; if (d.t === 'blasen') say('Tippe auf die Seifenblasen!'); } return hud(); }
   if (d.acc !== undefined) { C.u.acc = d.acc; C.hop = 1; sfx.happy(); star4(C.x, C.y - 190 * C.sc); save(); return hud(); } if (d.mane) { C.u.mane = MANES[d.mane]; resetPal(C.u); C.hop = 1; sfx.magic('r'); sprinkle('r', C.x, C.y - 150 * C.sc, 20, .7); save(); return hud(); }
@@ -27,7 +28,7 @@ document.addEventListener('click', e => {
   if (d.team) { const u = S.uni.find(u => u.id === +d.team), i = Z.team.indexOf(u); if (i >= 0) Z.team.splice(i, 1); else { if (Z.team.length >= maxTeam()) { const o = Z.team.shift(), ob = document.querySelector(`[data-team="${o.id}"]`); ob?.classList.remove('on'); ob?.setAttribute('aria-pressed', 'false'); } Z.team.push(u); say(`${u.name}, ${MAG[u.m].n}`); } sfx.tap(); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); document.querySelector('[data-a=vorhang]').disabled = !Z.team.length; return; }
   if (d.look) { S.look[d.look] = +d.i; sfx.tap(); save(); hud(); return lookSheet(); } if (d.tog) { S[d.tog] = S[d.tog] ? 0 : 1; vol(); if (d.tog === 'voice') S.voice ? say('Ich lese dir jetzt vor.') : (TT?.stop?.(), window.speechSynthesis?.cancel()); sfx.tap(); save(); return setSheet(); }
   switch (d.a) {
-    case 'zu': sfx.tap(); closeSheet(); break; case 'quest': claimQ(); break; case 'rang': say(rang()); break; case 'finale': finale(); break; case 'vorhang': startShow(); break; case 'garderobe': lookSheet(); break;
+    case 'zu': sfx.tap(); closeSheet(); break; case 'tales': tales(); break; case 'sPlay': sfx.tap(); SC.story.toggle(); break; case 'sNext': SC.story.jump(1); break; case 'sPrev': SC.story.jump(-1); break; case 'sEnd': sfx.tap(); if (SY.k === 'intro') S.seen.intro = 1; go('farm'); break; case 'quest': claimQ(); break; case 'rang': say(rang()); break; case 'finale': finale(); break; case 'vorhang': startShow(); break; case 'garderobe': lookSheet(); break;
     case 'nochshow': onClose = null; closeSheet(); SC.show.enter(); hud(); layout(); makeBg(); SC.show.ready(); break; case 'heim': nameIt(); onClose = null; closeSheet(); go('farm'); break; case 'nochmal': nameIt(); closeSheet(); break;
     case 'wuerfel': { const f = NAMES.filter(n => !S.uni.some(u => u.name === n)); $('uname').value = pick(f.length ? f : NAMES); nameIt(); say(F.cu.name); break; }
     case 'lecker': if (F.cd <= 0 && F.w && F.w.st !== 'da' && !F.treat) { F.cd = 7; const w = F.w, side = w.x > VW / 2 ? -1 : 1; F.treat = { x: clamp(w.x + side * 170, 100, VW - 100), y: clamp(w.y + 20, gW() + 130, VH - BOT - 40), t: 0 }; sfx.pop(); hud(); } else sfx.no(); break;
@@ -47,16 +48,16 @@ function frame(ms) {
 function tickFrame(dt) {
   now += dt; const Sc = SC[scene]; Sc.step(dt); stepP(dt); if (Sc.pan && !ptr.down) { cam.x = clamp(cam.x + cam.vx * dt, 0, WW - VW); cam.vx *= Math.exp(-dt * 4); }
   if (banT > 0 && (banT -= dt) <= 0) $('banner').innerHTML = '';
-  const S2 = SC[scene], z = s * dpr, g = G, cx = S2.pan ? cam.x : 0; g.setTransform(1, 0, 0, 1, 0, 0); const q = z * bgQ; g.drawImage(bgC, cx * q, 0, VW * q, VH * q, 0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, -cx * z, 0); S2.draw(g); for (const f of fxs) f.draw(g); for (const p of parts) drawP(g, p);
+  const S2 = SC[scene], z = s * dpr, g = G, cx = S2.pan ? cam.x : 0; g.setTransform(1, 0, 0, 1, 0, 0); const q = z * bgQ; g.drawImage(bgC, cx * q, 0, VW * q, VH * q, 0, 0, cv.width, cv.height); g.setTransform(z, 0, 0, z, -cx * z, 0); S2.draw(g); for (const f of fxs) f.draw(g); for (const p of parts) drawP(g, p); S2.over?.(g);
   tk += dt; if (tk > 1 && started) { tk = 0; S.uni.forEach(u => decay(u, 1 / 60, 12)); if (scene === 'care') { C.u.cln = 100 - C.sp.reduce((a, b) => a + b, 0) * 12.5; } checkQ(); if ($('veil').hidden) { showLv(); hud(); } if ((now | 0) % 10 === 0) save(); }
 }
-function start(v) { S.voice = v ? 1 : 0; started = true; $('title').hidden = true; audio(); vol(); sfx.up(); go('farm'); }
+function start(v) { S.voice = v ? 1 : 0; started = true; $('title').hidden = true; audio(); vol(); preload(); if (!S.seen.intro) return go('story', 'intro'); sfx.up(); go('farm'); }
 addEventListener('resize', () => { resize(); SC[scene].ready?.(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && started) { save(); pushDb(true); } else last = performance.now(); });
 document.querySelectorAll('[data-ic]').forEach(i => i.src = icon(i.dataset.ic));
 function boot(d) {
   const l = loadLocal(); if (d && d.S) { adopt(d.S); } else if (l) adopt(l); else S = newState();
   bootTs = S.ts || 0;
-  resize(); requestAnimationFrame(frame); if (d && d.on) start(d.S.voice); cloud0(); window.claude?.use?.('tts').then(t => { TT = t; }).catch(() => { });
+  resize(); requestAnimationFrame(frame); if (d && d.on) { S.seen.intro = 1; start(d.S.voice); } cloud0(); window.claude?.use?.('tts').then(t => { TT = t; }).catch(() => { });
   document.fonts?.ready.then(() => { layout(); });
 }
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, on: started })); if (hot?.ready) hot.ready(boot); else boot(hot?.data);
