@@ -40,7 +40,7 @@ const sfx = {
   crowd() { for (let i = 0; i < 22; i++) noise(.05, { hz: 1400 + rnd(1500), v: .16, at: rnd(1.4) }); [0, .05, .1].forEach((d, i) => tone(330 + i * 60, .7, { at: d, to: 520 + i * 60, v: .05, w: 'sawtooth' })); }, bau() { [0, .16, .32].forEach(d => { noise(.06, { hz: 700, v: .5, at: d }); tone(180, .08, { at: d, v: .3, w: 'triangle' }); }); }
 };
 const CH = [[262, 330, 392], [220, 262, 330], [175, 262, 349], [196, 294, 392]]; let ms = 0, mn = 0;
-function music() { if (!AC || !S.mus || document.hidden || AC.state !== 'running') return; const step = scene === 'wald' ? 2 : 1; mn++; if (mn % step) return; const c = CH[(ms >> 3) % 4], i = ms % 8, hi = [0, 1, 2, 1, 2, 0, 1, 2][i]; if (i === 0) tone(c[0] / 2, 1.6, { mus: 1, v: .4, w: 'triangle' }); tone(c[hi] * (i > 3 ? 4 : 2), .7, { mus: 1, v: scene === 'show' ? .34 : .26 }); if (scene === 'show' && i % 2 === 0) tone(c[2], .25, { mus: 1, v: .22, w: 'triangle' }); ms++; }
+function music() { track(); if (trk.n) return; if (!AC || !S.mus || document.hidden || AC.state !== 'running') return; const step = scene === 'wald' ? 2 : 1; mn++; if (mn % step) return; const c = CH[(ms >> 3) % 4], i = ms % 8, hi = [0, 1, 2, 1, 2, 0, 1, 2][i]; if (i === 0) tone(c[0] / 2, 1.6, { mus: 1, v: .4, w: 'triangle' }); tone(c[hi] * (i > 3 ? 4 : 2), .7, { mus: 1, v: scene === 'show' ? .34 : .26 }); if (scene === 'show' && i % 2 === 0) tone(c[2], .25, { mus: 1, v: .22, w: 'triangle' }); ms++; }
 let TT = null, ttBad = 0, sayN = 0;
 async function say(t) {
   if (!S || !S.voice || !started) return; const n = ++sayN;
