@@ -83,7 +83,7 @@ function uniPal(u) {
   if (u._p) return u._p; const M = MAG[u.m]; let coat = M.coat, mane = u.mane || M.mane, horn = ['#ffe58a', '#f3a712'];
   if (u.rar === 1) { coat = mix(M.mane[1], '#ffffff', .5); horn = ['#ffffff', M.mane[1]]; }
   if (u.rar === 2) { coat = mix(M.mane[0], '#34224f', .38); mane = u.mane || [mix(M.mane[1], '#ffffff', .55), '#ffe58a', mix(M.mane[2], '#ffffff', .4)]; horn = ['#fff6cf', '#ffc31f']; }
-  const p = { coat, sh: mix(coat, INK, u.rar === 2 ? .3 : .16), hi: mix(coat, '#ffffff', .55), muz: mix(coat, '#ff9db8', u.rar === 2 ? .35 : .22), mane, horn, hoof: u.lv >= 8 ? '#ffc93c' : mix(mane[0], '#ffffff', .12) };
+  const p = { coat, sh: mix(coat, INK, u.rar === 2 ? .3 : .16), hi: mix(coat, '#ffffff', .55), muz: u.rar === 2 ? mix(coat, '#ff9db8', .35) : mix(mix(coat, '#ffffff', .55), '#ffb3c8', .5), mane, horn, hoof: u.lv >= 8 ? '#ffc93c' : mix(mane[0], '#ffffff', .12) };
   Object.defineProperty(u, '_p', { value: p, configurable: true, enumerable: false }); return p;
 }
 function resetPal(u) { delete u._p; }
@@ -199,8 +199,8 @@ function drawEmily(g, look, x, y, sc, o = {}) {
   g.restore();
   // Arm rechts mit Zauberstab
   const ra = lerp(.75, 2.75, arm) + sin(t * 3) * .05 * (1 + arm), rx = 20 + sin(ra) * 32, ry = -76 + cos(ra) * 32; const wa = lerp(1.9, 2.9, arm), wx = rx + sin(wa) * 38, wy = ry + cos(wa) * 38;
-  line(g, INK, 9, rx, ry, wx, wy); line(g, '#fffaf0', 4.5, rx, ry, wx, wy); line(g, INK, 20, 20, -76, rx, ry); line(g, C, 13, 20, -76, rx, ry); ci(g, rx, ry, 9.5, INK); ci(g, rx, ry, 7, K);
-  const pul = 13 + 2.5 * sin(t * 5) + arm * 5; ci(g, wx, wy, pul * 2.2); g.fillStyle = rad(g, wx, wy, pul * 2.2, 'rgba(255,240,150,.9)', 'rgba(255,240,150,0)'); g.fill(); star(g, wx, wy, pul + 2.5, INK, t); star(g, wx, wy, pul - 1, '#ffd23f', t);
+  if (!o.ohneStab) { line(g, INK, 9, rx, ry, wx, wy); line(g, '#fffaf0', 4.5, rx, ry, wx, wy); } line(g, INK, 20, 20, -76, rx, ry); line(g, C, 13, 20, -76, rx, ry); ci(g, rx, ry, 9.5, INK); ci(g, rx, ry, 7, K);
+  const pul = o.ohneStab ? 0 : 13 + 2.5 * sin(t * 5) + arm * 5; if (pul) { ci(g, wx, wy, pul * 2.2); g.fillStyle = rad(g, wx, wy, pul * 2.2, 'rgba(255,240,150,.9)', 'rgba(255,240,150,0)'); g.fill(); star(g, wx, wy, pul + 2.5, INK, t); star(g, wx, wy, pul - 1, '#ffd23f', t); }
   g.restore(); return { x: x + wx * sc, y: y + (wy - bob) * sc };
 }
 

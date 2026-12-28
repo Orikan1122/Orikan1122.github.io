@@ -41,11 +41,18 @@ const sfx = {
 };
 const CH = [[262, 330, 392], [220, 262, 330], [175, 262, 349], [196, 294, 392]]; let ms = 0, mn = 0;
 function music() { track(); if (trk.n) return; if (!AC || !S.mus || document.hidden || AC.state !== 'running') return; const step = scene === 'wald' ? 2 : 1; mn++; if (mn % step) return; const c = CH[(ms >> 3) % 4], i = ms % 8, hi = [0, 1, 2, 1, 2, 0, 1, 2][i]; if (i === 0) tone(c[0] / 2, 1.6, { mus: 1, v: .4, w: 'triangle' }); tone(c[hi] * (i > 3 ? 4 : 2), .7, { mus: 1, v: scene === 'show' ? .34 : .26 }); if (scene === 'show' && i % 2 === 0) tone(c[2], .25, { mus: 1, v: .22, w: 'triangle' }); ms++; }
-let TT = null, ttBad = 0, sayN = 0;
-async function say(t) {
-  if (!S || !S.voice || !started) return; const n = ++sayN;
-  if (TT && ttBad < 3) { try { await TT.speak(t, { language: 'de', rate: .95 }); ttBad = 0; return; } catch (e) { if (n !== sayN) return; ttBad += e?.code === 'not_granted' ? 3 : 1; } }
-  try { const y = window.speechSynthesis; if (!y) return; y.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-DE'; const v = y.getVoices().filter(v => /^de/i.test(v.lang)); if (v.length) u.voice = v.find(q => /natural|premium|enhanced|google|anna|petra/i.test(q.name)) || v[0]; u.rate = .95; u.pitch = 1.1; y.speak(u); } catch (e) { }
+let sayN = 0, voEnd = 0, voSrc = [], vg = null, sprichtGeraet = 0;
+const sprech = () => AC && AC.currentTime < voEnd || now < sprichtGeraet;
+function still() { sayN++; voSrc.forEach(q => { try { q.stop(); } catch (e) { } }); voSrc = []; voEnd = 0; sprichtGeraet = 0; try { window.speechSynthesis?.cancel(); } catch (e) { } }
+/* sagt einen Satz (oder mehrere) mit Emilys Aufnahmen; nach: wartet, bis der laufende Satz fertig ist */
+async function say(t, nach) {
+  if (!S || !S.voice || !started || !t) return; const L = [].concat(t); const V = L.map(x => VO[x]); if (!nach) still(); const n = ++sayN;
+  if (AC && V.every(Boolean)) {
+    await Promise.all([...new Set(V.map(v => v[0]))].map(loadBuf)); if (n !== sayN || !S.voice) return; if (V.some(v => !bufs.get(v[0])?.b)) return;
+    if (!vg) { vg = AC.createGain(); vg.gain.value = 1; vg.connect(AC.destination); } let at = Math.max(AC.currentTime + .03, nach ? voEnd + .12 : 0); voSrc = voSrc.filter(q => q.bis > AC.currentTime);
+    for (const v of V) { const q = AC.createBufferSource(); q.buffer = bufs.get(v[0]).b; q.connect(vg); q.start(at, v[1], v[2]); q.bis = at + v[2]; voSrc.push(q); at += v[2] + .08; } voEnd = at - .08; return;
+  }
+  try { const y = window.speechSynthesis; if (!y) return; const u = new SpeechSynthesisUtterance(L.join(' ')); u.lang = 'de-DE'; const v = y.getVoices().filter(v => /^de/i.test(v.lang)); if (v.length) u.voice = v.find(q => /natural|premium|enhanced|google|anna|petra/i.test(q.name)) || v[0]; u.rate = .95; u.pitch = 1.1; sprichtGeraet = now + L.join(' ').length * .075; y.speak(u); } catch (e) { }
 }
 
 /* ---------- Bilder für Knöpfe ---------- */
@@ -68,33 +75,32 @@ const Q = [
   ['Gib einem Einhorn etwas zu essen!', 'farm', 'apfel', () => S.cnt.feed, 1, 15], ['Ein Einhorn ist schmutzig. Wasche es!', 'farm', 'schwamm', () => S.cnt.wash, 1, 15], ['Spiel Ball mit einem Einhorn!', 'farm', 'ball', () => S.cnt.play, 3, 15],
   ['Zeig deine erste Zaubershow!', 'show', 'show', () => S.shows, 1, 20], ['Baue etwas Schönes im Wunderpark!', 'park', 'park', nP, 1, 20], ['Fang ein neues Einhorn im Zauberwald!', 'wald', 'lasso', () => S.cnt.caught, 1, 25],
   ['Mische in der Show einen neuen Zauber!', 'show', 'stab', nC, 2, 25], ['Fang noch zwei Einhörner!', 'wald', 'lasso', () => S.cnt.caught, 3, 40], ['Mische drei Zauber auf einmal!', 'show', 'stab', () => S.cnt.triple, 1, 40], ['Baue drei Sachen im Wunderpark!', 'park', 'park', nP, 3, 40],
-  ['Mach ein Einhorn so glücklich, dass es Stufe 3 schafft!', 'farm', 'apfel', mL, 3, 50], ['Erfülle drei Wünsche vom Publikum!', 'show', 'show', () => S.cnt.wish, 3, 60], ['Entdecke sechs Zauber-Mischungen!', 'show', 'stab', nC, 6, 70], ['Baue fünf Sachen im Wunderpark!', 'park', 'park', nP, 5, 80],
-  ['Fang sechs Einhörner ein!', 'wald', 'lasso', () => S.cnt.caught, 6, 90], ['Bei Stufe 5 wachsen Flügel. Schaffst du das?', 'farm', 'beere', mL, 5, 120], ['Entdecke zwölf Zauber-Mischungen!', 'show', 'stab', nC, 12, 150], ['Zeig acht Zaubershows!', 'show', 'show', () => S.shows, 8, 150],
-  ['Finde ein Glitzer-Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar).length, 1, 180], ['Entdecke achtzehn Zauber-Mischungen!', 'show', 'stab', nC, 18, 250], ['Baue neun Sachen im Wunderpark!', 'park', 'park', nP, 9, 300], ['Bringe ein Einhorn auf Stufe 8!', 'farm', 'watte', mL, 8, 350],
-  ['Entdecke alle 28 Zauber-Mischungen!', 'show', 'buch', nC, 28, 600], ['Baue das Einhorn-Schloss!', 'park', 'park', () => S.park.some(p => p && p.k === 'schloss') ? 1 : 0, 1, 600], ['Finde ein legendäres Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar === 2).length, 1, 800]
+  ['Füttere ein Einhorn, bis es Stufe drei schafft!', 'farm', 'apfel', mL, 3, 50], ['Erfülle drei Wünsche vom Publikum!', 'show', 'show', () => S.cnt.wish, 3, 60], ['Entdecke sechs Zauber-Mischungen!', 'show', 'stab', nC, 6, 70], ['Baue fünf Sachen im Wunderpark!', 'park', 'park', nP, 5, 80],
+  ['Fang sechs Einhörner ein!', 'wald', 'lasso', () => S.cnt.caught, 6, 90], ['Bei Stufe fünf wachsen Flügel. Schaffst du das?', 'farm', 'beere', mL, 5, 120], ['Entdecke zwölf Zauber-Mischungen!', 'show', 'stab', nC, 12, 150], ['Zeig acht Zaubershows!', 'show', 'show', () => S.shows, 8, 150],
+  ['Finde ein Glitzer-Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar).length, 1, 180], ['Entdecke achtzehn Zauber-Mischungen!', 'show', 'stab', nC, 18, 250], ['Baue neun Sachen im Wunderpark!', 'park', 'park', nP, 9, 300], ['Bringe ein Einhorn auf Stufe acht!', 'farm', 'watte', mL, 8, 350],
+  ['Entdecke alle Zauber-Mischungen!', 'show', 'buch', nC, 28, 600], ['Baue das Einhorn-Schloss!', 'park', 'park', () => S.park.some(p => p && p.k === 'schloss') ? 1 : 0, 1, 600], ['Finde ein legendäres Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar === 2).length, 1, 800]
 ];
 const quest = () => Q[S.quest];
 const questImg = q => FOOD[q[2]] ? foodI(q[2]) : icon(q[2]);
 let qWas = false;
 function questHtml() {
-  const q = quest(); if (!q) return `<button class="quest" data-a="rang">${img(emI())}<span>${rang()}</span></button>`;
-  const n = Math.min(q[3](), q[4]), d = n >= q[4];
-  return `<button class="quest ${d ? 'done' : ''}" id="qb" data-a="quest">${img(emI())}<span>${d ? 'Geschafft! Tippe hier.' : esc(q[0]) + (q[4] > 1 ? ` ${n}/${q[4]}` : '')}</span><span class="pr">${img(icon('taler'))}${q[5]}</span></button>`;
+  const g = gHtml(); if (g) return g; const q = quest(); if (!q) return sagHtml({ tx: rang() + '!', act: 'rang' });
+  const n = Math.min(q[3](), q[4]), d = n >= q[4]; return sagHtml({ tx: d ? 'Geschafft! Hol dir deine Sterntaler.' : q[0], pips: q[4] > 1 && !d ? [n, q[4]] : null, lohn: q[5], done: d, id: 'qb', act: 'quest' });
 }
 function rang() { const s = nC() + S.shows + nP() * 2; return ['Emily, Chefin und Wunderkünstlerin', 'Emily, funkelnde Wunderkünstlerin', 'Emily, berühmte Wunderkünstlerin', 'Emily, Königin der Wunder'][s < 15 ? 0 : s < 40 ? 1 : s < 75 ? 2 : 3]; }
-function checkQ() { const q = quest(), d = !!q && q[3]() >= q[4]; if (d && !qWas) { sfx.happy(); if (scene !== 'show' && scene !== 'wald') say('Geschafft! Hol dir deine Sterntaler.'); } qWas = d; }
-function claimQ() { const q = quest(); if (!q) return; if (q[3]() < q[4]) { say(q[0]); sfx.tap(); if (scene !== q[1]) go(q[1]); return; } S.quest++; qWas = false; coins(q[5]); confetti(cam.x + VW / 2, TOP + 40, 40, 160); sfx.up(); if (scene === 'care' && S.quest < 3) { setTab(['futter', 'pflege', 'spiel'][S.quest]); hud(); SC.care.ready(); } save(); hud(); const n = quest(); if (n) setTimeout(() => say(n[0]), 500); }
+function checkQ() { const q = quest(), d = !!q && q[3]() >= q[4]; if (d && Gd.on && Gd.tut) { S.quest++; coins(q[5]); return; } if (d && !qWas) { sfx.happy(); if (scene !== 'show' && scene !== 'wald') say('Geschafft! Hol dir deine Sterntaler.', 1); } qWas = d; }
+function claimQ() { const q = quest(); if (!q) return; if (q[3]() < q[4]) { sfx.tap(); mini(); hud(); return; } S.quest++; qWas = false; coins(q[5]); confetti(cam.x + VW / 2, TOP + 40, 40, 160); sfx.up(); save(); hud(); const n = quest(); if (n) setTimeout(() => { if (!Gd.on && VO[n[0]]) say(n[0]); }, 500); }
 let shownC = -1;
 function coins(n) { S.coins += n; if (n > 0) sfx.coin(); hudC(); }
 function hudC() { if (shownC !== S.coins) { shownC = S.coins; $('cv').textContent = S.coins; const c = $('coin'); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }
-function pay(n) { if (S.coins < n) { sfx.no(); say('Dafür brauchst du mehr Sterntaler. Eine Zaubershow bringt viele!'); toast('Mehr Sterntaler gibt es in der Zaubershow!'); return false; } S.coins -= n; hudC(); return true; }
+function pay(n) { if (S.coins < n) { sfx.no(); say('Dafür brauchst du mehr Sterntaler.'); toast('Mehr Sterntaler gibt es in der Zaubershow!'); return false; } S.coins -= n; hudC(); return true; }
 
 /* ---------- Freundschaft ---------- */
 const need = l => 22 + (l - 1) * 20;
 function xp(u, n) { if (u.lv >= 10) return; u.xp += n; if (u.xp >= need(u.lv)) { u.xp -= need(u.lv); u.lv++; resetPal(u); lvUp.push(u); } }
 const lvUp = [];
 const LVT = { 2: 'Der Zauber wird stärker!', 3: 'Das Horn funkelt jetzt!', 4: 'Der Zauber wird noch stärker!', 5: 'Es sind Flügel gewachsen!', 6: 'Der Zauber ist riesig!', 7: 'Der Zauber wird noch grösser!', 8: 'Die Hufe sind jetzt aus Gold!', 9: 'Fast ein Meister-Einhorn!', 10: 'Ein Meister-Einhorn!' };
-function showLv() { if (!lvUp.length || !$('veil').hidden) return; const u = lvUp.shift(); sfx.up(); say(`${u.name} ist jetzt Stufe ${u.lv}. ${LVT[u.lv] || ''}`); sheet(`${esc(u.name)} ist Stufe ${u.lv}!`, `<div class="mitte"><img class="por" src="${uniI(u)}" alt=""><p>${LVT[u.lv] || ''}</p><button class="btn" data-a="zu">Juhu!</button></div>`, 's'); confetti(cam.x + VW / 2, VH * .4, 50, 200); save(); }
+function showLv() { if (!lvUp.length || !$('veil').hidden) return; const u = lvUp.shift(); sfx.up(); say(u.lv === 5 ? 'Es sind Flügel gewachsen!' : 'Juhu, eine neue Stufe!'); sheet(`${esc(u.name)} ist Stufe ${u.lv}!`, `<div class="mitte"><img class="por" src="${uniI(u)}" alt=""><p>${LVT[u.lv] || ''}</p><button class="btn" data-a="zu">Juhu!</button></div>`, 's'); confetti(cam.x + VW / 2, VH * .4, 50, 200); save(); }
 
 /* ---------- Fenster ---------- */
 let onClose = null;

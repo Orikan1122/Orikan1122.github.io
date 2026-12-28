@@ -6,7 +6,7 @@ function loadBuf(n) { if (!AC) return Promise.resolve(null); if (!bufs.has(n)) {
 const LOOP = {"musik_farm": [27.198, 54.6266], "musik_show": [10.148, 58.148], "musik_park": [3.388, 45.388], "musik_wald": [8.5717, 44.7949]}; // Schleife ab … bis … Sekunden
 const TRK = { farm: 'musik_farm', care: 'musik_farm', park: 'musik_park', wald: 'musik_wald', show: 'musik_show', story: 'musik_wald' }, trk = { n: '', s: null, g: null };
 function track() {
-  if (!AC || !S || !started) return; const n = S.mus ? TRK[scene] || '' : '', v = scene === 'story' ? .07 : scene === 'show' ? .26 : .2;
+  if (!AC || !S || !started) return; const n = S.mus ? TRK[scene] || '' : '', v = (scene === 'story' ? .07 : scene === 'show' ? .24 : .19) * (sprech() ? .4 : 1);
   if (n === trk.n) { trk.g?.gain.setTargetAtTime(v, AC.currentTime, .4); return; } const e = n && bufs.get(n); if (n && !(e && e.b)) { loadBuf(n); if (!trk.n) return; }
   if (trk.s) { const o = trk.s; trk.g.gain.setTargetAtTime(0, AC.currentTime, .35); setTimeout(() => { try { o.stop(); } catch (x) { } }, 2200); } trk.n = ''; trk.s = trk.g = null; if (!n || !e || !e.b) return;
   const q = AC.createBufferSource(), a = AC.createGain(); q.buffer = e.b; q.loop = true; if (LOOP[n]) [q.loopStart, q.loopEnd] = LOOP[n]; a.gain.value = 0; q.connect(a); a.connect(AC.destination); q.start(); a.gain.setTargetAtTime(v, AC.currentTime + .1, .6); Object.assign(trk, { n, s: q, g: a });
@@ -14,7 +14,7 @@ function track() {
 const lastS = {};
 /* spielt eine Aufnahme; gibt false zurück, wenn sie noch nicht da ist (dann klingt der gerechnete Ton) */
 function sample(n, v = .8, gap = 0) { if (!AC || !S.snd) return true; const e = bufs.get(n); if (!e || !e.b) { loadBuf(n); return false; } const t = AC.currentTime; if (gap && t - (lastS[n] || -99) < gap) return true; lastS[n] = t; const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = e.b; a.gain.value = v * 2; s.connect(a); a.connect(sg); s.start(); return true; }
-function preload() { ['wiehern', 'fressen', 'zauber', 'jubel', 'waschen', 'lasso', 'feuerwerk', 'wal', 'maerchenbuch'].forEach((n, i) => setTimeout(() => loadBuf(n), 400 + i * 160)); setTimeout(() => loadBuf('musik_farm'), 300); }
+function preload() { ['wiehern', 'fressen', 'zauber', 'jubel', 'waschen', 'lasso', 'feuerwerk', 'wal', 'maerchenbuch'].forEach((n, i) => setTimeout(() => loadBuf(n), 400 + i * 160)); loadBuf('emily1'); setTimeout(() => loadBuf('musik_farm'), 700); setTimeout(() => loadBuf('emily2'), 2500); }
 { const o = { ...sfx };
   sfx.neigh = () => { sample('wiehern', .75, 1.2) || o.neigh(); }; sfx.bite = () => { sample('fressen', .9) || o.bite(); }; sfx.scrub = () => { sample('waschen', .55, 1.5) || o.scrub(); };
   sfx.crowd = () => { sample('jubel', .6, 1.6) || o.crowd(); }; sfx.magic = m => { o.magic(m); sample('zauber', .32, .5); };
@@ -117,7 +117,7 @@ function narr(off) { if (SY.src) { try { SY.src.onended = null; SY.src.stop(); }
 function tales() { sfx.tap(); sample('maerchenbuch', .4); say('Welches Märchen möchtest du hören?'); sheet('Emilys Märchenecke', `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${['regenbogen', 'eisdrache', 'zaubershow', 'intro'].map(k => `<button class="tile" data-tale="${k}">${img(taleI(k))}${TALES[k].n}</button>`).join('')}</div>`); }
 SC.story = {
   bg(g, w, h) { SY.p = pagesOf(SY.k)?.[SY.i] || null; (SY.i < 0 ? BG.buch : BG[SY.p.bg])(g, w, h); },
-  enter(k) { narr(); window.speechSynthesis?.cancel(); TT?.stop?.(); Object.assign(SY, { k, i: -1, pos: -PRE, play: true, t: 0, turn: 0, wait: 0, end: 0, fx: -1 }); if (!mute()) loadBuf(TALES[k].f); setTimeout(() => { if (scene === 'story' && SY.k === k) sample('maerchenbuch', .8) || sfx.up(); }, 120); if (mg) mg.gain.value = S.mus ? .045 : 0; },
+  enter(k) { narr(); still(); Object.assign(SY, { k, i: -1, pos: -PRE, play: true, t: 0, turn: 0, wait: 0, end: 0, fx: -1 }); if (!mute()) loadBuf(TALES[k].f); setTimeout(() => { if (scene === 'story' && SY.k === k) sample('maerchenbuch', .8) || sfx.up(); }, 120); if (mg) mg.gain.value = S.mus ? .045 : 0; },
   leave() { narr(); vol(); },
   mid() { return ''; },
   bot() {
@@ -131,7 +131,7 @@ SC.story = {
     let i = -1; Mx.forEach((q, j) => { if (SY.pos >= q - .32) i = j; }); if (SY.pos < -.4) i = -1; if (i !== SY.i && SY.turn === 0) { SY.ni = i; SY.turn = .001; }
     if (SY.pos > len + 1.3 && !SY.end) { SY.end = 1; this.fin(); }
   },
-  fin() { const k = SY.k; if (k === 'intro' && !S.seen.intro) { S.seen.intro = 1; return go('farm'); } const neu = !S.seen['t_' + k]; S.seen['t_' + k] = 1; if (neu) coins(20); save(); confetti(VW / 2, TOP + 60, 50, 200); sheet('Ende', `<div class="mitte"><img class="por" src="${taleI(k)}" alt=""><p><b>${TALES[k].n}</b></p>${neu ? `<div class="row"><b style="font-size:26px">+20</b>${img(icon('taler')).replace('<img', '<img width="42" height="42"')}</div>` : ''}<div class="row"><button class="btn" data-tale="${k}">Nochmal hören</button><button class="btn two" data-a="tales">Anderes Märchen</button><button class="btn pale" data-a="heim">Zur Farm</button></div></div>`, 's', () => { if (scene === 'story' && SY.end) go('farm'); }); },
+  fin() { const k = SY.k; if (k === 'intro' && !S.seen.intro) { S.seen.intro = 1; go('farm'); return tutAuto(); } const neu = !S.seen['t_' + k]; S.seen['t_' + k] = 1; if (neu) coins(20); save(); confetti(VW / 2, TOP + 60, 50, 200); sheet('Ende', `<div class="mitte"><img class="por" src="${taleI(k)}" alt=""><p><b>${TALES[k].n}</b></p>${neu ? `<div class="row"><b style="font-size:26px">+20</b>${img(icon('taler')).replace('<img', '<img width="42" height="42"')}</div>` : ''}<div class="row"><button class="btn" data-tale="${k}">Nochmal hören</button><button class="btn two" data-a="tales">Anderes Märchen</button><button class="btn pale" data-a="heim">Zur Farm</button></div></div>`, 's', () => { if (scene === 'story' && SY.end) go('farm'); }); },
   draw(g) {
     const m = st(), t = SY.t; if (SY.i < 0) { const h = VH - TOP - BOT, o = SY.k === 'intro' ? ease((SY.pos + 1.3) / 1.2) : ease((SY.pos - MARK[SY.k][0] + 1.1) / 1); buchD(g, m.cx + 20 * o, TOP + h / 2, Math.min(h / 470, VW / 400) * (.9 + .1 * back(t * 1.4)) * (1 + o * .25), clamp(o, 0, .97), TALES[SY.k].n, now); if (Math.random() < .3) P({ k: 'spark', c: pick(['#ffe58a', '#ffffff', '#ffb7d3']), x: m.cx + rnd(-200, 200) * m.k, y: TOP + h / 2 + rnd(-210, 210) * m.k, vy: rnd(-60, -10), r: rnd(5, 13), life: 1.5 }); }
     else { g.save(); const z = 1 + Math.min(.06, t * .004); g.translate(m.cx, m.gy); g.scale(z, z); g.translate(-m.cx, -m.gy); pagesOf(SY.k)[SY.i].d(g, m, t); g.restore(); }

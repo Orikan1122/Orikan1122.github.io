@@ -96,7 +96,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 === Stimme und Geräusche (ton/) ===
-Erzeugt mit ElevenLabs (elevenlabs.io), Gratis-Plan: nur nicht kommerziell, mit Nennung von ElevenLabs.
+Erzählstimme, Emilys Stimme und Geräusche erzeugt mit ElevenLabs (elevenlabs.io), Gratis-Plan: nur nicht kommerziell, mit Nennung von ElevenLabs.
 
 === Musik (ton/musik_*.mp3) ===
 Erzeugt mit Google Gemini.
