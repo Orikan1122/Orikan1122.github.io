@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Emilys Einhorn-Farm</title>
+<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen und in der Zaubershow acht Magien zu 28 Ereignissen mischen. Kinderspiel mit Bildknöpfen und Vorlesestimme.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Grandstander;font-weight:500;font-display:swap;src:url(fonts/grandstander-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Grandstander;font-weight:700;font-display:swap;src:url(fonts/grandstander-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Grandstander;font-weight:800;font-display:swap;src:url(fonts/grandstander-latin-800-normal.woff2) format('woff2')}
+:root{color-scheme:light;--ink:#4b2a4f;--paper:#fffaf2;--berry:#d92660;--sun:#ffc93c;--teal:#0b7d78;--rose:#ffe3ec}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fdcf0;color:var(--ink);font:500 17px/1.35 Grandstander,"Baloo 2",ui-rounded,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:4px solid #1b6fd1;outline-offset:2px}
+.btn{background:var(--berry);color:#fff;font-weight:800;font-size:20px;border:4px solid #fff;border-radius:999px;padding:9px 24px 7px;min-height:54px;box-shadow:0 5px 0 rgba(75,42,79,.3);display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(75,42,79,.3)}
+.btn.two{background:var(--teal)}.btn.pale{background:var(--rose);color:var(--ink)}
+.btn[disabled]{background:#cbb9c6;cursor:default}
+.btn img{width:34px;height:34px;margin:-4px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;inset:0 0 auto 0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;gap:8px 10px;align-items:flex-start;pointer-events:none;flex-wrap:wrap}
+#hud>*{pointer-events:auto}
+.coin{display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:4px 16px 2px 5px;font-size:22px;font-weight:800;height:50px;font-variant-numeric:tabular-nums}
+.coin img{width:40px;height:40px;margin-top:-2px}
+.coin.hop{animation:hop .4s}@keyframes hop{40%{transform:scale(1.16)}}
+#mid{flex:1 1 200px;display:flex;justify-content:center}
+.rt{display:flex;gap:8px}
+.rnd{width:50px;height:50px;border-radius:50%;border:0;background:#fff;padding:6px}
+.rnd img{width:100%;height:100%;display:block}
+.quest{display:flex;align-items:center;gap:10px;background:#fff;border:0;border-radius:26px;padding:5px 16px 4px 6px;min-height:50px;max-width:470px;text-align:left;font-weight:700;line-height:1.15}
+.quest>img{width:46px;height:46px;flex:none;border-radius:50%;background:var(--rose)}
+.quest .pr{margin-left:auto;display:flex;align-items:center;gap:3px;font-weight:800;color:#8a5200}.quest .pr img{width:24px;height:24px}
+.quest.done{background:var(--sun);animation:hop .8s infinite}
+.card{background:#fff;border-radius:24px;padding:8px 14px 7px;width:min(430px,100%);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center}
+.card b{font-size:19px;font-weight:800;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .lv{display:flex;gap:6px;align-items:center;justify-self:end;font-weight:700;font-size:15px;white-space:nowrap}
+.bars{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bars div{display:flex;align-items:center;gap:4px}.bars img{width:26px;height:26px;flex:none}
+.bar{flex:1;height:13px;border-radius:9px;background:#f1dfe6;overflow:hidden;display:block}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .3s}
+.wow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:26px;padding:4px 18px 4px 6px;width:min(430px,100%);height:50px}
+.wow img{width:42px;height:42px}.wow .bar{height:20px;border-radius:12px}.wow .bar i{border-radius:12px;background:linear-gradient(90deg,#ff5470,#ff9a3d,#ffdf4a,#57cf86,#42bdf5)}
+@media(max-width:700px){#mid{order:3;flex-basis:100%}#hud{justify-content:space-between}}
+@media(max-height:480px) and (min-width:600px){#mid{order:0;flex-basis:200px}}
+</style>
+<canvas id="c" role="img" aria-label="Emilys Einhorn-Farm, Spielfeld"></canvas>
+<header id="hud" hidden>
+  <div class="coin" id="coin"><img data-ic="taler" alt="Sterntaler"><span id="cv">0</span></div>
+  <div id="mid"></div>
+  <div class="rt"><button class="rnd" id="bBook" aria-label="Zauberbuch"><img data-ic="buch" alt=""></button><button class="rnd" id="bSet" aria-label="Einstellungen"><img data-ic="rad" alt=""></button></div>
+</header>
+<style>
+#bot{position:fixed;inset:auto 0 0 0;padding:0 8px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#bot>*{pointer-events:auto}
+.nav{display:flex;gap:clamp(6px,2.5vw,22px);align-items:flex-end;max-width:100%}
+.big{position:relative;border:0;background:none;padding:0 0 17px;width:clamp(68px,20vw,92px);display:block;flex:0 1 auto}
+.big .d{display:block;aspect-ratio:1;border-radius:50%;background:#fff;border:5px solid #fff;padding:7%;box-shadow:0 5px 0 rgba(75,42,79,.28);overflow:hidden}
+.big img{display:block;width:100%;height:100%;object-fit:contain}
+.big .l{position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;font-size:15px;line-height:1;padding:7px 11px 4px;border-radius:99px;white-space:nowrap}
+.big.on .d{background:var(--sun)}.big.on .l{background:var(--berry)}
+.big:active .d{transform:translateY(3px)}
+.big.hint .d{animation:puls 1s infinite}@keyframes puls{50%{box-shadow:0 0 0 12px rgba(255,201,60,.85)}}
+.big.cool .d{filter:saturate(.4) brightness(.93)}
+.big .cd{position:absolute;inset:0 0 17px;border-radius:50%;pointer-events:none}
+.big .mg{position:absolute;right:-5px;top:-5px;width:42%;background:#fff;border-radius:50%;padding:3px;height:auto;aspect-ratio:1}
+.big.wand{width:clamp(78px,23vw,108px)}.big.wand[disabled] .d{background:#e9dbe4}.big.wand[disabled] img{opacity:.45}.big.wand:not([disabled]) .d{background:var(--sun);animation:puls .7s infinite}
+.tray{display:flex;gap:8px;background:rgba(255,250,242,.95);border-radius:28px;padding:8px 10px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tray::-webkit-scrollbar{display:none}
+.it{flex:none;border:0;background:#fff;border-radius:20px;width:76px;padding:4px 4px 5px;font-weight:700;font-size:13px;line-height:1.05;touch-action:none;position:relative}
+.it img{width:54px;height:54px;display:block;margin:0 auto}
+.t-futter,.t-pflege,.t-spiel{overflow:visible}.t-futter{gap:clamp(4px,1.4vw,8px)}.t-futter .it{flex:0 1 80px;width:80px}.t-futter img{max-width:100%;object-fit:contain}.t-schmuck .it{touch-action:pan-x;width:92px}.t-schmuck .it.sw{width:52px}.t-spiel .it{width:104px}
+.it.on{background:var(--sun)}.it.fav::after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;background:var(--fav) center/contain no-repeat}
+.it .p{display:inline-flex;align-items:center;gap:2px}.it .p img{width:16px;height:16px;display:inline}
+.it[disabled]{opacity:.5}
+.it.sw{width:52px;padding:6px}.sw i{display:block;height:44px;border-radius:14px;overflow:hidden}
+.tabs{display:flex;gap:8px;max-width:100%}
+.tab{border:0;background:#fff;border-radius:99px;height:56px;padding:4px 16px 2px 7px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px}
+.tab img{width:42px;height:42px;margin-top:-2px}.tab.on{background:var(--berry);color:#fff}
+@media(max-width:560px){.tab span{display:none}.tab{padding:4px 13px;height:56px}}
+#bot .zs .big{flex-basis:92px}.zs.v .l{display:none}.zs.v .big{padding-bottom:4px}.zs.v .big .cd{inset:0}
+@media(max-width:560px){.zs .l{display:none}.zs .big{padding-bottom:4px}}
+@media(max-height:480px){.big{width:62px}.big.wand{width:72px}.it{width:66px}.it img{width:40px;height:40px}.tab{height:46px}.tab img{width:34px;height:34px}#bot{gap:4px}}
+</style>
+<footer id="bot"></footer>
+<style>
+#banner{position:fixed;left:0;right:0;top:31%;display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;padding:0 14px}
+#banner p{margin:0;font-weight:800;font-size:clamp(30px,6.4vw,56px);line-height:1.02;color:var(--berry);paint-order:stroke;-webkit-text-stroke:12px #fff;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#banner span{background:var(--sun);font-weight:800;border-radius:99px;padding:7px 18px 4px;margin-bottom:8px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+#banner.oben p{font-size:clamp(23px,min(5.2vw,6.4vh),44px);-webkit-text-stroke-width:10px}#banner.oben span{padding:5px 15px 2px;margin-bottom:4px;font-size:15px}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(26px,4vh) 18px max(26px,4vh);text-align:center}
+#title h1{margin:0;font-weight:800;font-size:clamp(46px,min(12vw,13vh),104px);line-height:.92;color:var(--berry);paint-order:stroke;-webkit-text-stroke:16px #fff;filter:drop-shadow(0 6px 0 rgba(75,42,79,.25))}
+#title h1 span{display:block;font-size:.62em;color:var(--teal)}
+#title .g{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#title .btn.main{font-size:clamp(22px,4vw,28px);min-height:70px;padding:12px 34px 9px}
+#title .btn.main img{width:44px;height:44px}
+#veil{position:fixed;inset:0;background:rgba(60,25,60,.5);display:grid;place-items:center;padding:12px;z-index:5}
+#sheet{background:var(--paper);border-radius:30px;width:min(780px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden;position:relative;animation:pop .3s cubic-bezier(.2,1.3,.4,1)}
+#sheet.s{width:min(480px,100%)}
+#sheet .awn{height:34px;flex:none;background:repeating-linear-gradient(90deg,var(--berry) 0 34px,#fff 34px 68px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 17px no-repeat,radial-gradient(circle at 17px 17px,#000 16.5px,transparent 17px) 0 0/34px 34px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 17px no-repeat,radial-gradient(circle at 17px 17px,#000 16.5px,transparent 17px) 0 0/34px 34px repeat-x}
+#sheet h2{margin:2px 64px 6px 22px;font-size:clamp(24px,5vw,34px);font-weight:800;line-height:1.05;flex:none}
+#sheet.s h2{text-align:center;margin:2px 22px 6px}
+#sheet .in{overflow-y:auto;padding:6px 20px 20px;-webkit-overflow-scrolling:touch}
+#sheet .x{position:absolute;right:12px;top:42px;width:48px;height:48px;border-radius:50%;border:0;background:var(--rose);font-weight:800;font-size:26px;line-height:1;padding:4px 0 0;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px}
+.tile{border:0;background:#fff;border-radius:22px;padding:8px 5px 10px;font-weight:700;font-size:15.5px;line-height:1.12;hyphens:auto;overflow-wrap:break-word;text-align:center;position:relative;display:block;width:100%}
+.tile>img{width:100%;max-width:130px;aspect-ratio:1;object-fit:contain;display:block;margin:0 auto 4px}
+.tile.night>img{background:#17466b;border-radius:16px}
+.tile.on{background:var(--sun)}.tile.no{background:#f4e6ec;color:#7a5a80}
+.tile .p{display:flex;gap:4px;align-items:center;justify-content:center;margin-top:3px;font-weight:800}.tile .p img{width:24px;height:24px}
+.tile .m2{display:flex;justify-content:center;align-items:center;gap:4px;aspect-ratio:1;max-width:130px;margin:0 auto 4px;font-size:26px}.tile .m2 img{width:44px;height:44px}
+.tile .mg{position:absolute;left:8px;top:8px;width:36px;height:36px}
+.seg{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.seg button{border:0;border-radius:99px;background:#fff;font-weight:800;padding:10px 18px 7px;min-height:46px}.seg .on{background:var(--teal);color:#fff}
+.mitte{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+.mitte p{margin:0;max-width:34em}
+.mitte .por{width:min(260px,60vw);max-height:34vh;object-fit:contain}
+.row{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.stars img{width:clamp(56px,16vw,84px)}.stars img.off{filter:grayscale(1) opacity(.3)}
+.opt{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px}.opt button{width:52px;height:52px;border-radius:50%;border:5px solid #fff;padding:0;overflow:hidden}.opt button.on{border-color:var(--ink)}.opt button img{width:100%}
+.name{border:3px solid #f0cbd8;background:#fff;border-radius:18px;height:52px;padding:4px 14px 0;font-weight:800;font-size:22px;text-align:center;width:200px;-webkit-user-select:text;user-select:text}
+.sml{font-size:15px;color:#6d4c72}
+h3{margin:4px 0 6px;font-size:18px;font-weight:800}
+</style>
+<div id="banner" aria-live="polite"></div>
+<main id="title">
+  <h1><span>Emilys</span>Einhorn-Farm</h1>
+  <div class="g"><button class="btn main" id="go1"><img data-ic="stab" alt="">Spielen mit Vorlesen</button><button class="btn pale" id="go0">Ohne Stimme</button></div>
+</main>
+<div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh2"></section></div>
+<script src="js/zeichnen.js?v=d5eb962f"></script>
+<script src="js/zauber.js?v=4ec04839"></script>
+<script src="js/kern.js?v=016c0ca5"></script>
+<script src="js/farm.js?v=69a1bfea"></script>
+<script src="js/welt.js?v=8f5e89aa"></script>
+<script src="js/start.js?v=7d0eb665"></script>
+</body>
+</html>
