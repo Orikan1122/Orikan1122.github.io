@@ -8,10 +8,10 @@ function mkUni(m, rar = 0, name) { const used = new Set(S ? S.uni.map(u => u.nam
 let S = null, fresh = true, bootTs = 0;
 function newState() {
   S = null; uid = 1; const a = mkUni('r', 0, 'Rosalie'), b = mkUni('s', 0, 'Stella'); a.sty = 0; b.sty = 2; a.hun = 34; a.fav = 'apfel'; b.cln = 30; b.hun = 62; b.joy = 40; b.fav = 'keks';
-  return { v: 1, ts: 0, coins: 40, uni: [a, b], park: Array(12).fill(null), combos: {}, alb: { r0: 1, s0: 1 }, shows: 0, quest: 0, cnt: { feed: 0, wash: 0, play: 0, caught: 0, wish: 0, triple: 0, built: 0 }, look: { hair: 0, skin: 0, coat: 0, hat: 0 }, snd: 1, mus: 1, voice: 0, seen: {} };
+  return { v: 1, ts: 0, coins: 40, uni: [a, b], park: Array(12).fill(null), combos: {}, alb: { r0: 1, s0: 1 }, shows: 0, quest: 0, cnt: { feed: 0, wash: 0, play: 0, caught: 0, wish: 0, triple: 0, built: 0, race: 0, rwin: 0 }, rn: { n: 0, pk: [0, 0, 0], f: 0 }, qe: 0, look: { hair: 0, skin: 0, coat: 0, hat: 0 }, snd: 1, mus: 1, voice: 0, seen: {} };
 }
 function loadLocal() { try { const j = JSON.parse(localStorage.getItem(SAVE)); if (j && j.v === 1) return j; } catch (e) { } return null; }
-function adopt(j) { S = j; uid = Math.max(0, ...S.uni.map(u => u.id)) + 1; const mins = S.ts ? clamp((Date.now() - S.ts) / 6e4, 0, 600) : 0; S.uni.forEach(u => { decay(u, mins, 25); }); S.park.forEach(p => { if (p) p.t += mins * 60; }); fresh = false; }
+function adopt(j) { S = j; S.rn = S.rn || { n: 0, pk: [0, 0, 0], f: 0 }; S.qe = S.qe || 0; S.cnt.race = S.cnt.race || 0; S.cnt.rwin = S.cnt.rwin || 0; uid = Math.max(0, ...S.uni.map(u => u.id)) + 1; const mins = S.ts ? clamp((Date.now() - S.ts) / 6e4, 0, 600) : 0; S.uni.forEach(u => { decay(u, mins, 25); }); S.park.forEach(p => { if (p) p.t += mins * 60; }); fresh = false; }
 function decay(u, min, lo = 0) { u.hun = Math.max(Math.min(u.hun, lo), u.hun - 2.4 * min); u.cln = Math.max(Math.min(u.cln, lo), u.cln - 1.3 * min); u.joy = Math.max(Math.min(u.joy, lo), u.joy - 1.8 * min); }
 let dbDoc = null, dbBusy = false, dbDirty = false, dbLast = 0, started = false;
 function save() { if (!S || !started) return; S.ts = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } dbDirty = true; pushDb(); }
@@ -80,16 +80,18 @@ const Q = [
   ['Finde ein Glitzer-Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar).length, 1, 180], ['Entdecke achtzehn Zauber-Mischungen!', 'show', 'stab', nC, 18, 250], ['Baue neun Sachen im Wunderpark!', 'park', 'park', nP, 9, 300], ['Bringe ein Einhorn auf Stufe acht!', 'farm', 'watte', mL, 8, 350],
   ['Entdecke alle Zauber-Mischungen!', 'show', 'buch', nC, 28, 600], ['Baue das Einhorn-Schloss!', 'park', 'park', () => S.park.some(p => p && p.k === 'schloss') ? 1 : 0, 1, 600], ['Finde ein legendäres Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar === 2).length, 1, 800]
 ];
-const quest = () => Q[S.quest];
+/* Renn-Aufgaben schieben sich ab einer bestimmten Stelle dazwischen; so stimmt die Zählung alter Spielstände weiter */
+const QE = [[6, ['Mach bei einem Einhorn-Rennen mit!', 'rennen', 'rennen', () => S.cnt.race, 1, 25]], [9, ['Gewinne ein Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 1, 50]], [13, ['Hol einen Pokal im Schneeland!', 'rennen', 'pokal', () => S.rn.pk[1] ? 1 : 0, 1, 80]], [17, ['Hol einen Pokal auf der Regenbogenbahn!', 'rennen', 'pokal', () => S.rn.pk[2] ? 1 : 0, 1, 150]], [21, ['Gewinne zehn Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 10, 300]]];
+const qEx = () => { const x = QE[S.qe]; return x && S.quest >= x[0] ? x[1] : null; }, quest = () => qEx() || Q[S.quest], qWeiter = () => { qEx() ? S.qe++ : S.quest++; };
 const questImg = q => FOOD[q[2]] ? foodI(q[2]) : icon(q[2]);
 let qWas = false;
 function questHtml() {
   const g = gHtml(); if (g) return g; const q = quest(); if (!q) return sagHtml({ tx: rang() + '!', act: 'rang' });
   const n = Math.min(q[3](), q[4]), d = n >= q[4]; return sagHtml({ tx: d ? 'Geschafft! Hol dir deine Sterntaler.' : q[0], pips: q[4] > 1 && !d ? [n, q[4]] : null, lohn: q[5], done: d, id: 'qb', act: 'quest' });
 }
-function rang() { const s = nC() + S.shows + nP() * 2; return ['Emily, Chefin und Wunderkünstlerin', 'Emily, funkelnde Wunderkünstlerin', 'Emily, berühmte Wunderkünstlerin', 'Emily, Königin der Wunder'][s < 15 ? 0 : s < 40 ? 1 : s < 75 ? 2 : 3]; }
-function checkQ() { const q = quest(), d = !!q && q[3]() >= q[4]; if (d && Gd.on && Gd.tut) { S.quest++; coins(q[5]); return; } if (d && !qWas) { sfx.happy(); if (scene !== 'show' && scene !== 'wald') say('Geschafft! Hol dir deine Sterntaler.', 1); } qWas = d; }
-function claimQ() { const q = quest(); if (!q) return; if (q[3]() < q[4]) { sfx.tap(); mini(); hud(); return; } S.quest++; qWas = false; coins(q[5]); confetti(cam.x + VW / 2, TOP + 40, 40, 160); sfx.up(); save(); hud(); const n = quest(); if (n) setTimeout(() => { if (!Gd.on && VO[n[0]]) say(n[0]); }, 500); }
+function rang() { const s = nC() + S.shows + nP() * 2 + S.cnt.rwin; return ['Emily, Chefin und Wunderkünstlerin', 'Emily, funkelnde Wunderkünstlerin', 'Emily, berühmte Wunderkünstlerin', 'Emily, Königin der Wunder'][s < 15 ? 0 : s < 40 ? 1 : s < 75 ? 2 : 3]; }
+function checkQ() { const q = quest(), d = !!q && q[3]() >= q[4]; if (d && Gd.on && Gd.tut) { qWeiter(); coins(q[5]); return; } if (d && !qWas) { sfx.happy(); if (scene !== 'show' && scene !== 'wald' && scene !== 'rennen') say('Geschafft! Hol dir deine Sterntaler.', 1); } qWas = d; }
+function claimQ() { const q = quest(); if (!q) return; if (q[3]() < q[4]) { sfx.tap(); mini(); hud(); return; } qWeiter(); qWas = false; coins(q[5]); confetti(cam.x + VW / 2, TOP + 40, 40, 160); sfx.up(); save(); hud(); const n = quest(); if (n) setTimeout(() => { if (!Gd.on && VO[n[0]]) say(n[0]); }, 500); }
 let shownC = -1;
 function coins(n) { S.coins += n; if (n > 0) sfx.coin(); hudC(); }
 function hudC() { if (shownC !== S.coins) { shownC = S.coins; $('cv').textContent = S.coins; const c = $('coin'); c.classList.remove('hop'); void c.offsetWidth; c.classList.add('hop'); } }

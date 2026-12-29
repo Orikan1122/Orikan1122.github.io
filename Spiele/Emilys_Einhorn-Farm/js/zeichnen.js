@@ -109,7 +109,7 @@ function drawUni(g, u, x, y, sc, dir = 1, o = {}) {
   if (u.lv >= 5) wing(g, .3 + sin(t * (hop > 2 ? 16 : 3)) * (hop > 2 ? .5 : .13), mix(c.hi, INK, .12), mix(c.mane[1], INK, .1));
   locks(g, [[-57, -86, 2.75 + sw, 74 * L, 27, 16, c.mane[1]], [-58, -84, 2.3 + sw * 1.2, 82 * L, 28, 18, c.mane[0]], [-56, -80, 1.95 + sw * 1.4, 66 * L, 24, 12, c.mane[2]]], S);
   const legA = [[-36, 0, 0], [30, Math.PI, 0], [-22, Math.PI, 1], [16, 0, 1]];
-  const leg = (q, pass, far) => { g.save(); g.translate(q[0] + (far ? 6 : 0), -42 + bob * .7); g.rotate(sin(ph + q[1]) * .42 * w - (hop > 4 ? (q[0] < 0 ? -.35 : .35) : 0)); if (pass) { g.fillStyle = far ? c.sh : c.coat; g.fill(UP.leg); g.fillStyle = far ? mix(c.hoof, INK, .25) : c.hoof; g.fill(UP.hoof); } else { g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(UP.leg); g.stroke(UP.hoof); } g.restore(); };
+  const leg = (q, pass, far) => { g.save(); g.translate(q[0] + (far ? 6 : 0), -42 + bob * .7); g.rotate(sin(ph + (o.gal ? { '-36': .3, '-22': .95, 30: 3.3, 16: 3.95 }[q[0]] : q[1])) * .42 * w - (hop > 4 ? (q[0] < 0 ? -.35 : .35) : 0)); if (pass) { g.fillStyle = far ? c.sh : c.coat; g.fill(UP.leg); g.fillStyle = far ? mix(c.hoof, INK, .25) : c.hoof; g.fill(UP.hoof); } else { g.strokeStyle = INK; g.lineWidth = 7; g.lineJoin = 'round'; g.stroke(UP.leg); g.stroke(UP.hoof); } g.restore(); };
   for (let p = 0; p < 2; p++) legA.forEach(q => q[2] && leg(q, p, 1));
   const nk = o.neck || 0, hd = (o.head || 0) + sin(t * 1.6) * .025;
   const neckT = () => { g.translate(20, -80); g.rotate(nk); g.translate(-20, 80); };

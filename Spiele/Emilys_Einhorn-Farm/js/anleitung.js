@@ -1,10 +1,10 @@
 'use strict';
 /* ---------- Emily erklärt: Sprechblase, zeigende Hand, Tutorial ---------- */
-const PH = ['feed', 'wash', 'play', 'show', 'build', 'catch'], PHI = { feed: 'apfel', wash: 'schwamm', play: 'ball', show: 'show', build: 'park', catch: 'lasso' };
-const PC = { feed: () => S.cnt.feed, wash: () => S.cnt.wash, play: () => S.cnt.play, show: () => S.shows, build: () => S.cnt.built, catch: () => S.cnt.caught };
+const PH = ['feed', 'wash', 'play', 'show', 'build', 'catch'], PHI = { feed: 'apfel', wash: 'schwamm', play: 'ball', show: 'show', build: 'park', catch: 'lasso', race: 'rennen' };
+const PC = { feed: () => S.cnt.feed, wash: () => S.cnt.wash, play: () => S.cnt.play, show: () => S.shows, build: () => S.cnt.built, catch: () => S.cnt.caught, race: () => S.cnt.race };
 const LOB = ['Super gemacht!', 'Toll, das hast du geschafft!', 'Prima!'];
 const Gd = { on: false, tut: false, t: '', i: 0, base: 0, u: null, st: null, key: '', time: 0, lob: 0, ptx: '', idle: 9, cyc: 0, end: 0 };
-const qType = q => ({ apfel: 'feed', beere: 'feed', watte: 'feed', schwamm: 'wash', ball: 'play', show: 'show', stab: 'show', buch: 'show', park: 'build', lasso: 'catch' })[q[2]];
+const qType = q => ({ apfel: 'feed', beere: 'feed', watte: 'feed', schwamm: 'wash', ball: 'play', show: 'show', stab: 'show', buch: 'show', park: 'build', lasso: 'catch', rennen: 'race', pokal: 'race' })[q[2]];
 
 /* Bilder */
 const emB = m => mk('B' + m + Object.values(S.look).join(), 220, 250, g => { const u = new Path2D('M0,0L220,0L220,196Q206,246 108,246Q10,246 0,196Z'); g.save(); g.clip(u); drawEmily(g, S.look, 106, 350, 1.72, { t: 1, noShadow: 1, ohneStab: 1, mouth: m ? .75 : 0, eye: 'open' }); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = INK; g.lineWidth = 13; g.stroke(new Path2D('M220,196Q206,246 108,246Q10,246 0,196')); g.restore(); });
@@ -32,7 +32,7 @@ function prep(u) { if (Gd.t === 'feed') u.hun = Math.min(u.hun, 72); if (Gd.t ==
 const scr = (x, y) => [(x - (SC[scene].pan ? cam.x : 0)) * s, y * s];
 function gStep() {
   if (Gd.lob > 0) return { tx: Gd.ptx }; const t = Gd.t, B = (tx, sel, o) => ({ tx, sel, art: 'tipp', ...o }), sh = !$('veil').hidden;
-  if (sh) { const f = q => $('sheet').querySelector(q); if (t === 'show' && f('[data-a=vorhang]')) return B('Tippe auf: Vorhang auf!', '#sheet [data-a=vorhang]'); if (t === 'build' && f('[data-build]')) { const has = new Set(S.park.filter(Boolean).map(p => p.k)), a = ATT.find(a => !has.has(a.k) && a.c <= S.coins); return a ? B('Such dir etwas Schönes aus!', `#sheet [data-build="${a.k}"]`) : null; } const b = ['heim', 'zu'].find(q => f(`.btn[data-a=${q}]`)); return b ? B('Tippe hier!', `#sheet .btn[data-a=${b}]`) : null; }
+  if (sh) { const f = q => $('sheet').querySelector(q); if (t === 'show' && f('[data-a=vorhang]')) return B('Tippe auf: Vorhang auf!', '#sheet [data-a=vorhang]'); if (t === 'race' && f('[data-a=rnlos]')) return B('Wähle ein Einhorn. Dann tippe auf: Los geht’s!', '#sheet [data-a=rnlos]'); if (t === 'build' && f('[data-build]')) { const has = new Set(S.park.filter(Boolean).map(p => p.k)), a = ATT.find(a => !has.has(a.k) && a.c <= S.coins); return a ? B('Such dir etwas Schönes aus!', `#sheet [data-build="${a.k}"]`) : null; } const b = ['heim', 'zu'].find(q => f(`.btn[data-a=${q}]`)); return b ? B('Tippe hier!', `#sheet .btn[data-a=${b}]`) : null; }
   if (t === 'feed' || t === 'wash' || t === 'play') {
     if (scene !== 'care') {
       if (scene !== 'farm') return $('bot').querySelector('[data-go=farm]') ? B('Tippe auf die Scheune!', '#bot [data-go=farm]') : null;
@@ -45,6 +45,8 @@ function gStep() {
     if (C.tool === 'blasen') return B('Tippe den grossen Ball an. Immer wieder!', '#bot [data-t=ball]'); const b = C.ball; return { tx: 'Tippe den grossen Ball an. Immer wieder!', art: b && b.st === 'rest' ? 'tipp' : '', at: b ? scr(b.x, b.y) : null, r: 44 * s, hell: 1 };
   }
   if (scene === 'care' || scene === 'story') return B('Geh zurück zur Farm!', '#bot [data-go=farm]');
+  if (scene === 'rennen') return t === 'race' ? (RN.tip ? { ...RN.tip } : null) : $('bot').querySelector('[data-go=farm]') ? B('Geh zurück zur Farm!', '#bot [data-go=farm]') : null;
+  if (t === 'race') return $('bot').querySelector('[data-go=rennen]') ? B('Heute ist ein Einhorn-Rennen. Tippe auf die Zielfahne!', '#bot [data-go=rennen]') : B('Geh zurück zur Farm!', '#bot [data-go=farm]');
   if (t === 'show') {
     if (scene !== 'show') return B('Jetzt kommt die Zaubershow. Tippe auf das Zelt!', '#bot [data-go=show]'); if (!Z.on || Z.fin) return Z.fin ? { tx: 'Mein grosses Wunder! Alle Zauber auf einmal!', still: 1 } : null;
     if (Z.wow >= Z.need) return B('Jetzt tippe auf mich! Ich mache das grosse Wunder.', '#bot [data-a=finale]'); const fr = m => Z.team.findIndex(u => u.cd <= 0 && u.m !== m); if (Z.co) return { tx: CO[Z.co.key].n + '!', still: 1 };
@@ -64,7 +66,7 @@ function gTick(dt) {
       do { Gd.i++; } while (Gd.i < 6 && !phase(PH[Gd.i])); S.tut = Gd.i; Gd.lob = 1.6; if (Gd.i >= 6) { Gd.end = 1; Gd.lob = 5; Gd.ptx = 'Jetzt kannst du alles! Deine nächste Aufgabe zeige ich dir immer hier oben.'; coins(30); confetti(cam.x + VW / 2, TOP + 60, 70, 220); sfx.up(); } else { Gd.ptx = LOB[Gd.i % 3]; confetti(cam.x + VW / 2, TOP + 40, 24, 120); } say(Gd.ptx, 1); save();
     }
     q = Gd.st = gStep(); const k = q?.tx || ''; Gd.time += dt; if (k !== Gd.key) { Gd.key = k; Gd.time = 0; Gd.cyc = 0; hud(); if (k && Gd.lob <= 0 && !q.still) say(k, 1); } else if (k && Gd.time > 13 && !q.still && !sprech() && Gd.lob <= 0) { Gd.time = 0; say(k); }
-  } else { const b = $('qb'); if (b && b.closest('.fertig') && $('veil').hidden) q = { sel: '#qb', art: 'tipp', hell: 1 }; }
+  } else if (scene === 'rennen') q = RN.tip; else { const b = $('qb'); if (b && b.closest('.fertig') && $('veil').hidden) q = { sel: '#qb', art: 'tipp', hell: 1 }; }
   Gd.idle = ptr.down || C.food?.held ? 0 : Gd.idle + dt; if (!q || !q.art || Gd.idle < .8 || Gd.lob > 0) return hide();
   let x, y, w, h, el = null, rad = '50%'; if (q.sel !== undefined) { el = q.sel && document.querySelector(q.sel); if (!el || el.disabled) return hide(); const z = (el.querySelector('.d') || el).getBoundingClientRect(); if (!z.width) return hide(); x = z.left + z.width / 2; y = z.top + z.height / 2; w = z.width; h = z.height; if (!el.querySelector('.d')) rad = Math.min(30, h / 2) + 'px'; const kasten = el.closest('.in')?.getBoundingClientRect(); if (kasten && (z.bottom > kasten.bottom - 4 || z.top < kasten.top)) el.scrollIntoView({ block: 'center' }); } else { if (!q.at) return hide(); [x, y] = q.at; w = h = Array.isArray(q.r) ? 0 : (q.r || 40) * 2; }
   Gd.cyc += dt; const c = Gd.cyc, unten = q.art === 'tipp' && y > innerHeight - 105, rechts = x > innerWidth - 74, P0 = (px, py, pr, al = 1) => { H.hidden = false; H.style.transform = `translate(${px - 14}px,${py - 10}px) scale(${rechts ? -pr : pr},${unten ? -pr : pr})`; H.style.opacity = al; };

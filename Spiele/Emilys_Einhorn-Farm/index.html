@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emilys Einhorn-Farm</title>
-<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen, in der Zaubershow acht Magien zu 28 Ereignissen mischen und erzählte Märchen anschauen. Kinderspiel mit Bildknöpfen und Erzählstimme.">
+<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen, Einhorn-Rennen reiten, in der Zaubershow acht Magien zu 28 Ereignissen mischen und erzählte Märchen anschauen. Kinderspiel mit Bildknöpfen und Erzählstimme.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Grandstander;font-weight:500;font-display:swap;src:url(fonts/grandstander-latin-500-normal.woff2) format('woff2')}
@@ -66,6 +66,11 @@ button{cursor:pointer;touch-action:manipulation}
 .bar i{display:block;height:100%;border-radius:9px;transition:width .3s}
 .wow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:26px;padding:4px 18px 4px 6px;width:min(430px,100%);height:50px}
 .wow img{width:42px;height:42px}.wow .bar{height:20px;border-radius:12px}.wow .bar i{border-radius:12px;background:linear-gradient(90deg,#ff5470,#ff9a3d,#ffdf4a,#57cf86,#42bdf5)}
+.bahn{display:flex;align-items:center;gap:10px;width:min(560px,100%);height:60px;background:#fffaf0;border:3.5px solid var(--ink);border-radius:30px;box-shadow:0 4px 0 rgba(75,42,79,.25);padding:0 10px 0 6px}
+.bahn b{flex:none;width:46px;height:46px;border-radius:50%;background:var(--berry);color:#fff;font-size:25px;font-weight:800;display:grid;place-items:center;padding:4px 0 0 3px}.bahn b.hop{animation:hop .4s}
+.str{position:relative;flex:1;height:15px;margin:0 20px 0 18px;border-radius:9px;border:3px solid var(--ink);background:repeating-linear-gradient(90deg,#ffe3a8 0 16px,#f6cf7d 16px 32px)}
+.rk{position:absolute;left:0;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;border:2.5px solid var(--ink);object-fit:contain;transition:left .1s linear}.rk.ich{width:48px;height:48px;margin:-24px 0 0 -24px;background:var(--sun);border:3.5px solid var(--berry);z-index:1}
+.zf{flex:none;width:42px;height:42px}
 @media(max-width:700px){#mid{order:3;flex-basis:100%}#hud{justify-content:space-between}}
 @media(max-height:480px) and (min-width:600px){#mid{order:0;flex-basis:200px}}
 </style>
@@ -87,6 +92,8 @@ button{cursor:pointer;touch-action:manipulation}
 .big:active .d{transform:translateY(3px)}
 .big.hint .d{animation:puls 1s infinite}@keyframes puls{50%{box-shadow:0 0 0 12px rgba(255,201,60,.85)}}
 .big.cool .d{filter:saturate(.4) brightness(.93)}
+.nav .big[data-go],.nav .big[data-a=tales]{flex:0 1 auto}
+@media(max-width:520px){#bot[data-s=farm] .nav,#bot[data-s=park] .nav{gap:5px}#bot[data-s=farm] .big .l,#bot[data-s=park] .big .l{font-size:12.5px;padding:6px 6px 3px}}
 .big .cd{position:absolute;inset:0 0 17px;border-radius:50%;pointer-events:none}
 .big .mg{position:absolute;right:-5px;top:-5px;width:42%;background:#fff;border-radius:50%;padding:3px;height:auto;aspect-ratio:1}
 .big.wand{width:clamp(78px,23vw,108px)}.big.wand[disabled] .d{background:#e9dbe4}.big.wand[disabled] img{opacity:.45}.big.wand:not([disabled]) .d{background:var(--sun);animation:puls .7s infinite}
@@ -108,15 +115,24 @@ button{cursor:pointer;touch-action:manipulation}
 .st{align-items:center}.st .big{width:clamp(58px,15vw,72px);padding:0 0 5px}.st .big .d{padding:14%}.dots{display:flex;gap:6px;background:rgba(255,255,255,.9);border-radius:99px;padding:9px 12px}.dots i{width:11px;height:11px;border-radius:50%;background:#e3cbd6}.dots i.on{background:var(--berry)}
 @media(max-width:460px){.dots{gap:4px;padding:7px 9px}.dots i{width:8px;height:8px}}
 @media(max-height:480px){.cap{font-size:15.5px;padding:8px 16px 6px}.st .big{width:52px}}
+#bot[data-s=rennen] .rn{width:100%;max-width:1500px;justify-content:space-between;padding:0 6px}
+.rn .big{width:clamp(104px,29vw,136px)}.rn .big .d{padding:13%}.rn .sprung .d{background:#ffe3ec}
+.rn .turbo .d{padding:9px;background:conic-gradient(var(--sun) var(--p,0%),#e7d5e0 0)}.rn .turbo i{display:block;width:100%;height:100%;border-radius:50%;background:#fffaf0;padding:13%;border:3px solid var(--ink)}.rn .turbo:not(.voll):not(.an) img{opacity:.42;filter:grayscale(.6)}.rn .turbo.voll .d{animation:puls .7s infinite}
+.big.neu::before{content:"Neu";position:absolute;z-index:1;right:-5px;top:-7px;background:var(--berry);color:#fff;font-weight:800;font-size:13px;line-height:1;padding:5px 8px 2px;border-radius:99px;border:2.5px solid #fff;transform:rotate(6deg)}
+.bahnen{display:flex;gap:10px;margin:0 0 12px}.bk{position:relative;flex:1;border:4px solid #fff;background:#fff;border-radius:20px;padding:0 0 6px;font-weight:800;font-size:15px;line-height:1.1;overflow:hidden;hyphens:auto}.bk>img:first-child{width:100%;aspect-ratio:300/190;object-fit:cover;display:block;margin-bottom:6px}.bk.on{border-color:var(--ink);background:var(--sun)}.bk[disabled]{cursor:default;color:#7a5a80;background:#f4e6ec}.bk[disabled]>img:first-child{filter:grayscale(.85) opacity(.55)}.pk{position:absolute;right:4px;top:4px;width:40px;height:40px}
+.tile .hg{position:absolute;right:6px;top:6px;width:34px;height:34px;padding:3px;border-radius:50%;background:#fffaf0;border:2.5px solid var(--ink)}
+.unten{position:sticky;bottom:-20px;padding:14px 0 12px;background:linear-gradient(transparent,#fffaf2 30%);flex-direction:column;gap:6px}.unten p{margin:0;font-weight:700}.unten p:empty{display:none}
+.mitte .pod{width:min(430px,100%);max-height:38vh}
 #bot .zs .big{flex-basis:92px}.zs.v .l{display:none}.zs.v .big{padding-bottom:4px}.zs.v .big .cd{inset:0}
 @media(max-width:560px){.zs .l{display:none}.zs .big{padding-bottom:4px}}
-@media(max-height:480px){.big{width:62px}.big.wand{width:72px}.it{width:66px}.it img{width:40px;height:40px}.tab{height:46px}.tab img{width:34px;height:34px}#bot{gap:4px}}
+@media(max-height:480px){#bot .rn .big{width:92px}.rn .big .l{display:none}.rn .big{padding-bottom:4px}.bahn{height:50px}.bk>img:first-child{aspect-ratio:auto;height:58px;margin-bottom:3px}.bk{padding-bottom:3px;font-size:14px}.pk{width:32px;height:32px}.bahnen{margin-bottom:8px}.big{width:62px}.big.wand{width:72px}.it{width:66px}.it img{width:40px;height:40px}.tab{height:46px}.tab img{width:34px;height:34px}#bot{gap:4px}}
 </style>
 <footer id="bot"></footer>
 <style>
 #banner{z-index:4;position:fixed;left:0;right:0;top:31%;display:flex;flex-direction:column;align-items:center;pointer-events:none;text-align:center;padding:0 14px}
 #banner p{margin:0;font-weight:800;font-size:clamp(30px,6.4vw,56px);line-height:1.02;color:var(--berry);paint-order:stroke;-webkit-text-stroke:12px #fff;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 #banner span{background:var(--sun);font-weight:800;border-radius:99px;padding:7px 18px 4px;margin-bottom:8px;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#banner.zahl{top:26%}#banner.zahl p{font-size:clamp(84px,min(24vw,30vh),170px);-webkit-text-stroke-width:18px}
 @keyframes pop{from{transform:scale(.3);opacity:0}}
 #banner.oben p{font-size:clamp(23px,min(5.2vw,6.4vh),44px);-webkit-text-stroke-width:10px}#banner.oben span{padding:5px 15px 2px;margin-bottom:4px;font-size:15px}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(26px,4vh) 18px max(26px,4vh);text-align:center}
@@ -152,6 +168,7 @@ button{cursor:pointer;touch-action:manipulation}
 .name{border:3px solid #f0cbd8;background:#fff;border-radius:18px;height:52px;padding:4px 14px 0;font-weight:800;font-size:22px;text-align:center;width:200px;-webkit-user-select:text;user-select:text}
 .sml{font-size:15px;color:#6d4c72}.sml a{color:var(--berry)}
 h3{margin:4px 0 6px;font-size:18px;font-weight:800}
+@media(max-height:480px){#sheet .awn{height:34px;margin-bottom:-2px}#sheet h2{font-size:22px;margin-bottom:3px}#sheet .in{padding:3px 18px 12px}.mitte{gap:6px}.mitte .por{max-height:27vh}.mitte .pod{max-height:27vh}.mitte .btn{min-height:46px;font-size:18px;padding:6px 20px 4px}.unten{bottom:-12px;padding:8px 0 8px}#sheet .x{top:30px;width:42px;height:42px}}
 </style>
 <div id="banner" aria-live="polite"></div>
 <main id="title">
@@ -160,14 +177,15 @@ h3{margin:4px 0 6px;font-size:18px;font-weight:800}
 </main>
 <div id="dim" hidden></div><div id="ring" hidden></div><img id="ghost" alt="" hidden><img id="hand" alt="" hidden>
 <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh2"></section></div>
-<script src="js/zeichnen.js?v=58cffa47"></script>
+<script src="js/zeichnen.js?v=a42d98bc"></script>
 <script src="js/zauber.js?v=4ec04839"></script>
-<script src="js/stimme.js?v=afe656e7"></script>
-<script src="js/kern.js?v=b9404c99"></script>
-<script src="js/farm.js?v=a671e846"></script>
+<script src="js/stimme.js?v=a67b1663"></script>
+<script src="js/kern.js?v=2b9c7049"></script>
+<script src="js/farm.js?v=95a03cea"></script>
 <script src="js/welt.js?v=7a4b274d"></script>
-<script src="js/maerchen.js?v=e6eb5ac3"></script>
-<script src="js/anleitung.js?v=cf4c7d70"></script>
-<script src="js/start.js?v=455838ef"></script>
+<script src="js/maerchen.js?v=f2e1b5ac"></script>
+<script src="js/anleitung.js?v=0fe833f3"></script>
+<script src="js/rennen.js?v=1e742e1f"></script>
+<script src="js/start.js?v=efbc4104"></script>
 </body>
 </html>

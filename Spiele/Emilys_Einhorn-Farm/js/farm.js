@@ -17,8 +17,8 @@ function go(n, arg) {
   if (n === scene && n !== 'care' && n !== 'show' && n !== 'story') return; SC[scene]?.leave?.(); closeSheet(); scene = n; parts = []; fxs = []; cam.vx = 0; $('banner').innerHTML = '';
   SC[n].enter?.(arg); hud(); layout(); makeBg(); SC[n].ready?.(); hud(); if (n !== 'title') save();
 }
-const NAV = [['farm', 'Farm'], ['wald', 'Wald'], ['park', 'Park'], ['show', 'Show'], ['maerchen', 'Märchen']];
-function navHtml() { const q = quest(), h = q && q[3]() < q[4] && q[1] !== scene ? q[1] : ''; return `<nav class="nav">${NAV.map(n => `<button class="big ${n[0] === scene ? 'on' : ''} ${n[0] === h ? 'hint' : ''}" ${n[0] === 'maerchen' ? 'data-a="tales"' : `data-go="${n[0]}"`}><span class="d">${img(icon(n[0]))}</span><span class="l">${n[1]}</span></button>`).join('')}</nav>`; }
+const NAV = [['farm', 'Farm'], ['wald', 'Wald'], ['park', 'Park'], ['show', 'Show'], ['rennen', 'Rennen'], ['maerchen', 'Märchen']];
+function navHtml() { const q = quest(), h = q && q[3]() < q[4] && q[1] !== scene ? q[1] : ''; return `<nav class="nav">${NAV.map(n => `<button class="big ${n[0] === scene ? 'on' : ''} ${n[0] === h ? 'hint' : ''} ${n[0] === 'rennen' && !S.cnt.race ? 'neu' : ''}" ${n[0] === 'maerchen' ? 'data-a="tales"' : `data-go="${n[0]}"`}><span class="d">${img(icon(n[0]))}</span><span class="l">${n[1]}</span></button>`).join('')}</nav>`; }
 let lastBot = '', lastMid = '';
 function hud() { if (scene === 'title') return; $('hud').hidden = scene === 'story'; $('bot').dataset.s = $('hud').dataset.s = scene; const b = SC[scene].bot ? SC[scene].bot() : navHtml(), m = SC[scene].mid ? SC[scene].mid() : questHtml(); if (b !== lastBot) { const sl = document.querySelector('.tray')?.scrollLeft; $('bot').innerHTML = lastBot = b; const tr = document.querySelector('.tray'); if (tr && sl) tr.scrollLeft = sl; } if (m !== lastMid) $('mid').innerHTML = lastMid = m; hudC(); layout(); }
 
