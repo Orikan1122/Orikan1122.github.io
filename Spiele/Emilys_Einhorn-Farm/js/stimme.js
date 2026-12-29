@@ -151,5 +151,17 @@ const VO = {
   "Bald passiert ein Wunder!": ["emily4", 34.9, 1.56],
   "Simsalabim!": ["emily4", 36.61, 1.73],
   "Bringe ein Einhorn auf Stufe zehn. Dann passiert ein Wunder!": ["emily4", 38.49, 5.74],
-  "Male in der Show ein Bild für die Fee!": ["emily4", 44.38, 2.26]
+  "Male in der Show ein Bild für die Fee!": ["emily4", 44.38, 2.26],
+  "Zwei gleiche Einhörner!": ["emily5", 0.1, 1.53],
+  "Zieh sie mit dem Finger zusammen!": ["emily5", 1.78, 1.59],
+  "Sammle zuerst die Herzen!": ["emily5", 3.52, 1.5],
+  "Alle Herzen! Super!": ["emily5", 5.17, 2.49],
+  "Noch einmal!": ["emily5", 7.81, 0.8],
+  "Und jetzt ganz fest!": ["emily5", 8.76, 1.44],
+  "Hoppla, eine Wolke!": ["emily5", 10.35, 1.47],
+  "Aus zwei wird ein starkes Einhorn!": ["emily5", 11.97, 2.39],
+  "Welche zwei sollen zusammen?": ["emily5", 14.51, 1.61],
+  "Zieh zwei gleiche Einhörner zusammen!": ["emily5", 16.27, 2.22],
+  "Tippe auf die zwei Einhörner!": ["emily5", 18.64, 1.7],
+  "So ein Einhorn hast du schon! Zusammen werden sie stark.": ["emily5", 20.49, 3.8]
 };
