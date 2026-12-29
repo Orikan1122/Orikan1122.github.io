@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Emilys Einhorn-Farm</title>
-<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen, Einhorn-Rennen reiten, in der Zaubershow acht Magien zu 28 Ereignissen mischen und erzählte Märchen anschauen. Kinderspiel mit Bildknöpfen und Erzählstimme.">
+<meta name="description" content="Emilys Einhorn-Farm: Einhörner füttern, pflegen und einfangen, einen Wunderpark bauen, Einhorn-Rennen reiten, mit Feen Bilder malen und lebendig zaubern, in der Zaubershow acht Magien zu 28 Ereignissen mischen und erzählte Märchen anschauen. Kinderspiel mit Bildknöpfen und Erzählstimme.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Grandstander;font-weight:500;font-display:swap;src:url(fonts/grandstander-latin-500-normal.woff2) format('woff2')}
@@ -123,6 +123,21 @@ button{cursor:pointer;touch-action:manipulation}
 .tile .hg{position:absolute;right:6px;top:6px;width:34px;height:34px;padding:3px;border-radius:50%;background:#fffaf0;border:2.5px solid var(--ink)}
 .unten{position:sticky;bottom:-20px;padding:14px 0 12px;background:linear-gradient(transparent,#fffaf2 30%);flex-direction:column;gap:6px}.unten p{margin:0;font-weight:700}.unten p:empty{display:none}
 .mitte .pod{width:min(430px,100%);max-height:38vh}
+.big.malen .d{background:#fff0a8;padding:11%}
+#mal{position:fixed;inset:0;z-index:5;background:#ffd9e8 radial-gradient(circle at 12px 12px,#ffc7dc 5px,transparent 5.5px) 0 0/34px 34px;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);justify-items:center;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+#mal .mk{display:flex;align-items:center;gap:8px;width:min(620px,100%);height:58px}#mal .mk img{height:66px;margin:-6px 0 -2px;filter:drop-shadow(0 2px 0 rgba(75,42,79,.2))}#mal .mk p{flex:1;margin:0;background:#fffaf0;border:3.5px solid var(--ink);border-radius:22px;padding:8px 14px 5px;font-weight:800;font-size:17px;line-height:1.12}
+#mal .ov{position:static;flex:none;width:50px;height:50px}
+.mp{position:relative;height:100%;max-width:100%;aspect-ratio:1;max-height:100%;justify-self:center}.mpx{width:100%;height:100%;display:grid;place-items:center;container-type:size}
+.mpx .mp{width:min(100cqw,100cqh);height:min(100cqw,100cqh);background:#fffdf8;border:4px solid var(--ink);border-radius:26px;overflow:hidden;box-shadow:0 5px 0 rgba(75,42,79,.25)}
+.mp canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.mp.wack{animation:wack .4s}@keyframes wack{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+#mW{display:flex;gap:5px;align-items:center;justify-content:center;max-width:100%}#mW .tr{width:3px;height:34px;border-radius:3px;background:rgba(75,42,79,.25);margin:0 1px}
+.mt{border:3px solid var(--ink);background:#fffaf0;border-radius:15px;width:clamp(38px,11vw,54px);aspect-ratio:1;padding:3px;flex:0 1 auto}.mt img{width:100%;height:100%;display:block}.mt.on{background:var(--sun)}
+.mu{display:flex;gap:10px;align-items:center;justify-content:center;width:min(620px,100%)}#mF{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;flex:1;max-width:380px}.fa{aspect-ratio:1;border-radius:50%;border:3px solid var(--ink);padding:0;min-width:0}.fa.on{outline:5px solid var(--sun);outline-offset:0;box-shadow:0 0 0 8px var(--ink);transform:scale(.86)}
+#mal .btn{flex:none;padding:9px 18px 7px}
+@media(max-width:460px){.mu{flex-wrap:wrap}#mF{flex:1 1 100%;max-width:none}#mal .btn{min-width:60%}}
+@media(orientation:landscape) and (max-height:620px){#mal{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr) minmax(250px,40vw);gap:6px 14px}#mal .mpx{grid-area:1/1/4/2}#mal .mk{grid-area:1/2;height:50px}#mal .mk img{height:54px}#mal .mk p{font-size:15px;padding:6px 10px 3px}#mW{grid-area:2/2}#mW .mt{width:clamp(30px,4.4vw,48px)}.mu{grid-area:3/2;flex-direction:column;align-self:center}#mF{flex:none;width:100%;max-width:300px}}
+#sheet.art{width:min(560px,100%)}#sheet .arten{grid-template-columns:1fr 1fr}.arten .tile{font-size:20px;font-weight:800;padding-bottom:8px}.arten canvas{width:100%;max-height:30vh;object-fit:cover;border-radius:16px;display:block;margin:0 0 6px}@media(max-height:480px){#sheet .arten{grid-template-columns:repeat(4,1fr);gap:8px}.arten .tile{font-size:16px}#sheet.art{width:min(780px,100%)}}
+.it.fe{background:#ffe3f2;border:3px solid var(--berry)}
 #bot .zs .big{flex-basis:92px}.zs.v .l{display:none}.zs.v .big{padding-bottom:4px}.zs.v .big .cd{inset:0}
 @media(max-width:560px){.zs .l{display:none}.zs .big{padding-bottom:4px}}
 @media(max-height:480px){#bot .rn .big{width:92px}.rn .big .l{display:none}.rn .big{padding-bottom:4px}.bahn{height:50px}.bk>img:first-child{aspect-ratio:auto;height:58px;margin-bottom:3px}.bk{padding-bottom:3px;font-size:14px}.pk{width:32px;height:32px}.bahnen{margin-bottom:8px}.big{width:62px}.big.wand{width:72px}.it{width:66px}.it img{width:40px;height:40px}.tab{height:46px}.tab img{width:34px;height:34px}#bot{gap:4px}}
@@ -175,17 +190,20 @@ h3{margin:4px 0 6px;font-size:18px;font-weight:800}
   <h1><span>Emilys</span>Einhorn-Farm</h1>
   <div class="g"><button class="btn main" id="go1"><img data-ic="stab" alt="">Spielen mit Vorlesen</button><button class="btn pale" id="go0">Ohne Stimme</button></div>
 </main>
+<section id="mal" hidden role="dialog" aria-label="Malen"><div class="mk"><img id="mE" alt=""><p>Male etwas Schönes! Die Fee macht es lebendig.</p><button class="ov" data-a="malzu" aria-label="Schliessen">×</button></div><div class="mpx"><div class="mp"><canvas id="mc"></canvas><canvas id="mf" aria-label="Malblatt"></canvas></div></div><div id="mW"></div><div class="mu"><div id="mF"></div><button class="btn" data-a="malfertig">Fertig!</button></div></section>
 <div id="dim" hidden></div><div id="ring" hidden></div><img id="ghost" alt="" hidden><img id="hand" alt="" hidden>
 <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh2"></section></div>
 <script src="js/zeichnen.js?v=a42d98bc"></script>
 <script src="js/zauber.js?v=4ec04839"></script>
-<script src="js/stimme.js?v=a67b1663"></script>
-<script src="js/kern.js?v=2b9c7049"></script>
-<script src="js/farm.js?v=95a03cea"></script>
-<script src="js/welt.js?v=7a4b274d"></script>
-<script src="js/maerchen.js?v=f2e1b5ac"></script>
-<script src="js/anleitung.js?v=0fe833f3"></script>
-<script src="js/rennen.js?v=1e742e1f"></script>
-<script src="js/start.js?v=efbc4104"></script>
+<script src="js/stimme.js?v=eac3c96f"></script>
+<script src="js/kern.js?v=a3ffcd0d"></script>
+<script src="js/farm.js?v=4bb9bc62"></script>
+<script src="js/welt.js?v=0cb8f4f5"></script>
+<script src="js/maerchen.js?v=ec5f43aa"></script>
+<script src="js/anleitung.js?v=6fa7a819"></script>
+<script src="js/rennen.js?v=c035e3b9"></script>
+<script src="js/fee.js?v=540e6fcc"></script>
+<script src="js/malen.js?v=b24ff142"></script>
+<script src="js/start.js?v=995a4adb"></script>
 </body>
 </html>

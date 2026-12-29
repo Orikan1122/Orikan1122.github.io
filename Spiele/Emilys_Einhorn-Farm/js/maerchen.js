@@ -4,7 +4,7 @@ const bufs = new Map(); let ng = null;
 function loadBuf(n) { if (!AC) return Promise.resolve(null); if (!bufs.has(n)) { const e = { b: null, p: null }; e.p = fetch('ton/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))).then(b => e.b = b).catch(() => { bufs.delete(n); return null; }); bufs.set(n, e); } return bufs.get(n).p; }
 /* Musikstücke: je Ort eines, weich überblendet; fehlt ein Stück, spielt die gerechnete Spieluhr */
 const LOOP = {"musik_farm": [27.198, 54.6266], "musik_show": [10.148, 58.148], "musik_park": [3.388, 45.388], "musik_wald": [8.5717, 44.7949]}; // Schleife ab … bis … Sekunden
-const TRK = { farm: 'musik_farm', care: 'musik_farm', park: 'musik_park', wald: 'musik_wald', show: 'musik_show', rennen: 'musik_show', story: 'musik_wald' }, trk = { n: '', s: null, g: null };
+const TRK = { farm: 'musik_farm', care: 'musik_farm', park: 'musik_park', wald: 'musik_wald', show: 'musik_show', rennen: 'musik_show', fee: 'musik_wald', story: 'musik_wald' }, trk = { n: '', s: null, g: null };
 function track() {
   if (!AC || !S || !started) return; const n = S.mus ? TRK[scene] || '' : '', v = (scene === 'story' ? .07 : scene === 'show' ? .24 : scene === 'rennen' ? .21 : .19) * (sprech() ? .4 : 1);
   if (n === trk.n) { trk.g?.gain.setTargetAtTime(v, AC.currentTime, .4); return; } const e = n && bufs.get(n); if (n && !(e && e.b)) { loadBuf(n); if (!trk.n) return; }
@@ -14,7 +14,7 @@ function track() {
 const lastS = {};
 /* spielt eine Aufnahme; gibt false zurück, wenn sie noch nicht da ist (dann klingt der gerechnete Ton) */
 function sample(n, v = .8, gap = 0) { if (!AC || !S.snd) return true; const e = bufs.get(n); if (!e || !e.b) { loadBuf(n); return false; } const t = AC.currentTime; if (gap && t - (lastS[n] || -99) < gap) return true; lastS[n] = t; const s = AC.createBufferSource(), a = AC.createGain(); s.buffer = e.b; a.gain.value = v * 2; s.connect(a); a.connect(sg); s.start(); return true; }
-function preload() { ['wiehern', 'fressen', 'zauber', 'jubel', 'waschen', 'lasso', 'feuerwerk', 'wal', 'maerchenbuch'].forEach((n, i) => setTimeout(() => loadBuf(n), 400 + i * 160)); loadBuf('emily1'); setTimeout(() => loadBuf('musik_farm'), 700); setTimeout(() => loadBuf('emily2'), 2500); setTimeout(() => loadBuf('emily3'), 4000); }
+function preload() { ['wiehern', 'fressen', 'zauber', 'jubel', 'waschen', 'lasso', 'feuerwerk', 'wal', 'maerchenbuch'].forEach((n, i) => setTimeout(() => loadBuf(n), 400 + i * 160)); loadBuf('emily1'); setTimeout(() => loadBuf('musik_farm'), 700); setTimeout(() => loadBuf('emily2'), 2500); setTimeout(() => loadBuf('emily3'), 4000); setTimeout(() => loadBuf('emily4'), 5200); }
 { const o = { ...sfx };
   sfx.neigh = () => { sample('wiehern', .75, 1.2) || o.neigh(); }; sfx.bite = () => { sample('fressen', .9) || o.bite(); }; sfx.scrub = () => { sample('waschen', .55, 1.5) || o.scrub(); };
   sfx.crowd = () => { sample('jubel', .6, 1.6) || o.crowd(); }; sfx.magic = m => { o.magic(m); sample('zauber', .32, .5); };

@@ -20,7 +20,7 @@ function go(n, arg) {
 const NAV = [['farm', 'Farm'], ['wald', 'Wald'], ['park', 'Park'], ['show', 'Show'], ['rennen', 'Rennen'], ['maerchen', 'Märchen']];
 function navHtml() { const q = quest(), h = q && q[3]() < q[4] && q[1] !== scene ? q[1] : ''; return `<nav class="nav">${NAV.map(n => `<button class="big ${n[0] === scene ? 'on' : ''} ${n[0] === h ? 'hint' : ''} ${n[0] === 'rennen' && !S.cnt.race ? 'neu' : ''}" ${n[0] === 'maerchen' ? 'data-a="tales"' : `data-go="${n[0]}"`}><span class="d">${img(icon(n[0]))}</span><span class="l">${n[1]}</span></button>`).join('')}</nav>`; }
 let lastBot = '', lastMid = '';
-function hud() { if (scene === 'title') return; $('hud').hidden = scene === 'story'; $('bot').dataset.s = $('hud').dataset.s = scene; const b = SC[scene].bot ? SC[scene].bot() : navHtml(), m = SC[scene].mid ? SC[scene].mid() : questHtml(); if (b !== lastBot) { const sl = document.querySelector('.tray')?.scrollLeft; $('bot').innerHTML = lastBot = b; const tr = document.querySelector('.tray'); if (tr && sl) tr.scrollLeft = sl; } if (m !== lastMid) $('mid').innerHTML = lastMid = m; hudC(); layout(); }
+function hud() { if (scene === 'title') return; $('hud').hidden = scene === 'story' || scene === 'fee'; $('bot').dataset.s = $('hud').dataset.s = scene; const b = SC[scene].bot ? SC[scene].bot() : navHtml(), m = SC[scene].mid ? SC[scene].mid() : questHtml(); if (b !== lastBot) { const sl = document.querySelector('.tray')?.scrollLeft; $('bot').innerHTML = lastBot = b; const tr = document.querySelector('.tray'); if (tr && sl) tr.scrollLeft = sl; } if (m !== lastMid) $('mid').innerHTML = lastMid = m; hudC(); layout(); }
 
 /* ---------- Landschaft ---------- */
 function hill(g, w, y, a, f, p, c, h = VH) { g.beginPath(); g.moveTo(-10, h); for (let x = -10; x <= w + 20; x += 20) g.lineTo(x, y + sin(x * f + p) * a + sin(x * f * 2.3 + p * 2) * a * .35); g.lineTo(w + 20, h); g.closePath(); g.fillStyle = c; g.fill(); }
@@ -52,7 +52,7 @@ const TITL = [{ m: 'r', rar: 0, lv: 3, seed: 1, sty: 0, acc: 'schleife' }, { m: 
 const hyF = () => VH * .4;
 const fy = d => lerp(hyF() + 78, VH - BOT - 26, d), fs = d => lerp(.64, 1.08, d);
 SC.farm = {
-  w: 1700, pan: 1,
+  get w() { return S && S.uni.some(u => u.fee) ? 2340 : 1700; }, pan: 1,
   bg(g, w, h, title) {
     const hy = hyF(), R = seeded(7); g.fillStyle = lin(g, 0, 0, 0, hy + 30, '#5cc6ea', '#a9e4ef', '#ffe3bd'); g.fillRect(0, 0, w, h);
     const sx = title ? w * .5 : 1120; ci(g, sx, hy - 60, 260); g.fillStyle = rad(g, sx, hy - 60, 260, 'rgba(255,244,190,.95)', 'rgba(255,236,170,0)'); g.fill(); ci(g, sx, hy - 60, 62, '#fff3b0');
@@ -63,9 +63,10 @@ SC.farm = {
     g.beginPath(); g.moveTo(380, hy + 46); g.bezierCurveTo(330, lerp(hy, h, .3), 560, lerp(hy, h, .45), 500, h); g.lineTo(760, h); g.bezierCurveTo(740, lerp(hy, h, .45), 480, lerp(hy, h, .3), 470, hy + 46); g.closePath(); g.fillStyle = '#f3dca4'; g.fill();
     barn(g, 420, hy + 54, .95); el(g, 1190, lerp(hy, h, .27), 170, 40, '#5d9a48'); el(g, 1190, lerp(hy, h, .27) - 3, 160, 34, '#48b9e6'); el(g, 1175, lerp(hy, h, .27) - 9, 120, 18, '#8bdcf5'); for (const q of [[1120, 2], [1256, -4], [1220, 9]]) { el(g, q[0], lerp(hy, h, .27) + q[1], 20, 8, '#3f9f55'); flower(g, q[0], lerp(hy, h, .27) + q[1] - 5, 10, '#ff9cc4', '#ffd23f', 6); }
     g.save(); g.translate(1500, hy + 78); g.scale(2.1, 2.1); el(g, 0, 3, 50, 8, 'rgba(50,60,20,.2)'); g.restore(); tree(g, 1500, hy + 78, 2.1, '#4fb35c', '#7fd06f'); for (const q of [[-40, -110], [28, -130], [52, -92], [-12, -168], [-62, -140], [10, -84]]) { ci(g, 1500 + q[0], hy + 78 + q[1], 11, '#e8354f'); ci(g, 1497 + q[0], hy + 74 + q[1], 3, '#fff'); }
+    if (w > 2000) { el(g, FSX, lerp(hy, h, .3), 300, 70, 'rgba(255,214,236,.5)'); for (let i = 0; i < 40; i++) { const a = i * TAU / 40, q = i % 2 ? 1 : .86; flower(g, FSX + cos(a) * 290 * q, lerp(hy, h, .3) + sin(a) * 66 * q, 10, ['#ff8fb8', '#ffffff', '#ffd23f', '#b79bff'][i % 4], '#ffb01f', 5, i); } }
     for (let i = 0; i < 3; i++) { const x = 820 + i * 44, y = hy + 66 + (i % 2) * 6; rr(g, x - 26, y - 34, 52, 34, 12, INK); rr(g, x - 22, y - 30, 44, 26, 9, '#f6cf5b'); el(g, x, y - 17, 9, 9, '#dba52c'); } tufts(g, w, hy + 60, h, 150, R, ['#ff8fb8', '#ffffff', '#ffb347', '#b79bff'], '#3f9545');
   },
-  enter() { cam.x = clamp((SC.farm.cx || 600) - VW / 2, 0, Math.max(0, 1700 - VW)); S.uni.slice(0, 2).forEach((u, i) => { if (!rtm.has(u.id)) { const r = rt(u); r.x = i ? 790 : 500; r.d = i ? .55 : .78; r.dir = i ? -1 : 1; r.t = 2; } });  },
+  enter() { cam.x = clamp((SC.farm.cx || 600) - VW / 2, 0, Math.max(0, SC.farm.w - VW)); S.uni.slice(0, 2).forEach((u, i) => { if (!rtm.has(u.id)) { const r = rt(u); r.x = i ? 790 : 500; r.d = i ? .55 : .78; r.dir = i ? -1 : 1; r.t = 2; } });  },
   leave() { SC.farm.cx = cam.x + VW / 2; },
   em: () => ({ x: 640, d: .16 }),
   step(dt) {
@@ -75,26 +76,29 @@ SC.farm = {
       else { r.w = Math.max(0, r.w - dt * 5); if (r.t < 0) { const q = Math.random(); if (q < .55) { r.st = 'walk'; r.tx = clamp(r.x + rnd(-330, 330), 70, WW - 70); r.td = clamp(r.d + rnd(-.5, .5), .08, 1); } else if (q < .8) { r.st = 'gras'; r.t = rnd(2, 5); } else { r.st = 'idle'; r.hop = 1; r.t = rnd(1.5, 4); } } }
       r.nk = lerp(r.nk, r.st === 'gras' ? 1.05 : 0, dt * 4);
     }
-    if (SC.farm.next && (SC.farm.nt -= dt) < 0) { const u = SC.farm.next; SC.farm.next = null; go('care', u); }
+    if (SC.farm.next && (SC.farm.nt -= dt) < 0) { const u = SC.farm.next; SC.farm.next = null; isFee(u) ? feeSheet(u) : go('care', u); } freiStep(dt);
   },
   draw(g) {
-    drawClouds(g, WW, 10, 'rgba(255,255,255,.88)'); const e = SC.farm.em(), L = S.uni.map(u => ({ d: rt(u).d, u })); L.push({ d: e.d }); L.sort((a, b) => a.d - b.d); let tgt = null; const q = S.quest;
+    drawClouds(g, WW, 10, 'rgba(255,255,255,.88)'); const e = SC.farm.em(), L = S.uni.map(u => ({ d: rt(u).d, u })); L.push({ d: e.d }); if (WW > 2000 && cam.x + VW > FSX - 270) L.push({ d: .115, fs: 1 }); L.sort((a, b) => a.d - b.d); let tgt = null; const q = S.quest;
     for (const o of L) {
+      if (o.fs) { g.save(); g.translate(FSX, hyF() + 128); g.scale(.98, .98); feenSchloss(g, now, feen()); g.restore(); continue; }
       if (!o.u) { drawEmily(g, S.look, e.x, fy(e.d), .98, { arm: .2 + .2 * sin(now), t: now }); continue; } const u = o.u, r = rt(u), k = fs(r.d), y = fy(r.d); if (r.x < cam.x - 160 || r.x > cam.x + VW + 160) continue;
-      const n = Math.round((100 - u.cln) / 14), D = DIRT.map((_, i) => i < n ? .85 : 0); drawUni(g, u, r.x, y, k, r.dir, { walk: r.w, ph: r.ph, hop: sin(r.hop * Math.PI) * 46, neck: r.nk, mouth: r.nk > .8 ? .4 + .4 * sin(now * 9) : 0, dirt: n ? D : null, eye: r.hop > 0 ? 'froh' : null });
-      const w = u.hun < 45 ? u.fav : u.cln < 45 ? 'schwamm' : u.joy < 45 ? 'ball' : null; const tx = r.x + r.dir * 40 * k; if (w) think(g, tx, y - 268 * k, k * 1.05, h => FOOD[w] ? FOOD[w].d(h) : ICON[w](h));
+      const n = Math.round((100 - u.cln) / 14), D = DIRT.map((_, i) => i < n ? .85 : 0); drawTier(g, u, r.x, y, k, r.dir, { walk: r.w, ph: r.ph, hop: sin(r.hop * Math.PI) * 46, neck: r.nk, mouth: r.nk > .8 ? .4 + .4 * sin(now * 9) : 0, dirt: n ? D : null, eye: r.hop > 0 ? 'froh' : null });
+      const w = isFee(u) ? null : u.hun < 45 ? u.fav : u.cln < 45 ? 'schwamm' : u.joy < 45 ? 'ball' : null; const tx = r.x + r.dir * 40 * k; if (w) think(g, tx, y - 268 * k, k * 1.05, h => FOOD[w] ? FOOD[w].d(h) : ICON[w](h));
       if ((q === 0 && u.hun < 60) || (q === 1 && u.cln < 60) || (q === 2 && !tgt)) if (!tgt || q === 0 && u.hun < tgt.u.hun) tgt = { u, x: tx, y: y - (w ? 312 : 236) * k };
     }
+    freiDraw(g);
   },
   hit(x, y) { let b = null, bd = -1; for (const u of S.uni) { const r = rt(u), k = fs(r.d), Y = fy(r.d); if (Math.abs(x - r.x) < 96 * k && y > Y - 290 * k && y < Y + 24 && r.d > bd) { b = u; bd = r.d; } } return b; },
   tap(x, y) {
     const u = this.hit(x, y); if (u) { const r = rt(u); r.hop = 1; r.st = 'idle'; r.t = 2; sfx.neigh(); hearts(r.x, fy(r.d) - 180 * fs(r.d), 5); this.next = u; this.nt = .42; return; } const e = this.em(); if (Math.abs(x - e.x) < 60 && y < fy(e.d) + 10 && y > fy(e.d) - 220) { sfx.tap(); return lookSheet(); }
+    if (WW > 2000 && Math.abs(x - FSX) < 190 && y > hyF() - 210 && y < hyF() + 140) return schlossSheet();
     if (Math.abs(x - 1500) < 130 && y < hyF() + 90 && y > hyF() - 170) { for (let i = 0; i < 4; i++) P({ k: 'heart', c: '#e8354f', x: x + rnd(-40, 40), y, g: 400, life: 1.2, r: 11, rot: 0, vr: 0 }); sfx.pop(); } else if (Math.abs(x - 1190) < 160 && Math.abs(y - lerp(hyF(), VH, .27)) < 40) { sprinkle('w', x, y, 10, .5); sfx.pop(); } else if (y > hyF() + 40) { sprinkle('b', x, y, 5, .4); tone(pick([523, 587, 659, 784, 880]), .3, { v: .12 }); }
   }
 };
 
 /* ---------- Pflegen, Füttern, Spielen, Schmücken ---------- */
-const C = { tab: 'futter' };
+const C = { tab: 'futter' }; let FEET = '';
 const MANES = [['#ff5470', '#ffcf3a', '#42bdf5'], ['#ff4f86', '#ffa9c8', '#ffffff'], ['#3d7be0', '#8fdcff', '#c9b0ff'], ['#0f9d97', '#8be8c4', '#ffe14d'], ['#f4502c', '#ff9f1c', '#ffe14d'], ['#4b2a4f', '#9a78ff', '#ff7ac0'], ['#ffc31f', '#fff0a8', '#ff8fb8']];
 const TABS = [['futter', 'Füttern', 'apfel'], ['pflege', 'Pflegen', 'schwamm'], ['spiel', 'Spielen', 'ball'], ['schmuck', 'Schmücken', 'schmuck']];
 SC.care = {
@@ -112,8 +116,9 @@ SC.care = {
     if (C.tab === 'futter') t = Object.entries(FOOD).map(([k, f]) => `<button class="it ${u.fav === k ? 'fav' : ''}" data-f="${k}" aria-label="${f.n}${f.p ? ', ' + f.p + ' Sterntaler' : ''}">${img(foodI(k))}${f.p ? preis(f.p) : f.n}</button>`).join('');
     if (C.tab === 'pflege') t = [['schwamm', 'Schwamm'], ['buerste', 'Bürste']].map(q => `<button class="it ${C.tool === q[0] ? 'on' : ''}" data-t="${q[0]}">${img(icon(q[0]))}${q[1]}</button>`).join('');
     if (C.tab === 'spiel') t = [['ball', 'Ball'], ['blasen', 'Seifenblasen']].map(q => `<button class="it ${(C.tool || 'ball') === q[0] ? 'on' : ''}" data-t="${q[0]}">${img(icon(q[0]))}${q[1]}</button>`).join('');
+    if (u.fee && (C.tab === 'spiel' || C.tab === 'schmuck')) FEET = `<button class="it fe" data-a="feewandel">${img(feeI(u))}Fee sein</button>`; else FEET = '';
     if (C.tab === 'schmuck') t = Object.entries(ACC).map(([k, n]) => { const l = ACCLV[k] || 1, o = u.lv >= l; return `<button class="it ${u.acc === k ? 'on' : ''}" data-acc="${k}" ${o ? '' : 'disabled'}>${img((k === 'decke' ? uniI : headI)({ ...u, lv: Math.min(u.lv, 4), acc: k }))}${o ? n : 'Stufe ' + l}</button>`; }).join('') + MANES.map((c, i) => `<button class="it sw" data-mane="${i}" aria-label="Mähnenfarbe ${i + 1}"><i style="background:linear-gradient(160deg,${c[0]} 34%,${c[1]} 34% 67%,${c[2]} 67%)"></i></button>`).join('');
-    return `<div class="tray t-${C.tab}" style="--fav:url(${heartI()})">${t}</div><div class="tabs"><button class="tab" data-go="farm" aria-label="Zurück zur Farm">${img(icon('zurueck'))}</button>${TABS.map(q => `<button class="tab ${C.tab === q[0] ? 'on' : ''}" data-tab="${q[0]}" aria-label="${q[1]}">${img(q[2] === 'apfel' ? foodI('apfel') : icon(q[2]))}<span>${q[1]}</span></button>`).join('')}</div>`;
+    return `<div class="tray t-${C.tab}" style="--fav:url(${heartI()})">${FEET}${t}</div><div class="tabs"><button class="tab" data-go="farm" aria-label="Zurück zur Farm">${img(icon('zurueck'))}</button>${TABS.map(q => `<button class="tab ${C.tab === q[0] ? 'on' : ''}" data-tab="${q[0]}" aria-label="${q[1]}">${img(q[2] === 'apfel' ? foodI('apfel') : icon(q[2]))}<span>${q[1]}</span></button>`).join('')}</div>`;
   },
   mouth() { return { x: C.x + C.dir * 92 * C.sc, y: C.y - 120 * C.sc }; },
   step(dt) {

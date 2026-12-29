@@ -1,28 +1,29 @@
 'use strict';
 /* ---------- Spielstand ---------- */
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const NAMES = 'Rosalie,Stella,Flöckchen,Mirabella,Luna,Fridolin,Perla,Zimtstern,Blümchen,Aurora,Kleeblatt,Melodie,Funkel,Himbeere,Pusteblume,Marzipan,Wölkchen,Saphira,Glitzer,Honigmond,Vanilla,Komet,Polly,Kristallo,Fee,Nordlicht,Samtpfote,Tautropfen,Sonnenschein,Lavendel,Schnuppe,Zuckerperle,Karamell,Mondschein,Libella,Pfirsich,Silberhuf,Tinka,Morgenrot,Kirschblüte,Wirbelwind,Amalia,Bonbon,Sternenstaub'.split(',');
+const NAMES = 'Rosalie,Stella,Flöckchen,Mirabella,Luna,Fridolin,Perla,Zimtstern,Blümchen,Aurora,Kleeblatt,Melodie,Funkel,Himbeere,Pusteblume,Marzipan,Wölkchen,Saphira,Glitzer,Honigmond,Vanilla,Komet,Polly,Kristallo,Nordlicht,Samtpfote,Tautropfen,Sonnenschein,Lavendel,Schnuppe,Zuckerperle,Karamell,Mondschein,Libella,Pfirsich,Silberhuf,Tinka,Morgenrot,Kirschblüte,Wirbelwind,Amalia,Bonbon,Sternenstaub'.split(',');
 const RAR = ['', 'Glitzer-Einhorn', 'Legendäres Einhorn'], SAVE = 'emilys-einhorn-farm-1';
 let uid = 1;
 function mkUni(m, rar = 0, name) { const used = new Set(S ? S.uni.map(u => u.name) : []), free = NAMES.filter(n => !used.has(n)); return { id: uid++, m, rar, name: name || pick(free.length ? free : NAMES), sty: Math.random() * 3 | 0, seed: Math.round(rnd(100)), lv: 1, xp: 0, hun: 70, cln: 70, joy: 70, acc: '', fav: pick(Object.keys(FOOD)) }; }
 let S = null, fresh = true, bootTs = 0;
 function newState() {
   S = null; uid = 1; const a = mkUni('r', 0, 'Rosalie'), b = mkUni('s', 0, 'Stella'); a.sty = 0; b.sty = 2; a.hun = 34; a.fav = 'apfel'; b.cln = 30; b.hun = 62; b.joy = 40; b.fav = 'keks';
-  return { v: 1, ts: 0, coins: 40, uni: [a, b], park: Array(12).fill(null), combos: {}, alb: { r0: 1, s0: 1 }, shows: 0, quest: 0, cnt: { feed: 0, wash: 0, play: 0, caught: 0, wish: 0, triple: 0, built: 0, race: 0, rwin: 0 }, rn: { n: 0, pk: [0, 0, 0], f: 0 }, qe: 0, look: { hair: 0, skin: 0, coat: 0, hat: 0 }, snd: 1, mus: 1, voice: 0, seen: {} };
+  return { v: 1, ts: 0, coins: 40, uni: [a, b], park: Array(12).fill(null), combos: {}, alb: { r0: 1, s0: 1 }, shows: 0, quest: 0, cnt: { feed: 0, wash: 0, play: 0, caught: 0, wish: 0, triple: 0, built: 0, race: 0, rwin: 0, mal: 0 }, bilder: [], rn: { n: 0, pk: [0, 0, 0], f: 0 }, qe: 0, look: { hair: 0, skin: 0, coat: 0, hat: 0 }, snd: 1, mus: 1, voice: 0, seen: {} };
 }
 function loadLocal() { try { const j = JSON.parse(localStorage.getItem(SAVE)); if (j && j.v === 1) return j; } catch (e) { } return null; }
-function adopt(j) { S = j; S.rn = S.rn || { n: 0, pk: [0, 0, 0], f: 0 }; S.qe = S.qe || 0; S.cnt.race = S.cnt.race || 0; S.cnt.rwin = S.cnt.rwin || 0; uid = Math.max(0, ...S.uni.map(u => u.id)) + 1; const mins = S.ts ? clamp((Date.now() - S.ts) / 6e4, 0, 600) : 0; S.uni.forEach(u => { decay(u, mins, 25); }); S.park.forEach(p => { if (p) p.t += mins * 60; }); fresh = false; }
-function decay(u, min, lo = 0) { u.hun = Math.max(Math.min(u.hun, lo), u.hun - 2.4 * min); u.cln = Math.max(Math.min(u.cln, lo), u.cln - 1.3 * min); u.joy = Math.max(Math.min(u.joy, lo), u.joy - 1.8 * min); }
-let dbDoc = null, dbBusy = false, dbDirty = false, dbLast = 0, started = false;
-function save() { if (!S || !started) return; S.ts = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } dbDirty = true; pushDb(); }
-async function pushDb(force) { if (!dbDoc || dbBusy || !dbDirty || (!force && Date.now() - dbLast < 12000)) return; dbBusy = true; dbDirty = false; dbLast = Date.now(); try { await dbDoc.set({ ts: S.ts, json: JSON.stringify(S) }); } catch (e) { } dbBusy = false; }
+function adopt(j) { S = j; S.rn = S.rn || { n: 0, pk: [0, 0, 0], f: 0 }; S.qe = S.qe || 0; S.cnt.race = S.cnt.race || 0; S.cnt.rwin = S.cnt.rwin || 0; S.cnt.mal = S.cnt.mal || 0; S.bilder = S.bilder || []; uid = Math.max(0, ...S.uni.map(u => u.id)) + 1; const mins = S.ts ? clamp((Date.now() - S.ts) / 6e4, 0, 600) : 0; S.uni.forEach(u => { decay(u, mins, 25); }); S.park.forEach(p => { if (p) p.t += mins * 60; }); fresh = false; }
+function decay(u, min, lo = 0) { if (isFee(u)) { u.hun = u.cln = u.joy = 100; return; } u.hun = Math.max(Math.min(u.hun, lo), u.hun - 2.4 * min); u.cln = Math.max(Math.min(u.cln, lo), u.cln - 1.3 * min); u.joy = Math.max(Math.min(u.joy, lo), u.joy - 1.8 * min); }
+const PROBE = /probe=fee/.test(location.search + location.hash);
+let dbDoc = null, dbBild = null, bilderNeu = false, dbBusy = false, dbDirty = false, dbLast = 0, started = false;
+function save() { if (!S || !started || PROBE) return; S.ts = Date.now(); try { localStorage.setItem(SAVE, JSON.stringify(S)); } catch (e) { } dbDirty = true; pushDb(); }
+async function pushDb(force) { if (!dbDoc || dbBusy || !dbDirty || (!force && Date.now() - dbLast < 12000)) return; dbBusy = true; dbDirty = false; dbLast = Date.now(); try { await dbDoc.set({ ts: S.ts, json: JSON.stringify({ ...S, bilder: undefined }) }); } catch (e) { } if (bilderNeu && dbBild) { bilderNeu = false; try { await dbBild.set({ ts: S.ts, json: JSON.stringify(S.bilder) }); } catch (e) { } } dbBusy = false; }
 async function cloud0() {
-  try {
+  if (PROBE) return; try {
     const C = window.claude; if (!C?.use) return; const [db, user] = await Promise.all([C.use('db'), C.use('user')]); if (!db || !user) return;
     const id = await user.id(); if (!id) return; const d = db.doc('data/users/' + id + '/farm'), s = await d.get();
     if (s.metadata?.fromCache && !s.exists) return;
-    if (s.exists) { const r = s.data(); let j = null; try { j = JSON.parse(r.json); } catch (e) { } if (j && j.v === 1 && (fresh || r.ts > bootTs)) { const v = S.voice; adopt(j); S.voice = started ? v : S.voice; rtm.clear(); if (started) { closeSheet(); go('farm'); } hud(); } }
-    dbDoc = d;
+    if (s.exists) { const r = s.data(); let j = null; try { j = JSON.parse(r.json); } catch (e) { } if (j && j.v === 1 && (fresh || r.ts > bootTs)) { const v = S.voice, bi = S.bilder; let cb = null; try { const q = await db.doc('data/users/' + id + '/bilder').get(); if (q.exists) cb = JSON.parse(q.data().json); } catch (e) { } adopt(j); S.bilder = Array.isArray(cb) && cb.length ? cb : bi || []; S.voice = started ? v : S.voice; rtm.clear(); if (started) { closeSheet(); go('farm'); } hud(); } }
+    dbBild = db.doc('data/users/' + id + '/bilder'); if (S.bilder.length) bilderNeu = true; dbDoc = d;
   } catch (e) { }
 }
 
@@ -63,8 +64,9 @@ const magI = m => mk('m' + m, 100, 100, g => magIcon(g, m, 50, 50, 44));
 const foodI = f => mk('f' + f, 110, 110, g => { g.translate(55, 55); g.scale(1.5, 1.5); FOOD[f].d(g); });
 const coI = k => mk('c' + k, 220, 220, g => { g.translate(110, 112); g.scale(.6, .6); CO[k].d(g, 2.2); });
 const attI = k => mk('a' + k, 220, 220, g => { g.translate(110, 208); g.scale(.82, .82); AM[k].d(g, 1.3, 1); });
-const uniI = u => mk(['u', u.m, u.rar, u.sty, u.lv >= 8 ? 3 : u.lv >= 5 ? 2 : u.lv >= 3 ? 1 : 0, u.acc, u.mane || ''].join(), 220, 220, g => drawUni(g, u, 116, 204, .82, 1, { t: 1.2 - (u.seed || 0), noShadow: 1 }));
-const headI = u => mk(['h', u.m, u.rar, u.sty, u.lv >= 8, u.acc, u.mane || ''].join(), 150, 150, g => drawUni(g, u, 32, 210, .9, 1, { t: 1.2 - (u.seed || 0), noShadow: 1 }));
+const uniI = u => isFee(u) ? feeI(u) : uniI0(u), headI = u => isFee(u) ? feeK(u) : headI0(u);
+const uniI0 = u => mk(['u', u.m, u.rar, u.sty, u.lv >= 8 ? 3 : u.lv >= 5 ? 2 : u.lv >= 3 ? 1 : 0, u.acc, u.mane || ''].join(), 220, 220, g => drawUni(g, u, 116, 204, .82, 1, { t: 1.2 - (u.seed || 0), noShadow: 1 }));
+const headI0 = u => mk(['h', u.m, u.rar, u.sty, u.lv >= 8, u.acc, u.mane || ''].join(), 150, 150, g => drawUni(g, u, 32, 210, .9, 1, { t: 1.2 - (u.seed || 0), noShadow: 1 }));
 const emI = () => mk('e' + Object.values(S.look).join(), 130, 130, g => drawEmily(g, S.look, 65, 206, 1.12, { t: 1, noShadow: 1 }));
 const img = (src, a = '') => `<img src="${src}" alt="${a}">`;
 const preis = n => `<span class="p">${img(icon('taler'), 'Sterntaler')}${n}</span>`;
@@ -81,7 +83,7 @@ const Q = [
   ['Entdecke alle Zauber-Mischungen!', 'show', 'buch', nC, 28, 600], ['Baue das Einhorn-Schloss!', 'park', 'park', () => S.park.some(p => p && p.k === 'schloss') ? 1 : 0, 1, 600], ['Finde ein legendäres Einhorn!', 'wald', 'lasso', () => S.uni.filter(u => u.rar === 2).length, 1, 800]
 ];
 /* Renn-Aufgaben schieben sich ab einer bestimmten Stelle dazwischen; so stimmt die Zählung alter Spielstände weiter */
-const QE = [[6, ['Mach bei einem Einhorn-Rennen mit!', 'rennen', 'rennen', () => S.cnt.race, 1, 25]], [9, ['Gewinne ein Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 1, 50]], [13, ['Hol einen Pokal im Schneeland!', 'rennen', 'pokal', () => S.rn.pk[1] ? 1 : 0, 1, 80]], [17, ['Hol einen Pokal auf der Regenbogenbahn!', 'rennen', 'pokal', () => S.rn.pk[2] ? 1 : 0, 1, 150]], [21, ['Gewinne zehn Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 10, 300]]];
+const QE = [[6, ['Mach bei einem Einhorn-Rennen mit!', 'rennen', 'rennen', () => S.cnt.race, 1, 25]], [9, ['Gewinne ein Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 1, 50]], [13, ['Hol einen Pokal im Schneeland!', 'rennen', 'pokal', () => S.rn.pk[1] ? 1 : 0, 1, 80]], [17, ['Hol einen Pokal auf der Regenbogenbahn!', 'rennen', 'pokal', () => S.rn.pk[2] ? 1 : 0, 1, 150]], [21, ['Gewinne zehn Einhorn-Rennen!', 'rennen', 'pokal', () => S.cnt.rwin, 10, 300]], [22, ['Bringe ein Einhorn auf Stufe zehn. Dann passiert ein Wunder!', 'farm', 'watte', mL, 10, 400]], [22, ['Male in der Show ein Bild für die Fee!', 'show', 'pinsel', () => S.cnt.mal, 1, 200]]];
 const qEx = () => { const x = QE[S.qe]; return x && S.quest >= x[0] ? x[1] : null; }, quest = () => qEx() || Q[S.quest], qWeiter = () => { qEx() ? S.qe++ : S.quest++; };
 const questImg = q => FOOD[q[2]] ? foodI(q[2]) : icon(q[2]);
 let qWas = false;
@@ -101,8 +103,8 @@ function pay(n) { if (S.coins < n) { sfx.no(); say('Dafür brauchst du mehr Ster
 const need = l => 22 + (l - 1) * 20;
 function xp(u, n) { if (u.lv >= 10) return; u.xp += n; if (u.xp >= need(u.lv)) { u.xp -= need(u.lv); u.lv++; resetPal(u); lvUp.push(u); } }
 const lvUp = [];
-const LVT = { 2: 'Der Zauber wird stärker!', 3: 'Das Horn funkelt jetzt!', 4: 'Der Zauber wird noch stärker!', 5: 'Es sind Flügel gewachsen!', 6: 'Der Zauber ist riesig!', 7: 'Der Zauber wird noch grösser!', 8: 'Die Hufe sind jetzt aus Gold!', 9: 'Fast ein Meister-Einhorn!', 10: 'Ein Meister-Einhorn!' };
-function showLv() { if (!lvUp.length || !$('veil').hidden) return; const u = lvUp.shift(); sfx.up(); say(u.lv === 5 ? 'Es sind Flügel gewachsen!' : 'Juhu, eine neue Stufe!'); sheet(`${esc(u.name)} ist Stufe ${u.lv}!`, `<div class="mitte"><img class="por" src="${uniI(u)}" alt=""><p>${LVT[u.lv] || ''}</p><button class="btn" data-a="zu">Juhu!</button></div>`, 's'); confetti(cam.x + VW / 2, VH * .4, 50, 200); save(); }
+const LVT = { 2: 'Der Zauber wird stärker!', 3: 'Das Horn funkelt jetzt!', 4: 'Der Zauber wird noch stärker!', 5: 'Es sind Flügel gewachsen!', 6: 'Der Zauber ist riesig!', 7: 'Der Zauber wird noch grösser!', 8: 'Die Hufe sind jetzt aus Gold!', 9: 'Bald passiert ein Wunder!' };
+function showLv() { if (!lvUp.length || !$('veil').hidden) return; const u = lvUp.shift(); if (u.lv >= 10) return; sfx.up(); say(u.lv === 9 ? 'Bald passiert ein Wunder!' : u.lv === 5 ? 'Es sind Flügel gewachsen!' : 'Juhu, eine neue Stufe!'); sheet(`${esc(u.name)} ist Stufe ${u.lv}!`, `<div class="mitte"><img class="por" src="${uniI(u)}" alt=""><p>${LVT[u.lv] || ''}</p><button class="btn" data-a="zu">Juhu!</button></div>`, 's'); confetti(cam.x + VW / 2, VH * .4, 50, 200); save(); }
 
 /* ---------- Fenster ---------- */
 let onClose = null;
@@ -110,6 +112,6 @@ function sheet(t, body, cls = '', cb = null, x = true) { const e = $('sheet'); e
 function closeSheet() { if ($('veil').hidden) return; $('veil').hidden = true; const c = onClose; onClose = null; c && c(); }
 function closeSheet0() { onClose = null; closeSheet(); }
 let banT = 0;
-function banPos() { const o = scene === 'show', b = $('banner'); b.className = o ? 'oben' : ''; b.style.top = o ? $('hud').getBoundingClientRect().height + 8 + 'px' : ''; }
+function banPos(q) { const o = q || scene === 'show', f = scene === 'fee', b = $('banner'); b.className = o ? 'oben' : ''; b.style.top = o ? $('hud').getBoundingClientRect().height + 8 + 'px' : f ? '4%' : ''; }
 function banner(t, sup) { banPos(); $('banner').innerHTML = (sup ? `<span>${esc(sup)}</span>` : '') + `<p>${esc(t)}</p>`; banT = 2.6; }
 function toast(t) { banPos(); $('banner').innerHTML = `<span>${esc(t)}</span>`; banT = 2.4; }

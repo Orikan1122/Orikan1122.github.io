@@ -1,10 +1,10 @@
 'use strict';
 /* ---------- Emily erklärt: Sprechblase, zeigende Hand, Tutorial ---------- */
-const PH = ['feed', 'wash', 'play', 'show', 'build', 'catch'], PHI = { feed: 'apfel', wash: 'schwamm', play: 'ball', show: 'show', build: 'park', catch: 'lasso', race: 'rennen' };
-const PC = { feed: () => S.cnt.feed, wash: () => S.cnt.wash, play: () => S.cnt.play, show: () => S.shows, build: () => S.cnt.built, catch: () => S.cnt.caught, race: () => S.cnt.race };
+const PH = ['feed', 'wash', 'play', 'show', 'build', 'catch'], PHI = { feed: 'apfel', wash: 'schwamm', play: 'ball', show: 'show', build: 'park', catch: 'lasso', race: 'rennen', mal: 'pinsel' };
+const PC = { feed: () => S.cnt.feed, wash: () => S.cnt.wash, play: () => S.cnt.play, show: () => S.shows, build: () => S.cnt.built, catch: () => S.cnt.caught, race: () => S.cnt.race, mal: () => S.cnt.mal };
 const LOB = ['Super gemacht!', 'Toll, das hast du geschafft!', 'Prima!'];
 const Gd = { on: false, tut: false, t: '', i: 0, base: 0, u: null, st: null, key: '', time: 0, lob: 0, ptx: '', idle: 9, cyc: 0, end: 0 };
-const qType = q => ({ apfel: 'feed', beere: 'feed', watte: 'feed', schwamm: 'wash', ball: 'play', show: 'show', stab: 'show', buch: 'show', park: 'build', lasso: 'catch', rennen: 'race', pokal: 'race' })[q[2]];
+const qType = q => ({ apfel: 'feed', beere: 'feed', watte: 'feed', schwamm: 'wash', ball: 'play', show: 'show', stab: 'show', buch: 'show', park: 'build', lasso: 'catch', rennen: 'race', pokal: 'race', pinsel: 'mal' })[q[2]];
 
 /* Bilder */
 const emB = m => mk('B' + m + Object.values(S.look).join(), 220, 250, g => { const u = new Path2D('M0,0L220,0L220,196Q206,246 108,246Q10,246 0,196Z'); g.save(); g.clip(u); drawEmily(g, S.look, 106, 350, 1.72, { t: 1, noShadow: 1, ohneStab: 1, mouth: m ? .75 : 0, eye: 'open' }); g.globalCompositeOperation = 'source-atop'; g.strokeStyle = INK; g.lineWidth = 13; g.stroke(new Path2D('M220,196Q206,246 108,246Q10,246 0,196')); g.restore(); });
@@ -32,11 +32,11 @@ function prep(u) { if (Gd.t === 'feed') u.hun = Math.min(u.hun, 72); if (Gd.t ==
 const scr = (x, y) => [(x - (SC[scene].pan ? cam.x : 0)) * s, y * s];
 function gStep() {
   if (Gd.lob > 0) return { tx: Gd.ptx }; const t = Gd.t, B = (tx, sel, o) => ({ tx, sel, art: 'tipp', ...o }), sh = !$('veil').hidden;
-  if (sh) { const f = q => $('sheet').querySelector(q); if (t === 'show' && f('[data-a=vorhang]')) return B('Tippe auf: Vorhang auf!', '#sheet [data-a=vorhang]'); if (t === 'race' && f('[data-a=rnlos]')) return B('Wähle ein Einhorn. Dann tippe auf: Los geht’s!', '#sheet [data-a=rnlos]'); if (t === 'build' && f('[data-build]')) { const has = new Set(S.park.filter(Boolean).map(p => p.k)), a = ATT.find(a => !has.has(a.k) && a.c <= S.coins); return a ? B('Such dir etwas Schönes aus!', `#sheet [data-build="${a.k}"]`) : null; } const b = ['heim', 'zu'].find(q => f(`.btn[data-a=${q}]`)); return b ? B('Tippe hier!', `#sheet .btn[data-a=${b}]`) : null; }
+  if (sh) { const f = q => $('sheet').querySelector(q); if ((t === 'show' || t === 'mal') && f('[data-a=vorhang]')) return B('Tippe auf: Vorhang auf!', '#sheet [data-a=vorhang]'); if (t === 'race' && f('[data-a=rnlos]')) return B('Wähle ein Einhorn. Dann tippe auf: Los geht’s!', '#sheet [data-a=rnlos]'); if (t === 'build' && f('[data-build]')) { const has = new Set(S.park.filter(Boolean).map(p => p.k)), a = ATT.find(a => !has.has(a.k) && a.c <= S.coins); return a ? B('Such dir etwas Schönes aus!', `#sheet [data-build="${a.k}"]`) : null; } const b = ['heim', 'zu'].find(q => f(`.btn[data-a=${q}]`)); return b ? B('Tippe hier!', `#sheet .btn[data-a=${b}]`) : null; }
   if (t === 'feed' || t === 'wash' || t === 'play') {
     if (scene !== 'care') {
       if (scene !== 'farm') return $('bot').querySelector('[data-go=farm]') ? B('Tippe auf die Scheune!', '#bot [data-go=farm]') : null;
-      if (!Gd.u || !S.uni.includes(Gd.u)) { const k = { feed: 'hun', wash: 'cln', play: 'joy' }[t]; Gd.u = [...S.uni].sort((a, b) => a[k] - b[k])[0]; prep(Gd.u); } const r = rt(Gd.u); r.st = 'idle'; r.t = 2; cam.x = lerp(cam.x, clamp(r.x - VW / 2, 0, WW - VW), .08); const k = fs(r.d);
+      if (!Gd.u || !S.uni.includes(Gd.u)) { const k = { feed: 'hun', wash: 'cln', play: 'joy' }[t]; const E0 = S.uni.filter(u => !isFee(u)); if (!E0.length) S.uni[0].gest = 'uni'; Gd.u = (E0.length ? E0 : S.uni).sort((a, b) => a[k] - b[k])[0]; prep(Gd.u); } const r = rt(Gd.u); r.st = 'idle'; r.t = 2; cam.x = lerp(cam.x, clamp(r.x - VW / 2, 0, WW - VW), .08); const k = fs(r.d);
       return SC.farm.next ? { tx: Gd.key } : { tx: { feed: 'Dieses Einhorn hat Hunger. Tippe es an!', wash: 'Dieses Einhorn ist schmutzig. Tippe es an!', play: 'Dieses Einhorn will spielen. Tippe es an!' }[t], art: 'tipp', at: scr(r.x, fy(r.d) - 100 * k), r: 118 * k * s };
     }
     if (Gd.u !== C.u) { Gd.u = C.u; prep(C.u); } const tab = { feed: 'futter', wash: 'pflege', play: 'spiel' }[t]; if (C.tab !== tab) return B({ feed: 'Tippe auf den Apfel!', wash: 'Tippe auf den Schwamm!', play: 'Jetzt wird gespielt. Tippe auf den Ball!' }[t], `#bot [data-tab=${tab}]`);
@@ -47,7 +47,9 @@ function gStep() {
   if (scene === 'care' || scene === 'story') return B('Geh zurück zur Farm!', '#bot [data-go=farm]');
   if (scene === 'rennen') return t === 'race' ? (RN.tip ? { ...RN.tip } : null) : $('bot').querySelector('[data-go=farm]') ? B('Geh zurück zur Farm!', '#bot [data-go=farm]') : null;
   if (t === 'race') return $('bot').querySelector('[data-go=rennen]') ? B('Heute ist ein Einhorn-Rennen. Tippe auf die Zielfahne!', '#bot [data-go=rennen]') : B('Geh zurück zur Farm!', '#bot [data-go=farm]');
-  if (t === 'show') {
+  if (t === 'mal' && !feen().length) return null;
+  if (t === 'mal' && scene === 'show' && Z.on) return Z.fin || Z.bild ? null : B('Tippe auf den Pinsel! Dann kannst du malen.', '#bot [data-a=malen]');
+  if (t === 'show' || t === 'mal') {
     if (scene !== 'show') return B('Jetzt kommt die Zaubershow. Tippe auf das Zelt!', '#bot [data-go=show]'); if (!Z.on || Z.fin) return Z.fin ? { tx: 'Mein grosses Wunder! Alle Zauber auf einmal!', still: 1 } : null;
     if (Z.wow >= Z.need) return B('Jetzt tippe auf mich! Ich mache das grosse Wunder.', '#bot [data-a=finale]'); const fr = m => Z.team.findIndex(u => u.cd <= 0 && u.m !== m); if (Z.co) return { tx: CO[Z.co.key].n + '!', still: 1 };
     if (Z.orb) { const i = fr(Z.orb.m); return B('Schnell, jetzt das andere! Dann mischen sich die Zauber.', i < 0 ? '' : `#bot [data-cast="${i}"]`, { hell: 1, still: Z.n > 3 }); } const i = fr(''); return B(Object.keys(Z.seen).length ? 'Zaubere weiter, bis der Balken voll ist!' : 'Tippe ein Einhorn an. Dann zaubert es!', i < 0 ? '' : `#bot [data-cast="${i}"]`, { hell: 1 });
@@ -57,7 +59,7 @@ function gStep() {
   if (scene !== 'wald') return B('Im Wald leben wilde Einhörner. Tippe auf die Tannen!', '#bot [data-go=wald]'); const w = F.w; if (!w || w.st === 'da') return { tx: 'Hurra! Das Einhorn mag dich!', still: 1 }; const k = SC.wald.sc(w.y); return { tx: w.tr ? 'Super! Noch ein Kreis!' : 'Male mit dem Finger Kreise um das Einhorn!', art: 'kreis', at: scr(w.x, w.y - 105 * k), r: [138 * k * s, 122 * k * s] };
 }
 function gTick(dt) {
-  const H = $('hand'), R = $('ring'), D = $('dim'), Gh = $('ghost'), hide = () => { H.hidden = R.hidden = D.hidden = Gh.hidden = true; }; if (!started || scene === 'title' || scene === 'story') return hide();
+  const H = $('hand'), R = $('ring'), D = $('dim'), Gh = $('ghost'), hide = () => { H.hidden = R.hidden = D.hidden = Gh.hidden = true; }; if (!started || scene === 'title' || scene === 'story' || scene === 'fee' || MA.offen) return hide();
   const e = $('emS'); if (e) { const o = sprech(), w = o && (now * 7 | 0) % 2 ? 1 : 0; if (e.dataset.m !== String(w)) { e.dataset.m = w; e.src = emB(w); } }
   let q = null; if (Gd.on) {
     if (Gd.lob > 0) { Gd.lob -= dt; if (Gd.lob <= 0) { if (sprech()) Gd.lob = .2; else if (Gd.end) { gStop(); return hide(); } } }
